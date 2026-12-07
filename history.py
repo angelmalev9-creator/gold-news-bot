@@ -58,7 +58,10 @@ def load_hist():
         with open(HIST_NEWS, encoding="utf-8-sig") as f:
             for line in f:
                 if line.strip():
-                    r = json.loads(line)
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue                       # недописан ред (напр. при прекъсване)
                     out[norm(r["title"])] = r
     return out
 
