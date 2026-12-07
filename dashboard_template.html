@@ -68,6 +68,7 @@
     <button data-tab="mm">Million Moves 1ч (демо + бектест)</button>
     <button data-tab="ro">Отварянето 18:00 NY (демо + бектест)</button>
     <button data-tab="cz">Зони 30м + 5м, Claudia (демо + бектест)</button>
+    <button data-tab="ofb">Order flow с истински обем (Binance)</button>
     <button data-tab="oa">Order flow (Chris Creamer) 5м (демо + бектест за година)</button>
     <button data-tab="pa">Price action: CHoCH + FVG 1м (демо + бектест)</button>
     <button data-tab="ga">Златен алгоритъм: 3 стратегии, дневни (демо + бектест)</button>
@@ -218,6 +219,30 @@
       <div class="card"><h2>Сделки от бектеста (както във видеото)</h2><div class="scroll"><table id="pmBtT"></table></div></div>
     </div>
   </div>
+  <div id="ofbSec" style="display:none">
+    <div class="card"><h2>Chris Creamer с истински order flow (delta и footprint от Binance) - как работи</h2><div class="note" id="ofbNote"></div><div class="now" id="ofbNow" style="margin-top:8px"></div></div>
+    <div class="card">
+      <h2>Злато (Binance XAUUSDT), 5-мин свещи и delta около последното отваряне на Ню Йорк</h2>
+      <svg id="ofbChart" style="width:100%;height:520px;display:block"></svg>
+      <div class="legend">
+        <span><svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#9c9c9c" stroke-dasharray="5 4"/></svg> стойността от нощта по обем (VAH / VAL)</span>
+        <span><svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#fbb315" stroke-dasharray="5 4"/></svg> POC</span>
+        <span><svg width="22" height="12"><rect x="1" y="2" width="20" height="8" fill="#0aac23" opacity=".35"/></svg> зона на отстъпка (Фибоначи 0.705–0.886)</span>
+        <span><svg width="22" height="12"><rect x="1" y="1" width="9" height="10" fill="#0aac23"/><rect x="12" y="4" width="9" height="7" fill="#eb6263"/></svg> delta на свещта (купувачи минус продавачи)</span>
+        <span><svg width="14" height="12"><path d="M7 1 L13 11 L1 11Z" fill="var(--buy)"/></svg> / <svg width="14" height="12"><path d="M7 11 L13 1 L1 1Z" fill="var(--sell)"/></svg> вход</span>
+      </div>
+    </div>
+    <div class="card"><h2>Бектест за последната година (всички сделки на Binance XAUUSDT)</h2><div style="overflow:auto"><table id="ofbYearT"></table></div></div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="card"><h2>По месеци (с order flow)</h2><div class="scroll"><table id="ofbMonthsT"></table></div></div>
+      <div class="card"><h2>Последния месец</h2><div style="overflow:auto"><table id="ofbMonthT"></table></div></div>
+      <div class="card"><h2>Последните дни</h2><div class="scroll"><table id="ofbDaysT"></table></div></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h2>Сделки на живо (демо, един ден закъснение)</h2><div class="scroll"><table id="ofbLiveT"></table></div></div>
+      <div class="card"><h2>Сделки от бектеста</h2><div class="scroll"><table id="ofbBtT"></table></div></div>
+    </div>
+  </div>
   <div id="oaSec" style="display:none">
     <div class="card"><h2>Стратегията на шампиона от Robbins World Cup (Chris Creamer) - как работи</h2><div class="note" id="oaNote"></div><div class="now" id="oaNow" style="margin-top:8px"></div></div>
     <div class="card">
@@ -313,11 +338,11 @@ const cls = v => v>0?'pos':v<0?'neg':'';
 let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
 if (tab==='wsb' && !D.wsb) tab='bt';
-if (['sb','mm','ro','tp','cz','pm','ga','pa','oa'].includes(tab) && !D[tab]) tab='bt';
+if (['sb','mm','ro','tp','cz','pm','ga','pa','oa','ofb'].includes(tab) && !D[tab]) tab='bt';
 const ONLY = D.only || null, NEWS = !ONLY || ONLY.includes('news');
 if (ONLY) { const ok = ONLY.map(k=>k==='news'?'paper':k); if (!ok.includes(tab) && !(NEWS && tab==='bt')) tab = ok[0]; }
 
-const SNAME = {oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
+const SNAME = {ofb:'Chris Creamer с истински order flow (Binance)', oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
 if (!NEWS) $('#mode').textContent = `Стратегии: ${ONLY.map(k=>SNAME[k]||k).join(', ')} · отделна демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')} на всяка`;
 else $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -329,7 +354,7 @@ $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocal
 
 document.querySelectorAll('.tabs button').forEach(b=>{
   if (ONLY && !(ONLY.includes(b.dataset.tab) || (NEWS && ['paper','bt'].includes(b.dataset.tab)))) { b.style.display='none'; return; }
-  if (['mm','ro','tp','cz','pm','ga','pa','oa'].includes(b.dataset.tab) && !D[b.dataset.tab]) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
+  if (['mm','ro','tp','cz','pm','ga','pa','oa','ofb'].includes(b.dataset.tab) && !D[b.dataset.tab]) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='sb' && !D.sb) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='wsb' && !D.wsb) { b.disabled=true; b.title='Още няма WSB данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='paper' && !D.paper) { b.disabled=true; b.title='Пусни: python gold_bot.py paper'; b.style.opacity=.5; }
@@ -338,7 +363,7 @@ document.querySelectorAll('.tabs button').forEach(b=>{
 
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
-  const R = {wsb:renderWsb, sb:renderSb, mm:renderMm, ro:renderRo, tp:renderTp, cz:renderCz, pm:renderPm, ga:renderGa, pa:renderPa, oa:renderOa}, isX = !!R[tab];
+  const R = {wsb:renderWsb, sb:renderSb, mm:renderMm, ro:renderRo, tp:renderTp, cz:renderCz, pm:renderPm, ga:renderGa, pa:renderPa, oa:renderOa, ofb:renderOfb}, isX = !!R[tab];
   ['#newsChartCard','#newsGrid'].forEach(q=>$(q).style.display = isX ? 'none' : '');
   Object.keys(R).forEach(k=>$('#'+k+'Sec').style.display = tab===k ? '' : 'none');
   if (isX) { $('#openCard').style.display='none'; $('#sigCard').style.display='none'; $('#histCard').style.display='none'; R[tab](); return; }
@@ -1005,6 +1030,82 @@ function drawOa(){
   svg.onmousemove = e => { const r=svg.getBoundingClientRect(), px=(e.clientX-r.left)*Wd/r.width, i=Math.floor((px-m.l)/(Wd-m.l-m.r)*T.length);
     if(i<0||i>=bars.length){tip.style.display='none';return;}
     const b=bars[i]; tip.innerHTML=`${fmtT(b[0])}<br>O ${b[1].toFixed(2)} · H ${b[2].toFixed(2)} · L ${b[3].toFixed(2)} · C <b>${b[4].toFixed(2)}</b>`;
+    tip.style.display='block'; tip.style.left=Math.min(e.clientX+14, innerWidth-300)+'px'; tip.style.top=(e.clientY+14)+'px'; };
+  svg.onmouseleave = () => tip.style.display='none';
+}
+
+function renderOfb(){
+  const C = D.ofb, M = C.bt, Y = C.year, S = C.stats, td = C.today;
+  const YV = Y ? Y.variants : [], y1 = YV[0] ? YV[0].periods['Последната година'] : null, mm = M && M.variants[0] ? M.variants[0].periods['Последния месец'] : null;
+  const k = [['Баланс (на живо)', eur(C.balance,false)],
+    ['P&L на живо', `<span class="${cls(S.pnl)}">${eur(S.pnl)}</span> <span class="small muted">${S.n} сделки</span>`],
+    ['Последен ден в данните', td ? oaEnv(td.env) + `<div class="small muted">${fmtD(td.open_t)}</div>` : '-']];
+  if (mm) k.push(['Последния месец', `<span class="${cls(mm.pnl)}">${eur(mm.pnl)}</span> <span class="small muted">${mm.n} сд.</span>`]);
+  if (y1) k.push(['Последната година', `<span class="${cls(y1.pnl)}">${eur(y1.pnl)}</span> <span class="small muted">${y1.n} сд. · ${y1.n?y1.winrate+'%':'-'}</span>`],
+                 ['Година на €100 (1% риск)', `${eur(100 + y1.pnl/100, false)} <span class="small muted">просадка ${eur(-y1.dd/100)}</span>`]);
+  kpiRow(k);
+  $('#ofbNote').innerHTML = `Същата стратегия на Chris Creamer, но с <b>истински order flow</b>: всички сделки на фючърса на злато XAUUSDT в Binance (около 2 млн. на ден), всяка маркирана дали купувач или продавач е ударил пазара. От тях ботът сглобява 5-мин свещи с <b>delta</b> и <b>footprint</b> (обем на купувачи и продавачи по цени) и профил на стойността по истински обем. ` +
+    `<b>Поглъщане:</b> в зоната на отстъпка продавачите натискат на дъното на свещта (силно отрицателна delta в долната третина, POC долу), но свещта затваря бича. Обемът трябва да е поне колкото обичайния. ` +
+    `<b>Втори неуспех:</b> до 3 свещи по-късно цената пак тества надолу, но спира по-високо от дъното на поглъщането. Купувачите поемат: положителна delta, поне един дисбаланс 400% на ask и бича свещ. Тогава влиза на следващата свещ, стоп под дъното на поглъщането. ` +
+    `Средата, зоната на Фибоначи, стопът и управлението са като в таба „Order flow (Chris Creamer)“. ` +
+    `<b>Закъснение:</b> Binance не пуска сървърите на GitHub (САЩ) до живите данни, а само до дневните файлове. Затова това демо вижда всеки ден на следващия ден. <b>GEX</b> още липсва: безплатен източник няма.`;
+  $('#ofbNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(C.started)}. Данните стигат до ${fmtT(C.data_to)}. Последен ден (${td ? fmtD(td.open_t) : '-'}): ${oaStatus(td)}` +
+    (Y ? `<div class="why">Тестът е на всички сделки на Binance XAUUSDT от ${fmtD(Y.from)} до ${fmtD(Y.to)} (целият архив, контрактът е от декември 2025). Ако в таблицата няма сделка, правилата просто не са се събрали.</div>` : '');
+  varTable('#ofbYearT', YV, 'Последният ред е същото, но без delta, само по формата на свещите, за сравнение колко помага истинският обем.');
+  varTable('#ofbMonthT', M ? M.variants : [], '');
+  const mo = YV[0] ? YV[0].months : {};
+  $('#ofbMonthsT').innerHTML = '<tr><th>Месец</th><th class="num">P&L (риск €100)</th><th class="num">На €100</th></tr>' +
+    (Object.keys(mo).length ? Object.entries(mo).reverse().map(([m,v])=>`<tr><td>${m.slice(5)}.${m.slice(0,4)}</td><td class="num ${cls(v)}">${eur(v)}</td><td class="num ${cls(v)}">${eur(v/100)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Няма сделки.</td></tr>') +
+    '<tr><td colspan="3" class="note">Месеци без ред: нямаше сделка.</td></tr>';
+  $('#ofbDaysT').innerHTML = '<tr><th>Ден</th><th>Среда</th><th>Какво стана</th></tr>' +
+    (C.days||[]).slice().reverse().map(x=>`<tr><td class="num">${esc(x.day.slice(8,10)+'.'+x.day.slice(5,7))}</td><td class="small">${x.env==null?'-':oaEnv(x.env)}</td><td>${oaStatus(x)}</td></tr>`).join('');
+  const row = t => `<tr><td class="num">${fmtT(t.entry_t)}</td><td class="side-${t.side}">${t.side==='BUY'?'▲':'▼'} ${t.side}<div class="why">${t.oz} oz · стоп ${t.sl} · цел ${t.tp}</div></td>
+    <td class="num">${t.entry.toFixed(2)} → ${t.exit.toFixed(2)}</td><td>${esc(t.reason)}<div class="why">${fmtT(t.exit_t)} · ${t.r>0?'+':''}${t.r}R${t.a_delta_low?` · поглътени ${t.a_delta_low} oz`:''}</div></td><td class="num ${cls(t.pnl)}">${eur(t.pnl)}</td></tr>`;
+  const hdr = '<tr><th>Вход</th><th>Посока</th><th class="num">Вход → Изход</th><th>Изход</th><th class="num">P&L</th></tr>';
+  const lt = C.trades.slice().sort((a,b)=>b.entry_t-a.entry_t);
+  $('#ofbLiveT').innerHTML = hdr + (lt.length ? lt.map(row).join('') : '<tr><td colspan="5" class="muted">Още няма сделки на живо. Стратегията влиза рядко.</td></tr>');
+  const bt = YV[0] ? YV[0].trades.slice().sort((a,b)=>b.entry_t-a.entry_t) : [];
+  $('#ofbBtT').innerHTML = hdr + (bt.length ? bt.map(row).join('') : '<tr><td colspan="5" class="muted">-</td></tr>');
+  drawOfb();
+}
+function drawOfb(){
+  const C = D.ofb, svg = $('#ofbChart'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:58,r:70,t:12,b:28}, td = C.today;
+  const bars = C.bars; if (!bars.length || Wd < 200) return;
+  const T = bars.map(b=>b[0]), dH = 90, pH = H - m.t - m.b - dH - 10;
+  const idx = t => { let lo=0,hi=T.length-1; if(t<=T[0]) return 0; if(t>=T[hi]+300) return hi+1;
+    while(lo<hi){const mid=(lo+hi+1)>>1; if(T[mid]<=t) lo=mid; else hi=mid-1;} return lo + Math.min(1,(t-T[lo])/300); };
+  let lo=Infinity, hi=-Infinity; bars.forEach(b=>{lo=Math.min(lo,b[3]);hi=Math.max(hi,b[2]);});
+  const pad=(hi-lo)*.05; lo-=pad; hi+=pad;
+  const x = i => m.l + i/T.length*(Wd-m.l-m.r), y = p => m.t + (1-(Math.min(hi,Math.max(lo,p))-lo)/(hi-lo))*pH;
+  const dmax = Math.max(1, ...bars.map(b=>Math.abs(b[5]||0))), y0 = m.t + pH + 10 + dH/2, yd = v => y0 - v/dmax*(dH/2);
+  let s = '';
+  for (let g=0; g<=4; g++){ const p=lo+(hi-lo)*g/4, yy=y(p);
+    s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${yy}" y2="${yy}" stroke="#2a2a2a"/><text x="${m.l-6}" y="${yy+4}" fill="#9c9c9c" font-size="11" text-anchor="end">${p.toFixed(0)}</text>`; }
+  s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${y0}" y2="${y0}" stroke="#555"/><text x="${m.l-6}" y="${y0+4}" fill="#9c9c9c" font-size="11" text-anchor="end">delta</text>`;
+  let lastX=-99; T.forEach((t,i)=>{ const d=new Date(t*1000); if(d.getMinutes()===0 && d.getHours()%3===0 && x(i)-lastX>=60){ lastX=x(i);
+    s+=`<text x="${x(i)+3}" y="${H-10}" fill="#9c9c9c" font-size="11">${d.toLocaleString('bg-BG',{day:'2-digit',month:'2-digit',hour:'2-digit'})}</text>`; }});
+  if (td && td.zone && td.env) { const z1=Math.min(td.zone[0],td.zone[1]), z2=Math.max(td.zone[0],td.zone[1]);
+    s+=`<rect x="${m.l}" y="${y(z2)}" width="${Wd-m.r-m.l}" height="${Math.max(2,y(z1)-y(z2))}" fill="${td.env>0?'#0aac23':'#eb6263'}" opacity=".18"/>`;
+    s+=`<text x="${Wd-m.r+4}" y="${y((z1+z2)/2)+4}" fill="${td.env>0?'#0aac23':'#eb6263'}" font-size="11">0.705–0.886</text>`; }
+  if (td && td.ov_val) [['VAH',td.ov_vah,'#9c9c9c'],['POC',td.ov_poc,'#fbb315'],['VAL',td.ov_val,'#9c9c9c']].forEach(([n,v,c])=>{ const yy=y(v);
+    s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-dasharray="5 4"/><text x="${Wd-m.r+4}" y="${yy+4}" fill="${c}" font-size="11">${n}</text>`; });
+  if (td && td.open_t) { const xo = x(idx(td.open_t));
+    s+=`<line x1="${xo}" x2="${xo}" y1="${m.t}" y2="${H-m.b}" stroke="#9c9c9c" stroke-dasharray="2 4"/><text x="${xo+4}" y="${m.t+12}" fill="#9c9c9c" font-size="11">отваряне NY</text>`; }
+  const bw = Math.max(1, (Wd-m.l-m.r)/T.length*.6);
+  bars.forEach((b,i)=>{ const c=b[4]>=b[1]?'#5f9fe0':'#7a8796', xc=x(i+.5);
+    s+=`<line x1="${xc}" x2="${xc}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}"/>`;
+    if (bw>=2) s+=`<rect x="${xc-bw/2}" y="${y(Math.max(b[1],b[4]))}" width="${bw}" height="${Math.max(1,Math.abs(y(b[1])-y(b[4])))}" fill="${c}"/>`;
+    const dv = b[5]||0; s+=`<rect x="${xc-Math.max(1,bw)/2}" y="${Math.min(y0,yd(dv))}" width="${Math.max(1,bw)}" height="${Math.max(1,Math.abs(yd(dv)-y0))}" fill="${dv>=0?'#0aac23':'#eb6263'}" opacity=".8"/>`; });
+  const all = (C.recent||[]).map(t=>({...t, live:t.entry_t>=C.started}));
+  all.filter(t=>t.entry_t>=T[0]).forEach(t=>{ const xi=x(idx(t.entry_t)), yi=y(t.entry), xo=x(Math.min(idx(t.exit_t),T.length)), yo=y(t.exit), op=t.live?1:.5;
+    s+=`<line x1="${xi}" y1="${yi}" x2="${xo}" y2="${yo}" stroke="${t.pnl>=0?'#0aac23':'#eb6263'}" stroke-width="1.5" stroke-dasharray="3 3" opacity="${op}"/>`;
+    s+=`<circle cx="${xo}" cy="${yo}" r="4" fill="#191919" stroke="#efefef" stroke-width="2" opacity="${op}"/>`;
+    s+=`<path d="${t.side==='BUY'?`M${xi} ${yi-1} l7 12 l-14 0Z`:`M${xi} ${yi+1} l7 -12 l-14 0Z`}" fill="${t.side==='BUY'?'var(--buy)':'var(--sell)'}" stroke="#191919" stroke-width="2" opacity="${op}"><title>${t.side} ${fmtT(t.entry_t)} @ ${t.entry}, стоп ${t.sl}, цел ${t.tp}\n${esc(t.reason)} ${eur(t.pnl)}</title></path>`; });
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
+  svg.onmousemove = e => { const r=svg.getBoundingClientRect(), px=(e.clientX-r.left)*Wd/r.width, i=Math.floor((px-m.l)/(Wd-m.l-m.r)*T.length);
+    if(i<0||i>=bars.length){tip.style.display='none';return;}
+    const b=bars[i], f=(C.flow||{})[b[0]]; tip.innerHTML=`${fmtT(b[0])}<br>O ${b[1].toFixed(2)} · H ${b[2].toFixed(2)} · L ${b[3].toFixed(2)} · C <b>${b[4].toFixed(2)}</b><br>delta <b class="${cls(b[5])}">${b[5]}</b> oz` +
+      (f ? `<br>обем ${f.v} oz · delta долу ${f.dl} · дисбаланси на ask ${f.imb}` : '');
     tip.style.display='block'; tip.style.left=Math.min(e.clientX+14, innerWidth-300)+'px'; tip.style.top=(e.clientY+14)+'px'; };
   svg.onmouseleave = () => tip.style.display='none';
 }
