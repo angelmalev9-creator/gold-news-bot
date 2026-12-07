@@ -1,5 +1,14 @@
 {
   "balance": 10000.0,
   "positions": [],
-  "started": 1796624577
+  "started": 1796624577,
+  "pending": [
+    {
+      "id": "stocktwits:aeaca4efa094b:0",
+      "published": 1796626163,
+      "title": "Gold Prices Retreat After 3 Days Of Gains On Fed Rate Hike Fears: Peter Schiff Says ‘Buy’ Before Prices Climb Higher",
+      "url": "https://www.tradingview.com/news/stocktwits:aeaca4efa094b:0-gold-prices-retreat-after-3-days-of-gains-on-fed-rate-hike-fears-peter-schiff-says-buy-before-prices-climb-higher/",
+      "source": "Stocktwits"
+    }
+  ]
 }
