@@ -1,0 +1,52 @@
+name: reopen-scalp-backtest
+
+# Бектест на скалпинга на отварянето в 18:00 NY върху тикове от Dukascopy (до 5 години), на 10 части.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        a: [1, 184, 367, 550, 733, 916, 1099, 1282, 1465, 1648]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python reopen_scalp.py chunk ${{ matrix.a }} $(( ${{ matrix.a }} + 183 )) part_${{ matrix.a }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part_${{ matrix.a }}
+          path: part_${{ matrix.a }}.json
+  merge:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - name: Merge with earlier runs
+        run: |
+          mkdir -p data/reopen_parts
+          for f in parts/*/*.json; do cp "$f" "data/reopen_parts/$(basename "$f" .json)_${{ github.run_id }}.json"; done
+          python reopen_scalp.py merge data/reopen_parts/*.json
+      - name: Commit
+        run: |
+          git config user.name "gold-news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/reopen_report.json data/reopen_parts
+          git diff --cached --quiet && exit 0
+          git commit -qm "reopen scalp: backtest"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done; echo "push failed"; exit 1
