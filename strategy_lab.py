@@ -233,7 +233,7 @@ def s_wsb(bars, X):
     return [{"i": s["i"], "side": s["side"], "sl_atr": 2.0, "tp_r": None, "trail_atr": 2.0} for s in sigs]
 
 
-# ------------------------------------------------------------------ "Trade with Pat": 3 индикатора
+# ------------------------------------------------------------------ помощни
 def pivots(bars, k):
     """Потвърдени върхове/дъна: (индекс на потвърждаване, индекс на върха, цена, тип)."""
     out = []
@@ -244,123 +244,6 @@ def pivots(bars, k):
         if bars[i]["l"] == min(b["l"] for b in w):
             out.append((i + k, i, bars[i]["l"], "L"))
     return sorted(out)
-
-
-def s_fib_pullback(bars, X, piv=3, stop="swing", tgt="high", min_red=3, min_leg_atr=2.0):
-    """EMA200 = посока. Импулс от дъно до връх (Фибоначи), чака отдръпване под 50% (discount, до 78.6%)
-    с поне `min_red` червени свещи, и бича свещ там -> купува. Стоп под дъното (или под 78.6%),
-    цел върхът на импулса (или 2R). Огледално за продажби под EMA200."""
-    c, e200, A = X["c"], X["e200"], X["A"]
-    pv = pivots(bars, piv)
-    out, p = [], 0
-    lastL = lastH = None
-    leg = None                                  # (side, start_px, end_px, end_idx)
-    used = set()
-    for j in range(len(bars)):
-        while p < len(pv) and pv[p][0] <= j:
-            _, idx, px, typ = pv[p]
-            p += 1
-            if typ == "L":
-                if lastH and lastL and lastH[0] > lastL[0]:
-                    pass
-                lastL = (idx, px)
-                if lastH and lastH[0] < idx:     # падащ импулс: връх -> дъно
-                    leg = (-1, lastH[1], px, idx)
-            else:
-                lastH = (idx, px)
-                if lastL and lastL[0] < idx:     # растящ импулс: дъно -> връх
-                    leg = (1, lastL[1], px, idx)
-        if not leg or e200[j] is None or A[j] is None or j <= leg[3]:
-            continue
-        side, a, b, end = leg
-        size = (b - a) * side
-        if size < min_leg_atr * A[j] or (end, side) in used:
-            continue
-        if side > 0 and not c[j] > e200[j] or side < 0 and not c[j] < e200[j]:
-            continue
-        f50, f786 = b - side * 0.5 * size, b - side * 0.786 * size
-        bar = bars[j]
-        if (bar["l"] <= a) if side > 0 else (bar["h"] >= a):      # счупи началото на импулса -> невалидно
-            used.add((end, side))
-            continue
-        red = sum(1 for x in bars[end + 1:j + 1] if (x["c"] < x["o"]) == (side > 0))
-        in_zone = (bar["l"] <= f50 and bar["c"] > f786) if side > 0 else (bar["h"] >= f50 and bar["c"] < f786)
-        confirm = (bar["c"] > bar["o"]) if side > 0 else (bar["c"] < bar["o"])
-        if in_zone and confirm and red >= min_red:
-            st = (a - 0.1 * A[j] * side) if stop == "swing" else (f786 - 0.3 * A[j] * side)
-            sig = {"i": j, "side": side, "stop": st, "max_bars": 72}
-            if tgt == "high":
-                sig["tp"] = b
-            else:
-                sig["tp_r"] = 2.0
-            out.append(sig)
-            used.add((end, side))
-    return out
-
-
-def s_session_reversal(bars, X, tight=1.0, push=1.0, trend=True, tgt="2r", eod=21):
-    """Тесен Токио (00-09 UTC) -> агресивен Лондон (07-13) -> обръщане в началото на Ню Йорк (13:00)
-    в посоката на EMA200. Стоп зад екстремума на Лондон, цел 2R или обратно в Токио диапазона."""
-    c, e200, A = X["c"], X["e200"], X["A"]
-    days = {}
-    for i, b in enumerate(bars):
-        days.setdefault(day(b["t"]), []).append(i)
-    hist, out = [], []
-    for d in sorted(days):
-        idx = days[d]
-        tk = [i for i in idx if X["h"][i] < 9]
-        ld = [i for i in idx if 7 <= X["h"][i] < 13]
-        sig_i = [i for i in idx if X["h"][i] == 12]
-        if len(tk) < 6 or len(ld) < 4 or not sig_i:
-            continue
-        thi, tlo = max(bars[i]["h"] for i in tk), min(bars[i]["l"] for i in tk)
-        tr = thi - tlo
-        med = sorted(hist[-20:])[len(hist[-20:]) // 2] if len(hist) >= 10 else None
-        hist.append(tr)
-        if med is None or tr > tight * med:
-            continue
-        lhi, llo = max(bars[i]["h"] for i in ld), min(bars[i]["l"] for i in ld)
-        up, dn = lhi - thi, tlo - llo
-        i = sig_i[0]
-        if e200[i] is None or A[i] is None:
-            continue
-        if up >= push * tr and up > dn:
-            side, st = -1, lhi + 0.2 * A[i]
-        elif dn >= push * tr and dn > up:
-            side, st = 1, llo - 0.2 * A[i]
-        else:
-            continue
-        if trend and ((side > 0 and c[i] < e200[i]) or (side < 0 and c[i] > e200[i])):
-            continue
-        sig = {"i": i, "side": side, "stop": st, "eod_hour": eod, "max_bars": 12}
-        if tgt == "2r":
-            sig["tp_r"] = 2.0
-        else:
-            sig["tp"] = thi if side < 0 else tlo
-        out.append(sig)
-    return out
-
-
-def s_ema200_bounce(bars, X, tp_r=2.0, above=20):
-    """Цената е над EMA200 поне `above` свещи, докосва я и затваря над нея -> купува (EMA като подкрепа)."""
-    c, e200 = X["c"], X["e200"]
-    out = []
-    for i in range(above + 1, len(bars)):
-        if e200[i] is None or e200[i - above] is None:
-            continue
-        b = bars[i]
-        if all(c[k] > e200[k] for k in range(i - above, i)) and b["l"] <= e200[i] < c[i]:
-            out.append({"i": i, "side": 1, "sl_atr": 1.5, "tp_r": tp_r, "max_bars": 48})
-        elif all(c[k] < e200[k] for k in range(i - above, i)) and b["h"] >= e200[i] > c[i]:
-            out.append({"i": i, "side": -1, "sl_atr": 1.5, "tp_r": tp_r, "max_bars": 48})
-    return out
-
-
-PAT_1H = {
-    "Pat: Фибоначи отдръпване (discount) + EMA200": (s_fib_pullback, [dict(piv=p, stop=s, tgt=t, min_red=r) for p in (3, 5) for s in ("swing", "786") for t in ("high", "2r") for r in (2, 3)]),
-    "Pat: тесен Токио -> Лондон -> обръщане в NY": (s_session_reversal, [dict(tight=t, push=p, trend=tr, tgt=g) for t in (0.8, 1.0) for p in (0.5, 1.0) for tr in (True, False) for g in ("2r", "tokyo")]),
-    "Pat: отскок от EMA200": (s_ema200_bounce, [dict(tp_r=r, above=a) for r in (1.5, 2.0, 3.0) for a in (10, 20)]),
-}
 
 
 FAMILIES_1H = {
@@ -375,7 +258,6 @@ FAMILIES_1H = {
     "Bollinger връщане по тренда": (s_bb_mr, [dict(k=k) for k in (2.0, 2.5, 3.0)]),
     "WSB (кутия от фитили)": (s_wsb, [dict()]),
 }
-FAMILIES_1H.update(PAT_1H)
 
 
 def score(st):
