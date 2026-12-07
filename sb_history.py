@@ -20,16 +20,16 @@ CACHE = os.path.join(gb.DATA, "duka_xau_5m.json")
 
 def day_5m(d):
     url = URL.format(y=d.year, m=d.month - 1, d=d.day)
-    for a in range(3):
+    for a in range(7):
         try:
             raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read()
             break
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return []
-            time.sleep(2 + 3 * a)
+            time.sleep(3 * (a + 1) ** 1.5)
         except Exception:
-            time.sleep(2 + 3 * a)
+            time.sleep(3 * (a + 1) ** 1.5)
     else:
         return None
     if not raw:
@@ -57,7 +57,7 @@ def fetch(days):
     ds = [today - timedelta(days=i) for i in range(1, days + 1)]
     ds = [d for d in ds if d.weekday() < 5]                       # събота/неделя: няма setup
     bars, miss = [], 0
-    with ThreadPoolExecutor(16) as ex:
+    with ThreadPoolExecutor(3) as ex:
         for d, res in zip(ds, ex.map(day_5m, ds)):
             if res is None:
                 miss += 1
@@ -80,7 +80,7 @@ def chunk(a, b, out):
     ds = [today - timedelta(days=i) for i in range(a, b)]
     ds = [d for d in ds if d.weekday() < 5]
     bars, miss = [], 0
-    with ThreadPoolExecutor(16) as ex:
+    with ThreadPoolExecutor(3) as ex:
         for k, res in enumerate(ex.map(day_5m, ds)):
             if res is None:
                 miss += 1
