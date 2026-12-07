@@ -67,6 +67,7 @@
     <button data-tab="sb">Silver Bullet 5м (демо + бектест)</button>
     <button data-tab="mm">Million Moves 1ч (демо + бектест)</button>
     <button data-tab="ro">Отварянето 18:00 NY (демо + бектест)</button>
+    <button data-tab="tp">★ Тренд портфейл + лаборатория</button>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="card" id="histCard" style="display:none">
@@ -177,6 +178,15 @@
       <div class="card"><h2>Последни сесии от бектеста</h2><div class="scroll"><table id="roBtT"></table></div></div>
     </div>
   </div>
+  <div id="tpSec" style="display:none">
+    <div class="card"><h2>Тренд портфейл - защо точно тези стратегии</h2><div class="note" id="tpNote"></div><div class="now" id="tpNow" style="margin-top:8px"></div></div>
+    <div class="card"><h2>Лаборатория: 14 стратегии, честен тест (настройка на 1-вата година, проверка на 2-рата)</h2><div style="overflow:auto"><table id="labT"></table></div></div>
+    <div class="card"><h2>Ако бяха пуснати заедно (само периодът за проверка) и какво значи по-голям риск</h2><div style="overflow:auto"><table id="labPortT"></table></div><div class="note" id="labPortNote" style="margin-top:6px"></div></div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h2>На живо по стратегии</h2><table id="tpLegsT"></table><h2 style="margin-top:14px">Отворени позиции</h2><table id="tpOpenT"></table></div>
+      <div class="card"><h2>Затворени сделки на живо</h2><div class="scroll"><table id="tpTradesT"></table></div></div>
+    </div>
+  </div>
   <div class="grid2" id="newsGrid">
     <div class="card">
       <h2>Сделки и новината, заради която влезе</h2>
@@ -201,7 +211,7 @@ const cls = v => v>0?'pos':v<0?'neg':'';
 let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
 if (tab==='wsb' && !D.wsb) tab='bt';
-if (['sb','mm','ro'].includes(tab) && !D[tab]) tab='bt';
+if (['sb','mm','ro','tp'].includes(tab) && !D[tab]) tab='bt';
 
 $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -212,7 +222,7 @@ if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed
 $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
 
 document.querySelectorAll('.tabs button').forEach(b=>{
-  if (['mm','ro'].includes(b.dataset.tab) && !D[b.dataset.tab]) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
+  if (['mm','ro','tp'].includes(b.dataset.tab) && !D[b.dataset.tab]) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='sb' && !D.sb) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='wsb' && !D.wsb) { b.disabled=true; b.title='Още няма WSB данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='paper' && !D.paper) { b.disabled=true; b.title='Пусни: python gold_bot.py paper'; b.style.opacity=.5; }
@@ -221,7 +231,7 @@ document.querySelectorAll('.tabs button').forEach(b=>{
 
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
-  const R = {wsb:renderWsb, sb:renderSb, mm:renderMm, ro:renderRo}, isX = !!R[tab];
+  const R = {wsb:renderWsb, sb:renderSb, mm:renderMm, ro:renderRo, tp:renderTp}, isX = !!R[tab];
   ['#newsChartCard','#newsGrid'].forEach(q=>$(q).style.display = isX ? 'none' : '');
   Object.keys(R).forEach(k=>$('#'+k+'Sec').style.display = tab===k ? '' : 'none');
   if (isX) { $('#openCard').style.display='none'; $('#sigCard').style.display='none'; $('#histCard').style.display='none'; R[tab](); return; }
@@ -677,6 +687,47 @@ function renderRo(){
   const ses = Object.entries(O.sessions||{}).sort((a,b)=>a[0]<b[0]?1:-1);
   $('#roLiveT').innerHTML = hdr + (ses.length ? ses.map(([d,s])=>s.legs && s.legs.length ? row({...s, day:d}) : `<tr><td class="num">${d}</td><td class="muted small">${esc(s.note||'няма сигнал')}</td><td></td></tr>`).join('') : '<tr><td colspan="3" class="muted">Още няма сесии. Първата е при следващото отваряне в 18:00 NY.</td></tr>');
   $('#roBtT').innerHTML = hdr + (main && main[1].trades.length ? main[1].trades.slice().reverse().map(row).join('') : '<tr><td colspan="3" class="muted">-</td></tr>');
+}
+
+function renderTp(){
+  const T = D.tp, S = T.stats, Lb = T.lab, P = Lb ? Lb.portfolio : null;
+  kpiRow([['Баланс (на живо)', eur(T.balance,false) + (T.open.length?` <span class="small ${cls(T.float)}">${eur(T.float)} плаващо</span>`:'')],
+    ['P&L на живо', `<span class="${cls(S.pnl)}">${eur(S.pnl)}</span> <span class="small muted">${S.n} сделки</span>`],
+    ['Отворени позиции', `${T.open.length} <span class="small muted">от ${T.legs.length} стратегии</span>`],
+    ['Лаборатория: портфейл за година', P ? `<span class="${cls(P.total)}">${eur(P.total)}</span> <span class="small muted">${P.trades} сд.</span>` : '-'],
+    ['Неговата макс. просадка', P ? eur(-P.max_dd) : '-'],
+    ['Печеливши месеци', P ? `${P.pos_months_pct}% <span class="small muted">дни ${P.pos_active_days_pct}%</span>` : '-']]);
+  $('#tpNote').innerHTML = `Пуснах 14 стратегии на златото и избирах параметрите <b>само по първата година</b>. После гледах как се справят през <b>втората година, която не са „виждали“</b>. ` +
+    `Такъв тест показва дали една стратегия наистина работи, или просто е нагласена към миналото. ` +
+    `Най-ясно и най-стабилно издържаха <b>тренд стратегиите</b>. Supertrend Smart и Donchian пробивите са на плюс и в двете години, при всички варианти на настройките, а Donchian 100 и на дневни данни за 20 години. ` +
+    `Затова тази демо сметка (€10 000, риск €${D.cfg.risk_eur} на сделка) кара само тях: <b>${T.legs.map(l=>esc(l.name)).join(', ')}</b>. ` +
+    `<b>Честно:</b> никоя стратегия не печели всеки ден. Трендът печели с малко големи сделки и много малки загуби, затова печелившите дни са около 40-45%, а печелившите месеци около половината.`;
+  $('#tpNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(T.started)} · проверява на всеки 5 мин.` + (Lb ? ` Лабораторията е от ${fmtT(Lb.generated)}, обновява се всяка седмица.` : '');
+  if (Lb) {
+    const v = r => { const ok = r.is.pf>1.1 && r.oos.pf>1.1 && (r.is_pos_share??0)>=50 && r.oos_pos_share>=50; return ok ? '<span class="pos">✓ издържа</span>' : (r.oos.pnl>0 ? '<span class="muted">~ на плюс, но нестабилна</span>' : '<span class="neg">✕ не</span>'); };
+    const rw = r => `<tr><td>${esc(r.name)}<div class="why">${esc(JSON.stringify(r.params))}</div></td>
+      <td class="num">${r.is.n}</td><td class="num">${r.is.pf ?? '-'}</td><td class="num ${cls(r.is.pnl)}">${eur(r.is.pnl)}</td>
+      <td class="num">${r.oos.n}</td><td class="num"><b>${r.oos.pf ?? '-'}</b></td><td class="num ${cls(r.oos.pnl)}"><b>${eur(r.oos.pnl)}</b></td><td class="num">${eur(-r.oos.dd)}</td>
+      <td class="num">${r.is_pos_share ?? '-'}% / ${r.oos_pos_share}%</td><td>${v(r)}</td></tr>`;
+    const hd = '<tr><th>Стратегия (избрани настройки)</th><th class="num">Сд. 1-ва</th><th class="num">PF 1-ва</th><th class="num">P&L 1-ва</th><th class="num">Сд. 2-ра</th><th class="num">PF 2-ра</th><th class="num">P&L 2-ра (проверка)</th><th class="num">Просадка 2-ра</th><th class="num">Варианти на + (1-ва / 2-ра)</th><th>Извод</th></tr>';
+    $('#labT').innerHTML = `<tr><td colspan="10" class="note"><b>1-часови бари</b>: 1-ва година ${fmtT(Lb.h1_from)} – ${fmtT(Lb.split)}, 2-ра година ${fmtT(Lb.split)} – ${fmtT(Lb.h1_to)}</td></tr>` + hd +
+      Lb.rows.slice().sort((a,b)=>(b.oos.pf||0)-(a.oos.pf||0)).map(rw).join('') +
+      `<tr><td colspan="10" class="note"><b>Дневни бари, 20 години</b>: 1-ва част 2006–2015, 2-ра част 2016–днес</td></tr>` + hd + Lb.daily_rows.map(rw).join('');
+    const ps = [['Всички, избрани по 1-вата година', Lb.portfolio], ['Само стабилните (≥60% от вариантите на + в 1-вата)', Lb.robust_portfolio]];
+    $('#labPortT').innerHTML = '<tr><th>Портфейл</th><th>Стратегии</th><th class="num">Сделки</th><th class="num">P&L за годината</th><th class="num">Макс. просадка</th><th class="num">Печ. дни (с сделки)</th><th class="num">Печ. седмици</th><th class="num">Печ. месеци</th><th class="num">Най-лош ден</th><th class="num">При €200 риск</th><th class="num">При €300 риск</th></tr>' +
+      ps.filter(p=>p[1]).map(([n,p])=>`<tr><td>${n}</td><td class="small">${p.strategies.map(esc).join('<br>')}</td><td class="num">${p.trades}</td><td class="num ${cls(p.total)}"><b>${eur(p.total)}</b></td><td class="num">${eur(-p.max_dd)}</td>
+        <td class="num">${p.pos_active_days_pct}%</td><td class="num">${p.pos_weeks_pct}%</td><td class="num">${p.pos_months_pct}%</td><td class="num neg">${eur(p.worst_day)}</td>
+        <td class="num">${eur(2*p.total)}<div class="why">просадка ${eur(-2*p.max_dd)}</div></td><td class="num">${eur(3*p.total)}<div class="why">просадка ${eur(-3*p.max_dd)}</div></td></tr>`).join('');
+    $('#labPortNote').innerHTML = 'Печалбата и просадката растат заедно: двоен риск = двойна печалба, но и двойно по-дълбок спад. Месеци на портфейла: ' +
+      Object.entries(Lb.portfolio.months).map(([m,v])=>`${m.slice(5)}.${m.slice(2,4)} <span class="${cls(v)}">${eur(v)}</span>`).join(' · ');
+  } else $('#labT').innerHTML = '<tr><td class="muted">Лабораторията още не е пусната.</td></tr>';
+  $('#tpLegsT').innerHTML = '<tr><th>Стратегия</th><th class="num">Сделки</th><th class="num">P&L</th><th class="num">Отворени</th></tr>' +
+    T.legs.map(l=>`<tr><td>${esc(l.name)}</td><td class="num">${l.stats.n}</td><td class="num ${cls(l.stats.pnl)}">${eur(l.stats.pnl)}</td><td class="num">${l.open}</td></tr>`).join('');
+  $('#tpOpenT').innerHTML = '<tr><th>Стратегия</th><th>Посока</th><th class="num">Вход</th><th class="num">Стоп (трейлинг)</th><th class="num">Плаващо</th></tr>' +
+    (T.open.length ? T.open.map(t=>`<tr><td>${esc(t.strat)}</td><td class="side-${t.side}">${t.side==='BUY'?'▲':'▼'} ${t.side}<div class="why">${t.oz} oz · ${fmtT(t.entry_t)}</div></td><td class="num">${t.entry}</td><td class="num">${t.sl}</td><td class="num ${cls(t.float)}">${eur(t.float)}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Няма отворени.</td></tr>');
+  const tt = T.trades.slice().sort((a,b)=>b.entry_t-a.entry_t);
+  $('#tpTradesT').innerHTML = '<tr><th>Вход</th><th>Стратегия</th><th class="num">Вход → Изход</th><th>Изход</th><th class="num">P&L</th></tr>' +
+    (tt.length ? tt.map(t=>`<tr><td class="num">${fmtT(t.entry_t)}</td><td>${esc(t.strat)}<div class="side-${t.side} why">${t.side}</div></td><td class="num">${t.entry} → ${t.exit}</td><td>${esc(t.reason)}<div class="why">${fmtT(t.exit_t)}</div></td><td class="num ${cls(t.pnl)}">${eur(t.pnl)}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Още няма затворени сделки.</td></tr>');
 }
 
 function highlight(k, scroll){

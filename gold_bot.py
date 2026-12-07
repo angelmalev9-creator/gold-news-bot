@@ -757,10 +757,10 @@ def run_step(cfg, out):
     except Exception as e:
         print("Silver Bullet: грешка", e)
     extra = {}
-    for key, mod in (("mm", "million_moves"), ("ro", "reopen_scalp")):   # Million Moves (1ч) и скалпинг на отварянето
-        try:
+    for key, mod in (("mm", "million_moves"), ("ro", "reopen_scalp"), ("tp", "trend_portfolio")):
+        try:                                          # Million Moves (1ч), скалпинг на отварянето, тренд портфейл
             m = __import__(mod)
-            extra[key] = m.run_step(CFG, px, fx) if key == "mm" else m.run_step(CFG, fx)
+            extra[key] = m.run_step(CFG, fx) if key == "ro" else m.run_step(CFG, px, fx)
         except Exception as e:
             print(mod, "грешка", e)
     write_dashboard(cfg, bars, bt, st, load_paper_trades(), px, out, wsb=wsb_data, sb=sb_data, extra=extra)
