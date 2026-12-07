@@ -63,6 +63,7 @@
   <div class="tabs">
     <button data-tab="paper">На живо (демо сметка)</button>
     <button data-tab="bt">Бектест (минали новини)</button>
+    <button data-tab="wsb">WSB 1ч стратегия (демо + бектест)</button>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="card" id="histCard" style="display:none">
@@ -75,7 +76,7 @@
     <div class="now" id="sigNow"></div>
     <div class="scroll" style="max-height:360px"><table id="sigT"></table></div>
   </div>
-  <div class="card">
+  <div class="card" id="newsChartCard">
     <h2 id="chartTitle">Злато (XAUUSD, часови бари) с входовете и изходите</h2>
     <svg id="chart"></svg>
     <svg id="rsiChart"></svg>
@@ -94,7 +95,33 @@
     <h2>Отворени позиции</h2>
     <table id="openT"></table>
   </div>
-  <div class="grid2">
+  <div id="wsbSec" style="display:none">
+    <div class="card">
+      <h2>Wick Sequence Breakout (1 час) - как работи</h2>
+      <div class="note" id="wsbNote"></div>
+      <div class="now" id="wsbNow" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Злато (часови бари, последните 30 дни): кутии, входове и изходи</h2>
+      <svg id="wsbChart" style="width:100%;height:420px;display:block"></svg>
+      <div class="legend">
+        <span><svg width="16" height="12"><rect x="1" y="1" width="14" height="10" fill="#9887ef" opacity=".25" stroke="#9887ef"/></svg> кутия от фитили (зона на натрупване)</span>
+        <span><svg width="14" height="12"><path d="M7 1 L13 11 L1 11Z" fill="var(--buy)"/></svg> BUY вход</span>
+        <span><svg width="14" height="12"><path d="M7 11 L13 1 L1 1Z" fill="var(--sell)"/></svg> SELL вход</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="none" stroke="#efefef" stroke-width="2"/></svg> изход</span>
+        <span>Плътни маркери = демо сметката на живо, бледи = бектест. Задръж мишката за детайли.</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Бектест по периоди (часови бари на GC=F, до 2 години назад)</h2>
+      <div style="overflow:auto"><table id="wsbPerT"></table></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h2>Сделки на живо (демо сметка WSB)</h2><div class="scroll"><table id="wsbLiveT"></table></div></div>
+      <div class="card"><h2>Сделки от бектеста (2 години)</h2><div class="scroll"><table id="wsbBtT"></table></div></div>
+    </div>
+  </div>
+  <div class="grid2" id="newsGrid">
     <div class="card">
       <h2>Сделки и новината, заради която влезе</h2>
       <div class="scroll"><table id="tradesT"></table></div>
@@ -117,6 +144,7 @@ const cls = v => v>0?'pos':v<0?'neg':'';
 
 let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
+if (tab==='wsb' && !D.wsb) tab='bt';
 
 $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -127,12 +155,17 @@ if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed
 $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
 
 document.querySelectorAll('.tabs button').forEach(b=>{
+  if (b.dataset.tab==='wsb' && !D.wsb) { b.disabled=true; b.title='Още няма WSB данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='paper' && !D.paper) { b.disabled=true; b.title='Пусни: python gold_bot.py paper'; b.style.opacity=.5; }
   b.onclick=()=>{ if(b.disabled) return; tab=b.dataset.tab; location.hash=tab; render(); };
 });
 
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  const isW = tab==='wsb';
+  ['#newsChartCard','#newsGrid'].forEach(q=>$(q).style.display = isW ? 'none' : '');
+  $('#wsbSec').style.display = isW ? '' : 'none';
+  if (isW) { $('#openCard').style.display='none'; $('#sigCard').style.display='none'; $('#histCard').style.display='none'; renderWsb(); return; }
   const src = tab==='paper' ? D.paper : D.bt;
   const S = src.stats, trades = src.trades.slice().sort((a,b)=>b.entry_t-a.entry_t);
   const open = tab==='paper' ? (D.paper.open||[]) : [];
@@ -344,6 +377,81 @@ function drawChart(trades, open){
     const b=bars[i]; tip.innerHTML=`${fmtT(b[0])}<br>O ${b[1].toFixed(2)} · H ${b[2].toFixed(2)} · L ${b[3].toFixed(2)} · C <b>${b[4].toFixed(2)}</b>`;
     tip.style.display='block'; tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY+14)+'px'; };
   svg.onmouseleave = () => tip.style.display='none';
+}
+
+function renderWsb(){
+  const W = D.wsb, P = W.params, B = W.bt, S = W.stats, o = W.open;
+  const BS = B ? B.stats : null;
+  const k = [
+    ['Баланс (на живо)', eur(W.balance,false) + (o?` <span class="small ${cls(o.float||0)}">${eur(o.float||0)} плаващо</span>`:'')],
+    ['P&L на живо', `<span class="${cls(S.pnl)}">${eur(S.pnl)}</span> <span class="small muted">${S.n} сделки</span>`],
+    ['Позиция', o ? `<span class="side-${o.side}">${o.side==='BUY'?'▲':'▼'} ${o.side}</span> <span class="small muted">${o.oz} oz @ ${o.entry}</span>` : '<span class="muted">няма</span>'],
+  ];
+  if (BS) k.push(['Бектест 2 г.: P&L', `<span class="${cls(BS.pnl)}">${eur(BS.pnl)}</span>`],
+                 ['Бектест: печеливши', `${BS.winrate}% <span class="small muted">${BS.wins}/${BS.n}</span>`],
+                 ['Бектест: PF / просадка', `${BS.pf ?? '-'} <span class="small muted">${eur(-BS.dd)}</span>`]);
+  $('#kpis').innerHTML = k.map(([l,v])=>`<div class="kpi"><div class="muted small">${l}</div><div class="v">${v}</div></div>`).join('');
+  $('#wsbNote').innerHTML = `Отделна демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')}, не гледа новини. На всяка затворена часова свещ: ` +
+    `свещ с <b>доминиращ фитил</b> (фитил ≥ ${P.wick_dom*100}% от свещта, другият ≤ ${P.wick_max*100}%, свещи под ${P.small_atr}×ATR не се броят). ` +
+    `Когато в последните ${P.window} свещи има поне <b>${P.min_wicks}</b> с еднакъв фитил, се чертае <b>кутия</b>, а обемът в нея се дели на купувачи/продавачи. ` +
+    `<b>Сигнал</b>: свещ затваря извън кутията, по-голяма от ${P.size_mult}× средната за ${P.size_period} свещи, и в посоката на страната с повече обем. ` +
+    `Вход на отварянето на следващата свещ, стоп ${P.sl_atr}×ATR (риск €${D.cfg.risk_eur}), 50% се затваря на 1R и стопът отива на входа, останалото с трейлинг на ${P.trail_r}R. Само 1 позиция наведнъж.`;
+  const last = (W.signals||[]).slice(-1)[0];
+  $('#wsbNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(W.started)} · проверява на всеки 5 мин. ` +
+    (o ? `Отворена <span class="side-${o.side}">${o.side}</span> от ${fmtT(o.entry_t)} @ ${o.entry}, стоп ${o.sl}${o.half?' (половината вече е взета на 1R, трейлинг)':''}. ` : 'Чака нов пробив от кутия. ') +
+    (last ? `Последен сигнал: ${fmtT(last.t)} ${last.side} (${last.status==='entered'?'влезе':esc(last.note||'')})` : 'Още няма нов сигнал от старта.');
+  if (B) {
+    $('#wsbPerT').innerHTML = '<tr><th>Период</th><th class="num">Сделки</th><th class="num">На месец</th><th class="num">Печеливши</th><th class="num">P&L</th><th class="num">Макс. просадка</th><th class="num">PF</th><th class="num">Златото за периода</th></tr>' +
+      Object.entries(B.periods).map(([n,r])=>`<tr><td>${esc(n)}</td><td class="num">${r.n}</td><td class="num">${r.per_month}</td><td class="num">${r.n?r.winrate+'%':'-'}</td>
+        <td class="num ${cls(r.pnl)}">${eur(r.pnl)}</td><td class="num">${r.n?eur(-r.dd):'-'}</td><td class="num">${r.pf ?? '-'}</td><td class="num ${cls(r.gold_pct)}">${r.gold_pct>0?'+':''}${r.gold_pct}%</td></tr>`).join('') +
+      `<tr><td colspan="8" class="note">Yahoo дава часови бари само ~2 години назад, затова няма 3 и 5 години за тази стратегия. Обновява се всеки час, последно ${fmtT(B.generated)}.</td></tr>`;
+  } else $('#wsbPerT').innerHTML = '<tr><td class="muted">Бектестът още се смята.</td></tr>';
+  const row = t => `<tr><td class="num">${fmtT(t.entry_t)}</td><td class="side-${t.side}">${t.side==='BUY'?'▲':'▼'} ${t.side}<div class="why">${t.oz} oz · купувачи ${t['buy%']}%</div></td>
+    <td class="num">${t.entry.toFixed(2)} → ${t.exit.toFixed(2)}</td><td>${esc(t.reason)}${t.half?' <span class="why">(½ на 1R)</span>':''}<div class="why">${fmtT(t.exit_t)}</div></td>
+    <td class="num ${cls(t.pnl)}">${eur(t.pnl)}</td></tr>`;
+  const hdr = '<tr><th>Вход</th><th>Посока</th><th class="num">Вход → Изход</th><th>Изход</th><th class="num">P&L</th></tr>';
+  const lt = W.trades.slice().sort((a,b)=>b.entry_t-a.entry_t);
+  $('#wsbLiveT').innerHTML = hdr + (lt.length ? lt.map(row).join('') : '<tr><td colspan="5" class="muted">Още няма затворени сделки на живо. Стратегията дава ~5–6 сделки на месец.</td></tr>');
+  $('#wsbBtT').innerHTML = hdr + (B ? B.trades.slice().sort((a,b)=>b.entry_t-a.entry_t).map(row).join('') : '');
+  drawWsb();
+}
+
+function drawWsb(){
+  const W = D.wsb, svg = $('#wsbChart'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:58,r:16,t:12,b:28};
+  const bars = W.bars; if (!bars.length) return;
+  const T = bars.map(b=>b[0]);
+  const idx = t => { let lo=0,hi=T.length-1; if(t<=T[0]) return 0; if(t>=T[hi]+3600) return hi+1;
+    while(lo<hi){const mid=(lo+hi+1)>>1; if(T[mid]<=t) lo=mid; else hi=mid-1;} return lo + (t-T[lo])/3600; };
+  let lo=Infinity, hi=-Infinity; bars.forEach(b=>{lo=Math.min(lo,b[3]);hi=Math.max(hi,b[2]);});
+  const pad=(hi-lo)*.05; lo-=pad; hi+=pad;
+  const x = i => m.l + i/T.length*(Wd-m.l-m.r), y = p => m.t + (1-(p-lo)/(hi-lo))*(H-m.t-m.b);
+  let s = '';
+  for (let g=0; g<=5; g++){ const p=lo+(hi-lo)*g/5, yy=y(p);
+    s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${yy}" y2="${yy}" stroke="#2a2a2a"/><text x="${m.l-6}" y="${yy+4}" fill="#9c9c9c" font-size="11" text-anchor="end">${p.toFixed(0)}</text>`; }
+  let lastX=-99;
+  T.forEach((t,i)=>{ const d=new Date(t*1000); if(d.getHours()===0 || i===0){ if(x(i)-lastX<50) return; lastX=x(i);
+    s+=`<text x="${x(i)+3}" y="${H-10}" fill="#9c9c9c" font-size="11">${d.toLocaleDateString('bg-BG',{day:'2-digit',month:'2-digit'})}</text>`; }});
+  (W.recent_sigs||[]).forEach(g=>{ if (g.t<T[0]) return; const x1=x(idx(g.t)-W.params.window+1), x2=x(idx(g.t)+1);
+    s+=`<rect x="${x1}" y="${y(g.box[1])}" width="${Math.max(2,x2-x1)}" height="${Math.max(1,y(g.box[0])-y(g.box[1]))}" fill="#9887ef" opacity=".22" stroke="#9887ef" stroke-width="1"/>`; });
+  const bw = Math.max(1, (Wd-m.l-m.r)/T.length*.6);
+  bars.forEach((b,i)=>{ const up=b[4]>=b[1], c=up?'#5f9fe0':'#7a8796', xc=x(i+.5);
+    s+=`<line x1="${xc}" x2="${xc}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}" stroke-width="1"/>`;
+    if (bw>=2) s+=`<rect x="${xc-bw/2}" y="${y(Math.max(b[1],b[4]))}" width="${bw}" height="${Math.max(1,Math.abs(y(b[1])-y(b[4])))}" fill="${c}"/>`; });
+  const all = (W.bt ? W.bt.trades.map(t=>({...t, live:false})) : []).concat(W.trades.map(t=>({...t, live:true})));
+  if (W.open) all.push({...W.open, live:true, exit_t:D.generated, exit:D.live_px||W.open.entry, open:true, pnl:W.open.float||0, reason:'отворена'});
+  const shown = all.filter(t=>t.entry_t>=T[0]);
+  shown.forEach((t,k)=>{ const xi=x(idx(t.entry_t)), yi=y(t.entry), xo=x(Math.min(idx(t.exit_t),T.length)), yo=y(t.exit), op=t.live?1:.55;
+    const col = t.side==='BUY'?'var(--buy)':'var(--sell)';
+    s+=`<line x1="${xi}" y1="${yi}" x2="${xo}" y2="${yo}" stroke="${t.pnl>=0?'#0aac23':'#eb6263'}" stroke-width="1.5" stroke-dasharray="3 3" opacity="${op}"/>`;
+    if (!t.open) s+=`<circle cx="${xo}" cy="${yo}" r="4" fill="#191919" stroke="#efefef" stroke-width="2" opacity="${op}"/>`;
+    s+=`<path d="${t.side==='BUY'?`M${xi} ${yi-1} l7 12 l-14 0Z`:`M${xi} ${yi+1} l7 -12 l-14 0Z`}" fill="${col}" stroke="#191919" stroke-width="2" opacity="${op}"/>`;
+    s+=`<circle class="whit" data-k="${k}" cx="${xi}" cy="${yi+(t.side==='BUY'?6:-6)}" r="12" fill="transparent" style="cursor:pointer"/>`; });
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
+  svg.querySelectorAll('.whit').forEach(h=>{ h.onmousemove = e => { const t=shown[+h.dataset.k];
+    tip.innerHTML = `<b class="side-${t.side}">${t.side==='BUY'?'▲':'▼'} ${t.side}</b> ${t.live?'(на живо)':'(бектест)'} · ${t.oz} oz<br>вход ${fmtT(t.entry_t)} @ ${t.entry.toFixed(2)}, стоп ${t.sl0}<br>` +
+      (t.open?'още отворена':`изход ${fmtT(t.exit_t)} @ ${t.exit.toFixed(2)} (${esc(t.reason)})`) + ` · <span class="${cls(t.pnl)}">${eur(t.pnl)}</span><br><span class="muted">кутия ${t.box[0]}–${t.box[1]} · купувачи ${t['buy%']}%</span>`;
+    tip.style.display='block'; tip.style.left=Math.min(e.clientX+14, innerWidth-400)+'px'; tip.style.top=(e.clientY+14)+'px'; };
+    h.onmouseleave = () => tip.style.display='none'; });
 }
 
 function highlight(k, scroll){
