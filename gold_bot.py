@@ -447,7 +447,7 @@ def print_report(cfg, r):
 
 
 # ------------------------------------------------------------- dashboard
-def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=None, out=None, wsb=None, sb=None):
+def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=None, out=None, wsb=None, sb=None, extra=None):
     news = sorted(load_news().values(), key=lambda r: r["published"])[-60:]
     feed = []
     for n in reversed(news):
@@ -489,6 +489,9 @@ def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=
         data["wsb"] = wsb
     if sb:
         data["sb"] = sb
+    for k, v in (extra or {}).items():
+        if v:
+            data[k] = v
     with open(os.path.join(BASE, "dashboard_template.html"), encoding="utf-8") as f:
         html = f.read()
     html = html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))
@@ -753,7 +756,14 @@ def run_step(cfg, out):
         sb_data = silver_bullet.run_step(CFG, px, fx)
     except Exception as e:
         print("Silver Bullet: грешка", e)
-    write_dashboard(cfg, bars, bt, st, load_paper_trades(), px, out, wsb=wsb_data, sb=sb_data)
+    extra = {}
+    for key, mod in (("mm", "million_moves"), ("ro", "reopen_scalp")):   # Million Moves (1ч) и скалпинг на отварянето
+        try:
+            m = __import__(mod)
+            extra[key] = m.run_step(CFG, px, fx) if key == "mm" else m.run_step(CFG, fx)
+        except Exception as e:
+            print(mod, "грешка", e)
+    write_dashboard(cfg, bars, bt, st, load_paper_trades(), px, out, wsb=wsb_data, sb=sb_data, extra=extra)
     print(f"злато {px:.2f} | позиции {len(st['positions'])} | баланс EUR {st['balance']:,.2f} | dashboard: {out}")
 
 
