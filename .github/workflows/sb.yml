@@ -1,0 +1,29 @@
+name: silver-bullet-backtest
+
+# Дълъг бектест на ICT Silver Bullet (Dukascopy 1-мин -> 5-мин, до 5 години). Ръчно и веднъж седмично.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 4 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  sb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python sb_history.py 5
+      - name: Commit
+        run: |
+          git config user.name "gold-news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/sb_history.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "silver bullet: long backtest"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done; echo "push failed"; exit 1

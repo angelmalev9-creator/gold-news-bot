@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Дълъг бектест на ICT Silver Bullet: 1-мин свещи XAUUSD от Dukascopy (публичен архив),
+събрани в 5-мин бари. Пуска се в GitHub Actions (sb.yml). Пише data/sb_history.json."""
+import json
+import lzma
+import os
+import struct
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+
+import gold_bot as gb
+import silver_bullet as sb
+
+URL = "https://datafeed.dukascopy.com/datafeed/XAUUSD/{y}/{m:02d}/{d:02d}/BID_candles_min_1.bi5"
+CACHE = os.path.join(gb.DATA, "duka_xau_5m.json")
+
+
+def day_5m(d):
+    url = URL.format(y=d.year, m=d.month - 1, d=d.day)
+    for a in range(4):
+        try:
+            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read()
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return []
+            time.sleep(2 + 3 * a)
+        except Exception:
+            time.sleep(2 + 3 * a)
+    else:
+        return None
+    if not raw:
+        return []
+    r = lzma.decompress(raw)
+    t0 = int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp())
+    out = {}
+    for i in range(len(r) // 24):
+        s, o, c, l, h, v = struct.unpack(">5if", r[i * 24:i * 24 + 24])
+        if v <= 0:
+            continue
+        t = t0 + s
+        k = t - t % 300
+        o, c, l, h = o / 1000, c / 1000, l / 1000, h / 1000
+        b = out.get(k)
+        if b is None:
+            out[k] = {"t": k, "o": o, "h": h, "l": l, "c": c}
+        else:
+            b["h"], b["l"], b["c"] = max(b["h"], h), min(b["l"], l), c
+    return [out[k] for k in sorted(out)]
+
+
+def fetch(days):
+    today = datetime.now(timezone.utc).date()
+    ds = [today - timedelta(days=i) for i in range(1, days + 1)]
+    ds = [d for d in ds if d.weekday() != 5]                      # събота няма търговия
+    bars, miss = [], 0
+    with ThreadPoolExecutor(8) as ex:
+        for d, res in zip(ds, ex.map(day_5m, ds)):
+            if res is None:
+                miss += 1
+            else:
+                bars += res
+    bars.sort(key=lambda b: b["t"])
+    print(f"Dukascopy: {len(ds)} дни, {len(bars)} 5-мин бари, неуспешни {miss}")
+    return bars
+
+
+def main():
+    years = float(sys.argv[1]) if len(sys.argv) > 1 else 5
+    fx = gb.eurusd()
+    bars = fetch(int(years * 365))
+    if not bars:
+        sys.exit("няма данни")
+    now = int(time.time())
+    variants = {"video": ("10-11 NY (както във видеото)", ("08:30", "10:00"), ("10:00", "11:00")),
+                "london": ("3-4 сутринта NY", ("00:00", "03:00"), ("03:00", "04:00")),
+                "pm": ("14-15 NY", ("11:00", "14:00"), ("14:00", "15:00"))}
+    rep = {"generated": now, "from": bars[0]["t"], "to": bars[-1]["t"], "source": "Dukascopy XAUUSD 1m -> 5m", "variants": {}}
+    print(f"{'вариант':30} {'вход':5} {'период':10} {'сд.':>4} {'win%':>5} {'P&L €':>8} {'просадка':>8} {'PF':>5}")
+    for key, (name, ref, win) in variants.items():
+        for entry in ("mid", "edge"):
+            q = dict(sb.P, ref=ref, window=win, entry=entry)
+            tr = sb.backtest(bars, fx, q)
+            per = {}
+            for pname, days in (("1 месец", 30), ("3 месеца", 91), ("1 година", 365), ("3 години", 1095), ("5 години", 1826)):
+                tt = [t for t in tr if t["entry_t"] >= now - days * 86400]
+                s = gb.stats(tt, gb.CFG["start_balance"])
+                s["per_month"] = round(len(tt) / (days / 30.4), 1)
+                per[pname] = s
+                print(f"{name:30} {entry:5} {pname:10} {s['n']:>4} {s['winrate']:>5} {s['pnl']:>+8.0f} {s['dd']:>8.0f} {str(s['pf']):>5}")
+            rep["variants"][f"{key}_{entry}"] = {"name": name, "entry": entry, "periods": per,
+                                                 "trades": tr[-150:] if key == "video" else []}
+    with open(os.path.join(gb.DATA, "sb_history.json"), "w", encoding="utf-8") as f:
+        json.dump(rep, f, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()
