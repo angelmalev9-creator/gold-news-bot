@@ -635,8 +635,8 @@ def run_paper(cfg, every, open_browser=True):
 # ------------------------------------------- една стъпка (за GitHub Actions)
 # Кои стратегии се пускат и показват в таблото. "news" = търговията по новини (табовете „На живо“ и „Бектест“).
 # Останалите: wsb, sb, mm, ro, tp, cz, pm. Потребителят поиска да остане само последната (PMax).
-STRATEGIES = ("ga", "pm")
-EXTRA = (("mm", "million_moves"), ("ro", "reopen_scalp"), ("tp", "trend_portfolio"), ("cz", "sd_zones"), ("pm", "pmax"), ("ga", "gold_algo"))
+STRATEGIES = ("pa", "ga", "pm")
+EXTRA = (("mm", "million_moves"), ("ro", "reopen_scalp"), ("tp", "trend_portfolio"), ("cz", "sd_zones"), ("pm", "pmax"), ("ga", "gold_algo"), ("pa", "pa_choch"))
 
 
 def run_step(cfg, out):
