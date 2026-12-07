@@ -76,6 +76,19 @@
       "status": "filtered",
       "note": "RSI 52 · над EMA50 · ATR 21.4",
       "seen_t": 1796645399
+    },
+    {
+      "id": "tag:reuters.com,2026:newsml_L1N47I0IY:0",
+      "news_t": 1796653353,
+      "title": "Gold retreats from two-week high; Fed rate decision in focus",
+      "url": "https://www.tradingview.com/news/reuters.com,2026:newsml_L1N47I0IY:0-gold-retreats-from-two-week-high-fed-rate-decision-in-focus/",
+      "source": "Reuters",
+      "score": 2.0,
+      "side": "BUY",
+      "due": 1796655153,
+      "status": "filtered",
+      "note": "RSI 52 · над EMA50 · ATR 19.7",
+      "seen_t": 1796653831
     }
   ]
 }
