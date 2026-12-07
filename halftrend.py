@@ -32,14 +32,19 @@ YEAR = os.path.join(gb.DATA, "ht_year.json")              # последните
 RISK = 100.0                                              # € риск на сделка (1% от €10 000)
 COST = 0.40                                               # $ на унция спред + комисионна
 
-VIDEO = dict(tf=15, amp=20, dev=2.0, base=3.0, tp=2, swing=True, piv=5, look=96, flip_exit=True)
-SHOW = [("Както във видеото: 15 мин, цел TP2 (1:2), пропуска сигнали с връх/дъно на пътя", VIDEO),
-        ("Всеки сигнал, без проверката за връх/дъно на пътя", dict(VIDEO, swing=False)),
-        ("Цел TP1 (1:1)", dict(VIDEO, tp=1)),
-        ("Цел TP3 (1:3), както я брои таблицата на индикатора", dict(VIDEO, tp=3)),
-        ("Същите правила на 1-часова графика", dict(VIDEO, tf=60)),
-        ("Същите правила на 5-мин графика", dict(VIDEO, tf=5))]
-LIVE = VIDEO
+VIDEO = dict(tf=15, amp=20, dev=2.0, base=3.0, tp=2, swing=True, piv=5, look=96, flip_exit=True,
+             news=False, news_min=30,                                   # без вход +-30 мин около червени новини за USD
+             hvn=None, hvn_k=1.5, bin=1.0, prof_h=24,                   # HVN: "block" = на пътя до целта, "support" = между стопа и входа
+             absorb=False, abs_k=2.5, abs_wick=0.5, abs_look=120, abs_delta=False)
+LIVE = dict(VIDEO, news=True, hvn="block", absorb=True)
+SHOW = [("Всичко заедно: HalfTrend + новините от Forex Factory + HVN + тежко поглъщане", LIVE),
+        ("Само видеото (HalfTrend, връх/дъно на пътя, цел TP2)", VIDEO),
+        ("Видеото + без вход 30 мин преди и след червена новина за долара", dict(VIDEO, news=True)),
+        ("Видеото + пропуска сигнала, ако HVN е на пътя до целта", dict(VIDEO, hvn="block")),
+        ("Видеото + влиза само след тежко поглъщане в последните 2 часа", dict(VIDEO, absorb=True)),
+        ("Всичко заедно, но HVN като опора зад входа (между стопа и входа)", dict(LIVE, hvn="support")),
+        ("Всичко заедно, поглъщането с истинската delta (купувачи/продавачи)", dict(LIVE, abs_delta=True)),
+        ("Всичко заедно, цел TP3", dict(LIVE, tp=3))]
 
 
 # ------------------------------------------------------------------ свещи
@@ -136,8 +141,82 @@ def blocker(bars, piv, i, side, entry, target, k, look):
     return None
 
 
+
+# ------------------------------------------------------------------ обем: HVN профил и тежко поглъщане
+class Vol:
+    """5-мин свещи с обем. mv = среден обем на предишните 20 свещи (както при обикновения индикатор за обем),
+    mr = медианата на размера на свещите за последните 24 часа."""
+    def __init__(self, bars5, nv=20):
+        self.b = bars5
+        self.T = [x["t"] for x in bars5]
+        n, W = len(bars5), 288
+        self.mv, self.mr = [None] * n, [None] * n
+        wr, sv = [], 0.0
+        for k in range(n):
+            if k >= nv:
+                self.mv[k] = sv / nv
+            if len(wr) >= 100:
+                self.mr[k] = wr[len(wr) // 2]
+            x = bars5[k]
+            sv += x.get("v", 0)
+            if k >= nv:
+                sv -= bars5[k - nv].get("v", 0)
+            bisect.insort(wr, x["h"] - x["l"])
+            if k >= W:
+                y = bars5[k - W]
+                del wr[bisect.bisect_left(wr, y["h"] - y["l"])]
+
+    def absorb(self, t, side, P):
+        """Тежко поглъщане в последните abs_look минути преди t: 5-мин свещ с обем поне abs_k пъти над медианата
+        за 24 часа и дълъг фитил срещу сделката (за покупка долен фитил поне половината от свещта: продавачите
+        натискат с голям обем, но цената се връща). С abs_delta: и delta на свещта е срещу сделката."""
+        a, z = bisect.bisect_left(self.T, t - P["abs_look"] * 60), bisect.bisect_left(self.T, t)
+        for k in range(z - 1, a - 1, -1):
+            x = self.b[k]
+            rng = x["h"] - x["l"]
+            if not self.mv[k] or not self.mr[k] or rng <= 0 or x.get("v", 0) < P["abs_k"] * self.mv[k] or rng < 0.5 * self.mr[k]:
+                continue
+            wick = (min(x["o"], x["c"]) - x["l"]) if side > 0 else (x["h"] - max(x["o"], x["c"]))
+            if wick < P["abs_wick"] * rng:
+                continue
+            if P["abs_delta"] and ("d" not in x or x["d"] * side >= 0):
+                continue
+            return x["t"]
+        return None
+
+    def hvns(self, t, P):
+        """Профил на обема за последните prof_h часа (обемът на всяка свещ разпределен по цените ѝ),
+        HVN = локални върхове поне hvn_k пъти над средното."""
+        a, z = bisect.bisect_left(self.T, t - P["prof_h"] * 3600), bisect.bisect_left(self.T, t)
+        if z - a < 50:
+            return []
+        st = P["bin"]
+        acc = {}
+        for x in self.b[a:z]:
+            v = x.get("v", 0)
+            if v <= 0:
+                continue
+            i0, i1 = int(x["l"] // st), int(x["h"] // st)
+            q = v / (i1 - i0 + 1)
+            for i in range(i0, i1 + 1):
+                acc[i] = acc.get(i, 0.0) + q
+        if not acc:
+            return []
+        i0, i1 = min(acc), max(acc)
+        raw = [acc.get(i, 0.0) for i in range(i0, i1 + 1)]
+        sm = [sum(raw[max(0, j - 1):j + 2]) / len(raw[max(0, j - 1):j + 2]) for j in range(len(raw))]
+        avg = sum(sm) / len(sm)
+        return [round((i0 + j + 0.5) * st, 2) for j in range(1, len(sm) - 1)
+                if sm[j] >= P["hvn_k"] * avg and sm[j] >= sm[j - 1] and sm[j] > sm[j + 1]]
+
+
+def news_near(red, t, minutes):
+    k = bisect.bisect_left(red, t - minutes * 60)
+    return red[k] if k < len(red) and red[k] <= t + minutes * 60 else None
+
+
 # ------------------------------------------------------------------ сигнали и сделки
-def signals(bars, P):
+def signals(bars, P, red=None, vol=None):
     line, trend, atr2 = halftrend(bars, P["amp"], P["dev"])
     ph, pl = pivots(bars, P["piv"]) if P["swing"] else ([], [])
     out = []
@@ -147,10 +226,37 @@ def signals(bars, P):
         side = 1 if trend[i] == 0 else -1
         e = bars[i]["c"]
         d = atr2[i] * P["base"]
+        tc = bars[i]["t"] + P["tf"] * 60                  # етикетът се появява при затварянето на свещта
         s = {"i": i, "side": side, "entry": e, "sl": e - side * d,
-             "tps": [e + side * d * k for k in (1, 2, 3)], "line": line[i]}
+             "tps": [e + side * d * k for k in (1, 2, 3)], "line": line[i], "skip": []}
+        tp = s["tps"][P["tp"] - 1]
         if P["swing"]:
-            s["block"] = blocker(bars, ph if side > 0 else pl, i, side, e, s["tps"][P["tp"] - 1], P["piv"], P["look"])
+            s["block"] = blocker(bars, ph if side > 0 else pl, i, side, e, tp, P["piv"], P["look"])
+            if s["block"] is not None:
+                s["skip"].append(f"{'връх' if side > 0 else 'дъно'} {round(s['block'], 2)} на пътя")
+        if P["news"] and red is not None:
+            nt = news_near(red, tc, P["news_min"])
+            if nt is not None:
+                s["news"] = nt
+                s["skip"].append("червена новина за USD " + time.strftime("%d.%m %H:%M UTC", time.gmtime(nt)))
+        if vol is not None and (P["hvn"] or P["absorb"]):
+            if P["hvn"]:
+                hv = vol.hvns(tc, P)
+                s["hvn"] = hv
+                if P["hvn"] == "block":
+                    x = [h for h in hv if min(e, tp) < h < max(e, tp)]
+                    if x:
+                        s["skip"].append(f"HVN {x[0]} на пътя до целта")
+                else:
+                    x = [h for h in hv if min(e, s["sl"]) < h < max(e, s["sl"])]
+                    if not x:
+                        s["skip"].append("няма HVN опора между стопа и входа")
+            if P["absorb"]:
+                s["abs_t"] = vol.absorb(tc, side, P)
+                if s["abs_t"] is None:
+                    s["skip"].append("няма тежко поглъщане преди сигнала")
+        elif P["hvn"] or P["absorb"]:
+            s["skip"].append("няма данни за обема")
         out.append(s)
     return out, line, trend
 
@@ -162,7 +268,7 @@ def simulate(bars, sigs, P, fx, last_t=None):
     flips = [s["i"] for s in sigs]
     for s in sigs:
         i = s["i"] + 1
-        if s.get("block") is not None or i >= len(bars) or s["i"] < busy:
+        if s["skip"] or i >= len(bars) or s["i"] < busy:
             continue
         side, entry = s["side"], bars[i]["o"]
         sl, tp = s["sl"], s["tps"][P["tp"] - 1]
@@ -198,9 +304,9 @@ def simulate(bars, sigs, P, fx, last_t=None):
     return trades
 
 
-def run(bars5, P, fx):
+def run(bars5, P, fx, red=None, vol=None):
     bars = resample(bars5, P["tf"])
-    sigs, line, trend = signals(bars, P)
+    sigs, line, trend = signals(bars, P, red, vol)
     return simulate(bars, sigs, P, fx), sigs, bars, line, trend
 
 
@@ -220,16 +326,28 @@ def months(tr):
     return dict(sorted(m.items()))
 
 
-def report(bars5, fx, src, spans):
+SKIP_CAT = {"връх": "връх/дъно на пътя", "дъно": "връх/дъно на пътя", "червена": "червена новина", "HVN": "HVN на пътя",
+            "няма HVN": "няма HVN опора", "няма тежко": "няма поглъщане", "няма данни": "няма данни за обема"}
+
+
+def report(bars5, fx, src, spans, red=None, show=None):
     t1 = bars5[-1]["t"] + 300
+    vol = Vol(bars5) if any("v" in b for b in bars5[:50]) else None
     var = []
-    for name, P in SHOW:
-        tr, sigs, bars, _, _ = run(bars5, P, fx)
+    for name, P in (show or SHOW):
+        if P["abs_delta"] and not any("d" in b for b in bars5[:50]):
+            continue                                       # delta има само в данните на Binance
+        tr, sigs, bars, _, _ = run(bars5, P, fx, red, vol)
         tr = [t for t in tr if not t["open"]]
-        skipped = sum(1 for s in sigs if s.get("block") is not None and s["i"] + 1 < len(bars) and bars[s["i"]]["t"] >= t1 - spans[-1][1] * 86400)
+        why = {}
+        for x in sigs:
+            if bars[x["i"]]["t"] >= t1 - spans[-1][1] * 86400:
+                for r in (x["skip"] or ["взет"]):
+                    r = SKIP_CAT.get(r.split(" ")[0] + (" " + r.split(" ")[1] if r.startswith("няма") else ""), r)
+                    why[r] = why.get(r, 0) + 1
         per = periods(tr, t1, 10000.0, spans)
-        var.append({"name": name, "params": P, "periods": per, "months": months(tr) if P is VIDEO else {},
-                    "skipped": skipped, "trades": tr[-200:] if P is VIDEO else []})
+        var.append({"name": name, "params": P, "periods": per, "months": months(tr) if P is (show or SHOW)[0][1] else {},
+                    "why": why, "trades": tr[-200:] if P is (show or SHOW)[0][1] else []})
         print(f"{name[:60]:60} " + " | ".join(f"{k[:12]} {p['n']:>4} сд {p['winrate']:>5}% {p['pnl']:>10} PF {p['pf']}" for k, p in per.items()))
     k0 = bisect.bisect_left([b["t"] for b in bars5], t1 - spans[-1][1] * 86400)
     return {"generated": int(time.time()), "from": bars5[k0]["t"], "to": t1, "source": src,
@@ -240,10 +358,23 @@ LONG = (("Последния месец", 30), ("Последните 3 месе
 SHORT = (("Последната седмица", 7), ("Последния месец", 30), ("Всичките ~60 дни", 59))
 
 
-def year_report(fx=None):
+YEAR_SPANS = (("Последния месец", 30), ("Последните 3 месеца", 91), ("Последните 6 месеца", 182), ("Последната година", 366))
+
+
+def year_report(binance_dir, fx=1.0):
+    """Годишният тест (пуска се ръчно): 5-мин свещи с обем и delta от Binance XAUUSDT (binance_of.py),
+    новините от data/ff_calendar.json. За сравнение и само видеото на 3 години Dukascopy (без обем).
+    P&L в € не зависи от курса: размерът е такъв, че стопът да е €100."""
     import m5_cache
-    bars = m5_cache.load(int(time.time()) - 1100 * 86400)
-    rep = report(bars, fx or gb.eurusd(), "Dukascopy XAUUSD (спот)", LONG)
+    import ff_news
+    from of_flow import load_dir, market_open
+    bars = [{"t": b["t"], "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"], "d": b["d"]}
+            for b in load_dir(binance_dir) if market_open(b["t"])]
+    red = ff_news.red_usd(ff_news.load()["events"])
+    rep = report(bars, fx, "Binance XAUUSDT (всички сделки, с обем и delta)", YEAR_SPANS, red)
+    dk = m5_cache.load(int(time.time()) - 1100 * 86400)
+    d3 = report(dk, fx, "Dukascopy XAUUSD", LONG, None, [SHOW[1]])
+    rep["dk3"] = {"from": d3["from"], "to": d3["to"], "periods": d3["variants"][0]["periods"]}
     with open(YEAR, "w", encoding="utf-8") as f:
         json.dump(rep, f, ensure_ascii=False)
     return rep
@@ -266,7 +397,11 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
     tf = LIVE["tf"] * 60
     bars5 = [b for b in raw if b["t"] - b["t"] % tf + tf <= now]   # само затворени 15-мин свещи
     px = px or (raw[-1]["c"] if raw else None)
-    allt, sigs, bars, line, trend = run(bars5, LIVE, fx)
+    import ff_news
+    cal = ff_news.refresh()
+    red = ff_news.red_usd(cal["events"])
+    vol = Vol(bars5)
+    allt, sigs, bars, line, trend = run(bars5, LIVE, fx, red, vol)
     live = [t for t in allt if t["entry_t"] >= st["started"]]
     done = [t for t in live if not t["open"]]
     opn = next((t for t in live if t["open"]), None)
@@ -278,32 +413,38 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
         with open(REPORT, encoding="utf-8") as f:
             rep = json.load(f)
     if not rep or now - rep.get("generated", 0) > 3600:
-        rep = report(bars5, fx, "Yahoo GC=F (фючърс)", SHORT)
+        rep = report(bars5, fx, "Yahoo GC=F (фючърс, обемът е на CME)", SHORT, red)
         with open(REPORT, "w", encoding="utf-8") as f:
             json.dump(rep, f, ensure_ascii=False)
     yr = None
     if os.path.exists(YEAR):
         with open(YEAR, encoding="utf-8") as f:
             yr = json.load(f)
-    if not yr or now - yr.get("generated", 0) > 7 * 86400:
-        try:
-            yr = year_report(fx)
-        except Exception as e:
-            print("ht година грешка", e)
     k0 = max(0, len(bars) - 300)                       # последните ~3 търговски дни (15-мин свещи)
     T = [b["t"] for b in bars]
     cut = T[k0] if T else now
-    marks = [{"t": T[s["i"]], "side": s["side"], "entry": round(s["entry"], 2), "sl": round(s["sl"], 2),
-              "tps": [round(x, 2) for x in s["tps"]], "block": round(s["block"], 2) if s.get("block") is not None else None}
-             for s in sigs if s["i"] >= k0]
+    def sig(x):
+        return {"t": T[x["i"]], "side": x["side"], "entry": round(x["entry"], 2), "sl": round(x["sl"], 2),
+                "tps": [round(v, 2) for v in x["tps"]], "block": round(x["block"], 2) if x.get("block") is not None else None,
+                "skip": x["skip"], "hvn": x.get("hvn"), "abs_t": x.get("abs_t")}
+    marks = [sig(x) for x in sigs if x["i"] >= k0]
     last = sigs[-1] if sigs else None
+    t_end = bars[-1]["t"] + tf if bars else now
+    absorbs = []                                       # тежките поглъщания в графиката (за покупка: долен фитил)
+    k5 = bisect.bisect_left(vol.T, cut)
+    for k in range(k5, len(bars5)):
+        for sd in (1, -1):
+            if vol.absorb(bars5[k]["t"] + 1, sd, dict(LIVE, abs_look=0.02)) == bars5[k]["t"]:
+                absorbs.append({"t": bars5[k]["t"], "side": sd, "p": bars5[k]["l"] if sd > 0 else bars5[k]["h"],
+                                "v": round(bars5[k]["v"] / vol.mv[k], 1)})
+    news = [e for e in cal["events"] if now - 2 * 86400 <= e["t"] <= now + 8 * 86400 and (e["impact"] == "high" or e["cur"] == "USD")]
     return {"params": LIVE, "started": st["started"], "trades": done, "open": opn, "px": round(px, 2) if px else None,
             "stats": gb.stats(done, cfg["start_balance"]),
             "balance": round(cfg["start_balance"] + sum(t["pnl"] for t in done), 2), "bt": rep, "year": yr,
             "dir": (1 if trend[-1] == 0 else -1) if trend else 0,
-            "last_sig": {"t": T[last["i"]], "side": last["side"], "entry": round(last["entry"], 2), "sl": round(last["sl"], 2),
-                         "tps": [round(x, 2) for x in last["tps"]],
-                         "block": round(last["block"], 2) if last.get("block") is not None else None} if last else None,
+            "last_sig": sig(last) if last else None,
+            "hvn_now": vol.hvns(t_end, LIVE), "absorbs": absorbs, "news": news,
+            "red": [t for t in red if cut <= t <= now + 8 * 86400], "ff_updated": cal.get("updated"),
             "recent": [t for t in allt if t["entry_t"] >= cut],
             "marks": marks,
             "bars": [[b["t"], round(b["o"], 2), round(b["h"], 2), round(b["l"], 2), round(b["c"], 2)] for b in bars[k0:]],
@@ -314,8 +455,8 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
 if __name__ == "__main__":
     if sys.platform == "win32":
         sys.stdout.reconfigure(encoding="utf-8")
-    if len(sys.argv) > 1 and sys.argv[1] == "year":
-        year_report()
+    if len(sys.argv) > 2 and sys.argv[1] == "year":
+        year_report(sys.argv[2])
     else:
         r = run_step()
         print(r["balance"], r["open"], r["last_sig"])
