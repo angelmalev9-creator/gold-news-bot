@@ -68,6 +68,7 @@
     <button data-tab="mm">Million Moves 1ч (демо + бектест)</button>
     <button data-tab="ro">Отварянето 18:00 NY (демо + бектест)</button>
     <button data-tab="cz">Зони 30м + 5м, Claudia (демо + бектест)</button>
+    <button data-tab="pm">PMax 5м (демо + бектест)</button>
     <button data-tab="tp">★ Тренд портфейл + лаборатория</button>
   </div>
   <div class="kpis" id="kpis"></div>
@@ -197,6 +198,23 @@
       <div class="card"><h2>Сделки от бектеста (модел 1)</h2><div class="scroll"><table id="czBtT"></table></div></div>
     </div>
   </div>
+  <div id="pmSec" style="display:none">
+    <div class="card"><h2>PMax (Profit Maximizer) на 5 мин - как работи</h2><div class="note" id="pmNote"></div><div class="now" id="pmNow" style="margin-top:8px"></div></div>
+    <div class="card">
+      <h2>Злато (5-мин бари, последните 3 дни): PMax, входове и изходи</h2>
+      <svg id="pmChart" style="width:100%;height:440px;display:block"></svg>
+      <div class="legend">
+        <span><svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#0aac23" stroke-width="2"/></svg> / <svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#eb6263" stroke-width="2"/></svg> линията на PMax (зелена = само покупки, червена = само продажби)</span>
+        <span><svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#5f9fe0" stroke-width="2"/></svg> EMA 10 на (H+L)/2</span>
+        <span><svg width="14" height="12"><path d="M7 1 L13 11 L1 11Z" fill="var(--buy)"/></svg> / <svg width="14" height="12"><path d="M7 11 L13 1 L1 1Z" fill="var(--sell)"/></svg> вход · бледи = преди старта на демото</span>
+      </div>
+    </div>
+    <div class="card"><h2>Бектест на последните ~60 дни (5-мин бари на GC=F)</h2><div style="overflow:auto"><table id="pmVarT"></table></div></div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h2>Сделки на живо (демо сметка)</h2><div class="scroll"><table id="pmLiveT"></table></div></div>
+      <div class="card"><h2>Сделки от бектеста (както във видеото)</h2><div class="scroll"><table id="pmBtT"></table></div></div>
+    </div>
+  </div>
   <div id="tpSec" style="display:none">
     <div class="card"><h2>Тренд портфейл - защо точно тези стратегии</h2><div class="note" id="tpNote"></div><div class="now" id="tpNow" style="margin-top:8px"></div></div>
     <div class="card"><h2>Лаборатория: 14 стратегии, честен тест (настройка на 1-вата година, проверка на 2-рата)</h2><div style="overflow:auto"><table id="labT"></table></div></div>
@@ -230,7 +248,7 @@ const cls = v => v>0?'pos':v<0?'neg':'';
 let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
 if (tab==='wsb' && !D.wsb) tab='bt';
-if (['sb','mm','ro','tp','cz'].includes(tab) && !D[tab]) tab='bt';
+if (['sb','mm','ro','tp','cz','pm'].includes(tab) && !D[tab]) tab='bt';
 
 $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -241,7 +259,7 @@ if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed
 $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
 
 document.querySelectorAll('.tabs button').forEach(b=>{
-  if (['mm','ro','tp','cz'].includes(b.dataset.tab) && !D[b.dataset.tab]) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
+  if (['mm','ro','tp','cz','pm'].includes(b.dataset.tab) && !D[b.dataset.tab]) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='sb' && !D.sb) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='wsb' && !D.wsb) { b.disabled=true; b.title='Още няма WSB данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='paper' && !D.paper) { b.disabled=true; b.title='Пусни: python gold_bot.py paper'; b.style.opacity=.5; }
@@ -250,7 +268,7 @@ document.querySelectorAll('.tabs button').forEach(b=>{
 
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
-  const R = {wsb:renderWsb, sb:renderSb, mm:renderMm, ro:renderRo, tp:renderTp, cz:renderCz}, isX = !!R[tab];
+  const R = {wsb:renderWsb, sb:renderSb, mm:renderMm, ro:renderRo, tp:renderTp, cz:renderCz, pm:renderPm}, isX = !!R[tab];
   ['#newsChartCard','#newsGrid'].forEach(q=>$(q).style.display = isX ? 'none' : '');
   Object.keys(R).forEach(k=>$('#'+k+'Sec').style.display = tab===k ? '' : 'none');
   if (isX) { $('#openCard').style.display='none'; $('#sigCard').style.display='none'; $('#histCard').style.display='none'; R[tab](); return; }
@@ -767,6 +785,73 @@ function drawCz(){
   all.filter(t=>t.entry_t>=T[0]).forEach(t=>{ const xi=x(idx(t.entry_t)), yi=y(t.entry), xo=x(Math.min(idx(t.exit_t),T.length)), yo=y(t.exit), op=t.live?1:.5;
     s+=`<line x1="${xi}" y1="${yi}" x2="${xo}" y2="${yo}" stroke="${t.pnl>=0?'#0aac23':'#eb6263'}" stroke-width="1.5" stroke-dasharray="3 3" opacity="${op}"/>`;
     s+=`<line x1="${xi}" y1="${y(t.sl)}" x2="${xo}" y2="${y(t.sl)}" stroke="#eb6263" stroke-width="1" opacity="${op*.7}"/>`;
+    if (!t.isopen) s+=`<circle cx="${xo}" cy="${yo}" r="4" fill="#191919" stroke="#efefef" stroke-width="2" opacity="${op}"/>`;
+    s+=`<path d="${t.side==='BUY'?`M${xi} ${yi-1} l7 12 l-14 0Z`:`M${xi} ${yi+1} l7 -12 l-14 0Z`}" fill="${t.side==='BUY'?'var(--buy)':'var(--sell)'}" stroke="#191919" stroke-width="2" opacity="${op}"><title>${t.side} ${fmtT(t.entry_t)} @ ${t.entry}, стоп ${t.sl}\n${t.isopen?'отворена':esc(t.reason)+' '+eur(t.pnl)}</title></path>`; });
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
+}
+
+function varTable(sel, V, note){
+  if (!V.length) { $(sel).innerHTML = '<tr><td class="muted">Бектестът още се смята.</td></tr>'; return; }
+  const per = Object.keys(V[0].periods);
+  $(sel).innerHTML = '<tr><th>Вариант</th>' + per.map(p=>`<th class="num">${p}</th>`).join('') + '</tr>' +
+    V.map(v=>`<tr><td>${esc(v.name)}</td>` + per.map(p=>{ const r=v.periods[p]; return `<td class="num"><span class="${cls(r.pnl)}">${eur(r.pnl)}</span><div class="why">${r.n} сд. · ${r.n?r.winrate+'%':'-'} · PF ${r.pf ?? '-'}</div></td>`; }).join('') + '</tr>').join('') +
+    (note ? `<tr><td colspan="${per.length+1}" class="note">${note}</td></tr>` : '');
+}
+function renderPm(){
+  const C = D.pm, B = C.bt, S = C.stats, o = C.open, V = B ? B.variants : [], m1 = V[0] ? V[0].periods['Всичките ~60 дни'] : null;
+  const k = [['Баланс (на живо)', eur(C.balance,false) + (o?` <span class="small ${cls(o.float||0)}">${eur(o.float||0)} плаващо</span>`:'')],
+    ['P&L на живо', `<span class="${cls(S.pnl)}">${eur(S.pnl)}</span> <span class="small muted">${S.n} сделки</span>`],
+    ['PMax сега', C.dir>0 ? '<span class="pos">зелен · само покупки</span>' : '<span class="neg">червен · само продажби</span>']];
+  if (m1) k.push(['Бектест ~60 дни: P&L', `<span class="${cls(m1.pnl)}">${eur(m1.pnl)}</span> <span class="small muted">${m1.n} сд.</span>`],
+                 ['Бектест: печеливши / PF', m1.n ? `${m1.winrate}% <span class="small muted">PF ${m1.pf ?? '-'}</span>` : '-'],
+                 ['Златото за периода', `<span class="${cls(B.gold_pct)}">${B.gold_pct>0?'+':''}${B.gold_pct}%</span>`]);
+  kpiRow(k);
+  $('#pmNote').innerHTML = `По видеото „A Simple 5-Minute Gold Strategy Using PMAX“. Отделна демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')}, риск €${D.cfg.risk_eur} на сделка. ` +
+    `Индикаторът е <b>PMax (Profit Maximizer)</b> с настройките от видеото: (H+L)/2, ATR 10, множител 3, EMA 10. ` +
+    `<b>1.</b> Когато PMax е зелен, ботът търси само покупки, а когато е червен, само продажби. ` +
+    `<b>2.</b> След смяната на цвета чака <b>поглъщаща свещ</b> в същата посока: тялото ѝ поглъща предишната свещ и почти няма фитил към посоката на сделката (най-много 25% от свещта). Ако такава не дойде до 2 часа, тази смяна се пропуска. ` +
+    `<b>3.</b> Влиза веднага, при затварянето на свещта. Стопът е над линията на PMax при продажба и под нея при покупка, а целта е 1:2. ` +
+    `В таблицата има и другите варианти от видеото: цел 1:3, държане до смяната на цвета, стоп над фитила.`;
+  $('#pmNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(C.started)} · проверява на всеки 5 мин. ` +
+    (o ? `Отворена <span class="side-${o.side}">${o.side}</span> от ${fmtT(o.entry_t)} @ ${o.entry}, стоп ${o.sl}. ` : 'Чака поглъщаща свещ след смяна на цвета. ') +
+    (B ? `Бектестът е от ${fmtT(B.from)} до ${fmtT(B.to)}, обновява се всеки час.` : '');
+  varTable('#pmVarT', V, 'Само ~60 дни, защото Yahoo дава 5-мин бари само толкова назад. Това е кратък период, резултатът може да е случаен.');
+  const row = t => `<tr><td class="num">${fmtT(t.entry_t)}</td><td class="side-${t.side}">${t.side==='BUY'?'▲':'▼'} ${t.side}<div class="why">${t.oz} oz · стоп ${t.sl}</div></td>
+    <td class="num">${t.entry.toFixed(2)} → ${t.exit.toFixed(2)}</td><td>${esc(t.reason)}<div class="why">${fmtT(t.exit_t)}</div></td><td class="num ${cls(t.pnl)}">${eur(t.pnl)}</td></tr>`;
+  const hdr = '<tr><th>Вход</th><th>Посока</th><th class="num">Вход → Изход</th><th>Изход</th><th class="num">P&L</th></tr>';
+  const lt = C.trades.slice().sort((a,b)=>b.entry_t-a.entry_t);
+  $('#pmLiveT').innerHTML = hdr + (lt.length ? lt.map(row).join('') : '<tr><td colspan="5" class="muted">Още няма затворени сделки на живо.</td></tr>');
+  const bt = V[0] ? V[0].trades.slice().sort((a,b)=>b.entry_t-a.entry_t) : [];
+  $('#pmBtT').innerHTML = hdr + (bt.length ? bt.map(row).join('') : '<tr><td colspan="5" class="muted">-</td></tr>');
+  drawPm();
+}
+function drawPm(){
+  const C = D.pm, svg = $('#pmChart'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:58,r:16,t:12,b:28};
+  const bars = C.bars; if (!bars.length) return;
+  const T = bars.map(b=>b[0]);
+  const idx = t => { let lo=0,hi=T.length-1; if(t<=T[0]) return 0; if(t>=T[hi]+300) return hi+1;
+    while(lo<hi){const mid=(lo+hi+1)>>1; if(T[mid]<=t) lo=mid; else hi=mid-1;} return lo + Math.min(1,(t-T[lo])/300); };
+  let lo=Infinity, hi=-Infinity; bars.forEach(b=>{lo=Math.min(lo,b[3]);hi=Math.max(hi,b[2]);});
+  const pad=(hi-lo)*.05; lo-=pad; hi+=pad;
+  const x = i => m.l + i/T.length*(Wd-m.l-m.r), y = p => m.t + (1-(Math.min(hi,Math.max(lo,p))-lo)/(hi-lo))*(H-m.t-m.b);
+  let s = '';
+  for (let g=0; g<=5; g++){ const p=lo+(hi-lo)*g/5, yy=y(p);
+    s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${yy}" y2="${yy}" stroke="#2a2a2a"/><text x="${m.l-6}" y="${yy+4}" fill="#9c9c9c" font-size="11" text-anchor="end">${p.toFixed(0)}</text>`; }
+  let lastX=-99; T.forEach((t,i)=>{ const d=new Date(t*1000); if(d.getMinutes()===0 && d.getHours()%6===0 && x(i)-lastX>=60){ lastX=x(i);
+    s+=`<text x="${x(i)+3}" y="${H-10}" fill="#9c9c9c" font-size="11">${d.toLocaleString('bg-BG',{day:'2-digit',month:'2-digit',hour:'2-digit'})}</text>`; }});
+  const bw = Math.max(1, (Wd-m.l-m.r)/T.length*.6);
+  bars.forEach((b,i)=>{ const c=b[4]>=b[1]?'#5f9fe0':'#7a8796', xc=x(i+.5);
+    s+=`<line x1="${xc}" x2="${xc}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}"/>`;
+    if (bw>=2) s+=`<rect x="${xc-bw/2}" y="${y(Math.max(b[1],b[4]))}" width="${bw}" height="${Math.max(1,Math.abs(y(b[1])-y(b[4])))}" fill="${c}"/>`; });
+  let seg='', col=null;
+  const flush = () => { if (seg) s+=`<path d="${seg}" fill="none" stroke="${col>0?'#0aac23':'#eb6263'}" stroke-width="2"/>`; seg=''; };
+  C.line.forEach((v,i)=>{ const d=C.dirs[i]; if (v==null){ flush(); return; } if (d!==col){ flush(); col=d; seg='M'; } else seg+='L'; seg+=x(i+.5).toFixed(1)+' '+y(v).toFixed(1)+' '; }); flush();
+  let dm='', pen=false; C.ma.forEach((v,i)=>{ if(v==null){pen=false;return;} dm+=(pen?'L':'M')+x(i+.5).toFixed(1)+' '+y(v).toFixed(1)+' '; pen=true; });
+  s+=`<path d="${dm}" fill="none" stroke="#5f9fe0" stroke-width="1.5" opacity=".8"/>`;
+  const all = (C.bt_trades||[]).map(t=>({...t, live:t.entry_t>=C.started}));
+  if (C.open) all.push({...C.open, live:true, exit_t:D.generated, exit:D.live_px||C.open.entry, pnl:C.open.float||0, isopen:true});
+  all.filter(t=>t.entry_t>=T[0]).forEach(t=>{ const xi=x(idx(t.entry_t)), yi=y(t.entry), xo=x(Math.min(idx(t.exit_t),T.length)), yo=y(t.exit), op=t.live?1:.5;
+    s+=`<line x1="${xi}" y1="${yi}" x2="${xo}" y2="${yo}" stroke="${t.pnl>=0?'#0aac23':'#eb6263'}" stroke-width="1.5" stroke-dasharray="3 3" opacity="${op}"/>`;
     if (!t.isopen) s+=`<circle cx="${xo}" cy="${yo}" r="4" fill="#191919" stroke="#efefef" stroke-width="2" opacity="${op}"/>`;
     s+=`<path d="${t.side==='BUY'?`M${xi} ${yi-1} l7 12 l-14 0Z`:`M${xi} ${yi+1} l7 -12 l-14 0Z`}" fill="${t.side==='BUY'?'var(--buy)':'var(--sell)'}" stroke="#191919" stroke-width="2" opacity="${op}"><title>${t.side} ${fmtT(t.entry_t)} @ ${t.entry}, стоп ${t.sl}\n${t.isopen?'отворена':esc(t.reason)+' '+eur(t.pnl)}</title></path>`; });
   svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
