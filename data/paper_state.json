@@ -4,11 +4,18 @@
   "started": 1796624577,
   "pending": [
     {
-      "id": "stocktwits:aeaca4efa094b:0",
-      "published": 1796626163,
-      "title": "Gold Prices Retreat After 3 Days Of Gains On Fed Rate Hike Fears: Peter Schiff Says ‘Buy’ Before Prices Climb Higher",
-      "url": "https://www.tradingview.com/news/stocktwits:aeaca4efa094b:0-gold-prices-retreat-after-3-days-of-gains-on-fed-rate-hike-fears-peter-schiff-says-buy-before-prices-climb-higher/",
-      "source": "Stocktwits"
+      "id": "moneycontrol:20eaf85fe094b:0",
+      "published": 1796627229,
+      "title": "Silver ETFs rally over 4%, gold ETFs gain nearly 3% as bullion prices rise ahead of US Fed meeting",
+      "url": "https://www.tradingview.com/news/moneycontrol:20eaf85fe094b:0-silver-etfs-rally-over-4-gold-etfs-gain-nearly-3-as-bullion-prices-rise-ahead-of-us-fed-meeting/",
+      "source": "Moneycontrol"
+    },
+    {
+      "id": "moneycontrol:60430869c094b:0",
+      "published": 1796627505,
+      "title": "Muthoot Finance, Manappuram rise up to 4.5% as gold rises for two weeks",
+      "url": "https://www.tradingview.com/news/moneycontrol:60430869c094b:0-muthoot-finance-manappuram-rise-up-to-4-5-as-gold-rises-for-two-weeks/",
+      "source": "Moneycontrol"
     }
   ],
   "signals": [
@@ -21,9 +28,35 @@
       "score": 1.0,
       "side": "BUY",
       "due": 1796627963,
-      "status": "pending",
-      "note": "",
+      "status": "filtered",
+      "note": "RSI 56 · над EMA50 · ATR 25.4",
       "seen_t": 1796627533
+    },
+    {
+      "id": "moneycontrol:20eaf85fe094b:0",
+      "news_t": 1796627229,
+      "title": "Silver ETFs rally over 4%, gold ETFs gain nearly 3% as bullion prices rise ahead of US Fed meeting",
+      "url": "https://www.tradingview.com/news/moneycontrol:20eaf85fe094b:0-silver-etfs-rally-over-4-gold-etfs-gain-nearly-3-as-bullion-prices-rise-ahead-of-us-fed-meeting/",
+      "source": "Moneycontrol",
+      "score": -2.0,
+      "side": "SELL",
+      "due": 1796629029,
+      "status": "pending",
+      "note": "RSI 56 · над EMA50 · ATR 24.1",
+      "seen_t": 1796628983
+    },
+    {
+      "id": "moneycontrol:60430869c094b:0",
+      "news_t": 1796627505,
+      "title": "Muthoot Finance, Manappuram rise up to 4.5% as gold rises for two weeks",
+      "url": "https://www.tradingview.com/news/moneycontrol:60430869c094b:0-muthoot-finance-manappuram-rise-up-to-4-5-as-gold-rises-for-two-weeks/",
+      "source": "Moneycontrol",
+      "score": -2.0,
+      "side": "SELL",
+      "due": 1796629305,
+      "status": "pending",
+      "note": "RSI 56 · над EMA50 · ATR 24.1",
+      "seen_t": 1796628983
     }
   ]
 }
