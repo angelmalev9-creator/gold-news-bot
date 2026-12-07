@@ -11,5 +11,19 @@
       "source": "Stocktwits"
     }
   ],
-  "signals": []
+  "signals": [
+    {
+      "id": "stocktwits:aeaca4efa094b:0",
+      "news_t": 1796626163,
+      "title": "Gold Prices Retreat After 3 Days Of Gains On Fed Rate Hike Fears: Peter Schiff Says ‘Buy’ Before Prices Climb Higher",
+      "url": "https://www.tradingview.com/news/stocktwits:aeaca4efa094b:0-gold-prices-retreat-after-3-days-of-gains-on-fed-rate-hike-fears-peter-schiff-says-buy-before-prices-climb-higher/",
+      "source": "Stocktwits",
+      "score": 1.0,
+      "side": "BUY",
+      "due": 1796627963,
+      "status": "pending",
+      "note": "",
+      "seen_t": 1796627533
+    }
+  ]
 }
