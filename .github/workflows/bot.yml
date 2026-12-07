@@ -2,7 +2,7 @@ name: gold-news-bot
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # на всеки 15 мин (GitHub понякога закъснява с няколко минути)
+    - cron: "*/5 * * * *"    # на всеки 5 мин (GitHub понякога закъснява с няколко минути)
   workflow_dispatch:
 
 permissions:

@@ -41,6 +41,12 @@
   .grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
   @media (max-width:1000px){.grid2{grid-template-columns:1fr}}
   .note{font-size:12px;color:var(--muted)}
+  .st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;border:1px solid var(--line)}
+  .st-pending{border-color:var(--warn);color:var(--warn)} .st-entered{border-color:var(--buy);color:var(--buy)}
+  .st-filtered,.st-skipped{color:var(--muted)}
+  .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--buy);margin-right:6px;animation:p 1.6s infinite}
+  @keyframes p{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+  #sigCard .now{font-size:13px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -56,6 +62,11 @@
     <button data-tab="bt">Бектест (минали новини)</button>
   </div>
   <div class="kpis" id="kpis"></div>
+  <div class="card" id="sigCard" style="display:none">
+    <h2><span class="pulse"></span>Live сигнали</h2>
+    <div class="now" id="sigNow"></div>
+    <div class="scroll" style="max-height:360px"><table id="sigT"></table></div>
+  </div>
   <div class="card">
     <h2 id="chartTitle">Злато (XAUUSD, часови бари) с входовете и изходите</h2>
     <svg id="chart"></svg>
@@ -148,8 +159,43 @@ function render(){
   document.querySelectorAll('#tradesT tr[data-i]').forEach(r=>r.onclick=()=>highlight(r.dataset.i,false));
 
   drawChart(src.trades, open);
+  signals();
   $('#chartTitle').textContent = tab==='paper' ? 'Злато (часови бари) с входовете и изходите на демо робота' : 'Злато (часови бари) с входовете и изходите от бектеста';
 }
+
+function signals(){
+  const show = tab==='paper' && D.paper;
+  $('#sigCard').style.display = show ? '' : 'none';
+  if (!show) return;
+  const ni = D.now_ind, f = D.cfg.filters||[];
+  let now = `Последна проверка ${new Date(D.generated*1000).toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'})}, следваща след около 5 мин. `;
+  if (ni) now += `Сега: злато ${(D.live_px||ni.c).toFixed(2)} · <b>RSI ${ni.rsi.toFixed(0)}</b> · ${ni.c>ni.ema50?'над':'под'} EMA50 · ATR ${ni.atr.toFixed(1)}. `;
+  if (f.includes('rsi_mr') && ni) now += ni.rsi<45 ? '<span class="pos">BUY сигнали минават RSI филтъра</span>, SELL не.' :
+                                       ni.rsi>55 ? '<span class="neg">SELL сигнали минават RSI филтъра</span>, BUY не.' :
+                                       '<span class="muted">RSI е в средата (45–55): в момента никой сигнал не минава филтъра.</span>';
+  $('#sigNow').innerHTML = now;
+  const sig = (D.paper.signals||[]).slice().sort((a,b)=>b.news_t-a.news_t);
+  const label = s => s.status==='pending' ? `<span class="st st-pending" data-due="${s.due}">⏳ чака</span>` :
+    s.status==='entered' ? `<span class="st st-entered">✓ влезе</span>` :
+    s.status==='filtered' ? `<span class="st st-filtered">✕ отхвърлен</span>` : `<span class="st st-skipped">– пропуснат</span>`;
+  const detail = s => s.status==='pending' ? `влиза в ${new Date(s.due*1000).toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'})} <span class="cd" data-due="${s.due}"></span>` :
+    s.status==='entered' ? `${s.oz} oz @ ${Number(s.entry).toFixed(2)}, стоп ${s.sl} · ${fmtT(s.entry_t)}` :
+    s.status==='filtered' ? `RSI филтър: ${esc(s.note)}` : esc(s.note);
+  $('#sigT').innerHTML = '<tr><th>Новина</th><th>Сигнал</th><th>Статус</th><th>Детайли</th><th>Заглавие</th></tr>' +
+    (sig.length ? sig.map(s=>`<tr><td class="num">${fmtT(s.news_t)}</td>
+      <td class="side-${s.side}">${s.side==='BUY'?'▲':'▼'} ${s.side} <span class="small muted">${s.score>0?'+':''}${s.score}</span></td>
+      <td>${label(s)}</td><td class="small">${detail(s)}</td>
+      <td><a href="${esc(s.url)}" target="_blank">${esc(s.title)}</a><div class="why">${esc(s.source)}</div></td></tr>`).join('')
+    : '<tr><td colspan="5" class="muted">Още няма сигнали. Ботът проверява новините от TradingView на всеки 5 минути.</td></tr>');
+  tick();
+}
+function tick(){
+  document.querySelectorAll('.cd').forEach(el=>{
+    const sec = Math.round(+el.dataset.due - Date.now()/1000);
+    el.textContent = sec>0 ? `(след ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')})` : '(на следващата проверка)';
+  });
+}
+setInterval(tick, 1000);
 
 function feed(){
   $('#feedT').innerHTML = '<tr><th>Време</th><th class="num">Оценка</th><th>Заглавие</th></tr>' + D.feed.map(n=>`<tr>

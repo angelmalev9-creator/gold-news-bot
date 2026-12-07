@@ -471,7 +471,10 @@ def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=
         pt = paper_trades or []
         data["paper"] = {"trades": pt, "stats": stats(pt, cfg["start_balance"]),
                          "open": paper_state.get("positions", []), "balance": paper_state.get("balance"),
-                         "started": paper_state.get("started")}
+                         "started": paper_state.get("started"),
+                         "signals": paper_state.get("signals", []), "pending": paper_state.get("pending", [])}
+        v = ind_snapshot(indicators(bars), len(bars)) if bars else None
+        data["now_ind"] = {k: round(v[k], 2) for k in ("c", "rsi", "ema50", "atr")} if v else None
     with open(os.path.join(BASE, "dashboard_template.html"), encoding="utf-8") as f:
         html = f.read()
     html = html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))
@@ -651,14 +654,37 @@ def run_step(cfg, out):
         return keep
 
     st["positions"] = close_done(st["positions"])
-    # сигналите чакат entry_delay_min минути след новината, преди да се влезе
+    # Live сигнали: всеки сигнал се записва в st["signals"] със статус
+    #   pending (чака entry_delay_min мин) -> entered / filtered / skipped
+    log = st.setdefault("signals", [])
+    by_id = {x["id"]: x for x in log}
+
+    def sig_entry(n, sc):
+        e = by_id.get(n["id"])
+        if not e:
+            e = {"id": n["id"], "news_t": n["published"], "title": n["title"], "url": n.get("url", ""),
+                 "source": n.get("source", ""), "score": sc, "side": "BUY" if sc > 0 else "SELL",
+                 "due": n["published"] + cfg["entry_delay_min"] * 60, "status": "pending", "note": "", "seen_t": now}
+            log.append(e)
+            by_id[n["id"]] = e
+        return e
+
     pend = st.setdefault("pending", [])
     known_ids = {x["id"] for x in pend}
-    for n, s, why in signals_from(fresh, cfg):
-        if n["id"] not in known_ids:
-            pend.append({"id": n["id"], "published": n["published"], "title": n["title"],
-                         "url": n.get("url", ""), "source": n.get("source", "")})
-            print(f"сигнал {s:+.1f}, влиза след {cfg['entry_delay_min']} мин: {n['title'][:60]}")
+    for n, sc, why in signals_from(fresh, cfg):
+        if n["id"] in known_ids or n["id"] in by_id:
+            continue
+        e = sig_entry(n, sc)
+        v = ind_snapshot(ind, bisect.bisect_right(hstarts, n["published"]))
+        ok, note = confirm(1 if sc > 0 else -1, v, cfg)
+        e["note"] = note
+        if not ok:                                   # RSI се знае още сега -> отхвърля веднага
+            e["status"] = "filtered"
+            print(f"сигнал {sc:+.1f} ОТХВЪРЛЕН от RSI ({note}): {n['title'][:60]}")
+            continue
+        pend.append({"id": n["id"], "published": n["published"], "title": n["title"],
+                     "url": n.get("url", ""), "source": n.get("source", "")})
+        print(f"сигнал {sc:+.1f}, влиза след {cfg['entry_delay_min']} мин: {n['title'][:60]}")
     ready, still = [], []
     for n in pend:
         due = n["published"] + cfg["entry_delay_min"] * 60
@@ -669,23 +695,30 @@ def run_step(cfg, out):
             ready.append((n, now, px))
         elif now < due + 3 * 3600:
             still.append(n)
+        else:
+            sig_entry(n, score_headline(n["title"])[0]).update(status="skipped", note="няма цена (пазарът е затворен)")
     st["pending"] = still
     for n, entry_t, entry in ready:
         s, why = score_headline(n["title"])
         if abs(s) < cfg["threshold"]:
             continue
-        if len(st["positions"]) >= cfg["max_open"]:
-            print(f"пропусната (вече {cfg['max_open']} позиции): {n['title'][:60]}")
-            continue
+        e = sig_entry(n, s)
         side = 1 if s > 0 else -1
         v = ind_snapshot(ind, bisect.bisect_right(hstarts, n["published"]))
         ok, note = confirm(side, v, cfg)
         if not ok:
+            e.update(status="filtered", note=note)
             print(f"филтрирана от индикаторите ({note}): {n['title'][:60]}")
+            continue
+        if len(st["positions"]) >= cfg["max_open"]:
+            e.update(status="skipped", note=f"вече има {cfg['max_open']} отворени позиции")
+            print(f"пропусната (вече {cfg['max_open']} позиции): {n['title'][:60]}")
             continue
         p = open_position(n, s, why, side, entry_t, entry, v, note, cfg, fx)
         st["positions"].append(p)
+        e.update(status="entered", note=note, entry=p["entry"], entry_t=entry_t, sl=p["sl"], oz=p["oz"])
         print(f"ОТВОРЕНА {p['side']} {p['oz']} oz @ {entry:.2f} <- {n['title'][:60]}")
+    st["signals"] = sorted(log, key=lambda x: x["news_t"])[-60:]
     st["positions"] = close_done(st["positions"])      # новите може вече да са ударили стоп/тейк
     for p in st["positions"]:
         side = 1 if p["side"] == "BUY" else -1
