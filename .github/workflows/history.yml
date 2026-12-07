@@ -28,4 +28,4 @@ jobs:
           git add data/history_news.jsonl data/history_windows.json data/history_report.json
           git diff --cached --quiet && exit 0
           git commit -qm "history: update news archive and period backtest"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done; echo "push failed"; exit 1
