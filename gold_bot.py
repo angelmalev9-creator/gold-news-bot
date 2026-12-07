@@ -342,7 +342,8 @@ def run_backtest(cfg, bars=None, fx=None, quiet=False):
         _, note = confirm(side, v, cfg)
         sl, tp, dist = stops_for(cfg, side, entry, v)
         oz = size_oz(cfg, entry, fx, dist)
-        last = min(i + cfg["hold_hours"] - 1, len(bars) - 1)
+        # по време, не по брой бари: в петък вечер не държи през уикенда
+        last = max(i, bisect.bisect_left(starts, bars[i]["t"] + cfg["hold_hours"] * 3600) - 1)
         exit_px, reason, k = bars[last]["c"], "време", last
         for kk in range(i, last + 1):
             b = bars[kk]
