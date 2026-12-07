@@ -18,7 +18,12 @@ URL = "https://datafeed.dukascopy.com/datafeed/XAUUSD/{y}/{m:02d}/{d:02d}/BID_ca
 CACHE = os.path.join(gb.DATA, "duka_xau_5m.json")
 
 
+DEADLINE = [None]
+
+
 def day_5m(d):
+    if DEADLINE[0] and time.time() > DEADLINE[0]:
+        return None
     url = URL.format(y=d.year, m=d.month - 1, d=d.day)
     for a in range(7):
         try:
@@ -75,22 +80,24 @@ VARIANTS = {"video": ("10-11 NY (както във видеото)", ("08:30", "
 
 def chunk(a, b, out):
     """Сделките за дните между a и b дни назад (за паралелен бектест в GitHub matrix)."""
+    DEADLINE[0] = time.time() + 40 * 60                 # след 40 мин спира и смята с каквото има
     fx = gb.eurusd()
     today = datetime.now(timezone.utc).date()
     ds = [today - timedelta(days=i) for i in range(a, b)]
     ds = [d for d in ds if d.weekday() < 5]
-    bars, miss = [], 0
+    bars, miss, ok_days = [], 0, []
     with ThreadPoolExecutor(3) as ex:
         for k, res in enumerate(ex.map(day_5m, ds)):
             if res is None:
                 miss += 1
             else:
                 bars += res
+                ok_days.append(str(ds[k]))
             if k % 50 == 0:
                 print(f"{k}/{len(ds)} дни", flush=True)
     bars.sort(key=lambda x: x["t"])
     print(f"дни {len(ds)}, бари {len(bars)}, неуспешни {miss}")
-    res = {"days": len(ds), "miss": miss, "from": bars[0]["t"] if bars else None, "to": bars[-1]["t"] if bars else None, "trades": {}}
+    res = {"days": len(ds), "miss": miss, "from": bars[0]["t"] if bars else None, "to": bars[-1]["t"] if bars else None, "trades": {}, "ok_days": ok_days}
     for key, (name, ref, win) in VARIANTS.items():
         for entry in ("mid", "edge"):
             res["trades"][f"{key}_{entry}"] = sb.backtest(bars, fx, dict(sb.P, ref=ref, window=win, entry=entry))
@@ -104,9 +111,10 @@ def merge(files):
     trades = {}
     for p in parts:
         for k, v in p["trades"].items():
-            trades.setdefault(k, []).extend(v)
+            trades.setdefault(k, {}).update({t["entry_t"]: t for t in v})   # без дубли от няколко пускания
+    trades = {k: list(v.values()) for k, v in trades.items()}
     rep = {"generated": now, "from": min(p["from"] for p in parts if p["from"]), "to": max(p["to"] for p in parts if p["to"]),
-           "days": sum(p["days"] for p in parts), "miss": sum(p["miss"] for p in parts),
+           "days_ok": len({d for p in parts for d in p.get("ok_days", [])}),
            "source": "Dukascopy XAUUSD 1m -> 5m", "variants": {}}
     for key, (name, ref, win) in VARIANTS.items():
         for entry in ("mid", "edge"):
@@ -127,7 +135,7 @@ def merge(files):
                                                  "trades": tr[-150:] if key == "video" else []}
     with open(os.path.join(gb.DATA, "sb_history.json"), "w", encoding="utf-8") as f:
         json.dump(rep, f, ensure_ascii=False)
-    print("дни", rep["days"], "неуспешни", rep["miss"])
+    print("свалени дни общо:", rep["days_ok"])
 
 
 def main():

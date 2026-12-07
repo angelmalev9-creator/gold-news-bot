@@ -37,12 +37,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: parts
-      - run: python sb_history.py merge parts/*/*.json
+      - name: Merge with earlier runs
+        run: |
+          mkdir -p data/sb_parts
+          for f in parts/*/*.json; do cp "$f" "data/sb_parts/$(basename "$f" .json)_${{ github.run_id }}.json"; done
+          python sb_history.py merge data/sb_parts/*.json
       - name: Commit
         run: |
           git config user.name "gold-news-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/sb_history.json
+          git add data/sb_history.json data/sb_parts
           git diff --cached --quiet && exit 0
           git commit -qm "silver bullet: 5-year backtest"
           for i in 1 2 3 4 5; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done; echo "push failed"; exit 1
