@@ -1,0 +1,48 @@
+name: gold-5m-cache
+
+# Сваля 5-мин бари на златото за 3 години (Dukascopy) в data/m5/. Всяко пускане сваля само липсващите дни.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        a: [1, 93, 185, 277, 369, 461, 553, 645, 737, 829, 921, 1013]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python m5_cache.py chunk ${{ matrix.a }} $(( ${{ matrix.a }} + 92 )) part_${{ matrix.a }}.json.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m5_${{ matrix.a }}
+          path: part_${{ matrix.a }}.json.gz
+  merge:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - run: python m5_cache.py merge parts/*/*.json.gz
+      - name: Commit
+        run: |
+          git config user.name "gold-news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/m5
+          git diff --cached --quiet && exit 0
+          git commit -qm "5m gold cache"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done; echo "push failed"; exit 1
