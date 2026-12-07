@@ -1,40 +1,71 @@
 name: gold-news-bot
 
+# Ботът върви в един дълъг цикъл (~5 ч 40 мин), който проверява на всеки 5 минути и после
+# пуска сам себе си отново. Cron-ът на GitHub често закъснява или пропуска, затова той
+# само проверява дали цикълът върви и го пуска, ако е спрял.
 on:
   schedule:
-    - cron: "*/5 * * * *"    # на всеки 5 мин (GitHub понякога закъснява с няколко минути)
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: gold-news-bot
-  cancel-in-progress: false
+  actions: write
 
 jobs:
-  step:
+  kick:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 3
+    steps:
+      - name: Start the loop if it is not running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=${{ github.repository }}
+          n=0
+          for st in in_progress queued; do
+            c=$(gh api "repos/$R/actions/workflows/bot.yml/runs?event=workflow_dispatch&status=$st" --jq .total_count)
+            n=$((n + c))
+          done
+          echo "running/queued loops: $n"
+          if [ "$n" -eq 0 ]; then gh workflow run bot.yml --repo "$R" --ref main; echo "loop started"; fi
+
+  loop:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    concurrency:
+      group: gold-news-bot-loop
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run one bot step (news -> paper trades -> dashboard)
-        run: |
-          # бектестът по периоди (дневна версия) се обновява веднъж на час
-          if [ -f data/history_news.jsonl ] && { [ "$(date -u +%M)" -lt 10 ] || [ ! -f data/history_report.json ]; }; then
-            python history.py report || true
-          fi
-          python gold_bot.py step --contrarian --filters rsi_mr --atr-stops
-          cp docs/index.html index.html
-      - name: Commit results
+      - name: Run the bot every 5 minutes
         run: |
           git config user.name "gold-news-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data docs index.html
-          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "bot: update $(date -u +'%Y-%m-%d %H:%M') UTC"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          END=$(( $(date +%s) + 5*3600 + 40*60 ))
+          while :; do
+            git pull -q --rebase origin main || { git rebase --abort || true; git reset -q --hard origin/main; }
+            # бектестът по периоди (дневна версия) - веднъж на час
+            if [ -f data/history_news.jsonl ] && { [ "$(date -u +%M)" -lt 5 ] || [ ! -f data/history_report.json ]; }; then
+              python history.py report || true
+            fi
+            python gold_bot.py step || echo "step failed"
+            cp docs/index.html index.html || true
+            git add data docs index.html
+            if ! git diff --cached --quiet; then
+              git commit -qm "bot: update $(date -u +'%Y-%m-%d %H:%M') UTC"
+              git push -q origin HEAD:main || { git pull -q --rebase origin main && git push -q origin HEAD:main; } || echo "push failed"
+            fi
+            [ "$(date +%s)" -ge "$END" ] && break
+            sleep 285
+          done
+      - name: Restart the loop
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bot.yml --repo ${{ github.repository }} --ref main

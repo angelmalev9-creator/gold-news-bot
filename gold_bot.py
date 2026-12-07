@@ -467,6 +467,9 @@ def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=
         "feed": feed,
         "live_px": live_px,
     }
+    if bars:
+        ri = indicators(bars)["rsi"]
+        data["rsi"] = [[b["t"], round(r, 1)] for b, r in zip(bars, ri) if r is not None and b["t"] >= cut]
     if paper_state is not None:
         pt = paper_trades or []
         data["paper"] = {"trades": pt, "stats": stats(pt, cfg["start_balance"]),

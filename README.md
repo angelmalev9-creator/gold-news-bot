@@ -6,7 +6,7 @@
 **Dashboard на живо:** https://angelmalev9-creator.github.io/gold-news-bot/
 
 ## Как работи в GitHub
-- `.github/workflows/bot.yml` пуска `python gold_bot.py step --contrarian --filters rsi_mr --atr-stops` на всеки 5 минути.
+- `.github/workflows/bot.yml` върви в цикъл ~5 ч 40 мин, пуска `python gold_bot.py step` на всеки 5 минути и после се рестартира сам. Cron-ът само проверява дали цикълът върви. За спиране: Actions → gold-news-bot → Disable workflow.
 - Всяко пускане: дърпа новите заглавия, отваря сделки за новини от последните 90 минути, проверява
   стоп/тейк/време по 5-минутни бари, записва `data/` и прави `docs/index.html` (dashboard-а).
 - Входът е на отварянето на първия 5-минутен бар след новината, така че закъснението на GitHub не
