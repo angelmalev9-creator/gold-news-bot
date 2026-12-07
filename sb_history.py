@@ -20,9 +20,9 @@ CACHE = os.path.join(gb.DATA, "duka_xau_5m.json")
 
 def day_5m(d):
     url = URL.format(y=d.year, m=d.month - 1, d=d.day)
-    for a in range(4):
+    for a in range(3):
         try:
-            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read()
+            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read()
             break
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -71,6 +71,11 @@ def fetch(days):
 def main():
     years = float(sys.argv[1]) if len(sys.argv) > 1 else 5
     fx = gb.eurusd()
+    t0 = time.time()
+    probe = day_5m(datetime.now(timezone.utc).date() - timedelta(days=3 if datetime.now(timezone.utc).weekday() == 0 else 1))
+    print(f"проба Dukascopy: {'OK' if probe is not None else 'НЕДОСТЪПЕН'} за {time.time() - t0:.1f} с, {len(probe or [])} бара")
+    if probe is None:
+        sys.exit("Dukascopy не отговаря")
     bars = fetch(int(years * 365))
     if not bars:
         sys.exit("няма данни")
