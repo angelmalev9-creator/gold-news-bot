@@ -1,15 +1,28 @@
 {
   "balance": 10000.0,
-  "positions": [],
-  "started": 1796624577,
-  "pending": [
+  "positions": [
     {
-      "id": "moneycontrol:20eaf85fe094b:0",
-      "published": 1796627229,
+      "side": "SELL",
+      "entry": 3796.1,
+      "entry_t": 1796629200,
+      "oz": 2.94,
+      "ind": "RSI 57 · над EMA50 · ATR 24.3",
+      "dist": 36.43,
+      "sl0": 3832.53,
+      "sl": 3832.53,
+      "tp": null,
+      "trail_on": false,
+      "news_t": 1796627229,
       "title": "Silver ETFs rally over 4%, gold ETFs gain nearly 3% as bullion prices rise ahead of US Fed meeting",
       "url": "https://www.tradingview.com/news/moneycontrol:20eaf85fe094b:0-silver-etfs-rally-over-4-gold-etfs-gain-nearly-3-as-bullion-prices-rise-ahead-of-us-fed-meeting/",
-      "source": "Moneycontrol"
-    },
+      "source": "Moneycontrol",
+      "score": -2.0,
+      "why": "'gold ETFs gain nearly 3% as bullion prices rise':+2",
+      "float": 5.16
+    }
+  ],
+  "started": 1796624577,
+  "pending": [
     {
       "id": "moneycontrol:60430869c094b:0",
       "published": 1796627505,
@@ -41,9 +54,13 @@
       "score": -2.0,
       "side": "SELL",
       "due": 1796629029,
-      "status": "pending",
-      "note": "RSI 56 · над EMA50 · ATR 24.1",
-      "seen_t": 1796628983
+      "status": "entered",
+      "note": "RSI 57 · над EMA50 · ATR 24.3",
+      "seen_t": 1796628983,
+      "entry": 3796.1,
+      "entry_t": 1796629200,
+      "sl": 3832.53,
+      "oz": 2.94
     },
     {
       "id": "moneycontrol:60430869c094b:0",
@@ -57,6 +74,19 @@
       "status": "pending",
       "note": "RSI 56 · над EMA50 · ATR 24.1",
       "seen_t": 1796628983
+    },
+    {
+      "id": "tag:reuters.com,2026:newsml_L1N47I08A:0",
+      "news_t": 1796629687,
+      "title": "Gold falls as firm dollar shifts focus to Fed meeting",
+      "url": "https://www.tradingview.com/news/reuters.com,2026:newsml_L1N47I08A:0-gold-falls-as-firm-dollar-shifts-focus-to-fed-meeting/",
+      "source": "Reuters",
+      "score": 3.5,
+      "side": "BUY",
+      "due": 1796631487,
+      "status": "filtered",
+      "note": "RSI 57 · над EMA50 · ATR 22.6",
+      "seen_t": 1796629845
     }
   ]
 }
