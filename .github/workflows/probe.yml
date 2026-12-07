@@ -1,0 +1,16 @@
+name: probe-binance
+
+# Еднократна проверка: стига ли GitHub до данните на Binance (злато XAUUSDT).
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAUUSDT&limit=2" \
+                   "https://data.binance.vision/data/futures/um/daily/aggTrades/XAUUSDT/XAUUSDT-aggTrades-2026-12-05.zip" \
+                   "https://data-api.binance.vision/api/v3/ping"; do
+            code=$(curl -s -o /tmp/out -w "%{http_code}" "$u"); echo "$code $u"; head -c 200 /tmp/out; echo
+          done
