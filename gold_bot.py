@@ -635,8 +635,8 @@ def run_paper(cfg, every, open_browser=True):
 # ------------------------------------------- една стъпка (за GitHub Actions)
 # Кои стратегии се пускат и показват в таблото. "news" = търговията по новини (табовете „На живо“ и „Бектест“).
 # Останалите: wsb, sb, mm, ro, tp, cz, pm. Потребителят поиска да остане само последната (PMax).
-STRATEGIES = ("ofb", "oa", "pa", "ga", "pm")
-EXTRA = (("mm", "million_moves"), ("ro", "reopen_scalp"), ("tp", "trend_portfolio"), ("cz", "sd_zones"), ("pm", "pmax"), ("ga", "gold_algo"), ("pa", "pa_choch"), ("oa", "of_auction"), ("ofb", "of_flow"))
+STRATEGIES = ("ht",)
+EXTRA = (("mm", "million_moves"), ("ro", "reopen_scalp"), ("tp", "trend_portfolio"), ("cz", "sd_zones"), ("pm", "pmax"), ("ga", "gold_algo"), ("pa", "pa_choch"), ("oa", "of_auction"), ("ofb", "of_flow"), ("ht", "halftrend"))
 
 
 def run_step(cfg, out):
@@ -655,7 +655,7 @@ def run_step(cfg, out):
                 extra[key] = m.run_step(CFG, fx) if key == "ro" else m.run_step(CFG, None, fx)
             except Exception as e:
                 print(mod, "грешка", e)
-        px = next((v["bars"][-1][4] for v in extra.values() if v and v.get("bars")), None)
+        px = next((v.get("px") or v["bars"][-1][4] for v in extra.values() if v and v.get("bars")), None)
         write_dashboard(cfg, [], None, None, None, px, out, extra=extra)
         print(f"злато {px} | стратегии: {', '.join(extra)} | dashboard: {out or DASHBOARD}")
         return
