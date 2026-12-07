@@ -16,7 +16,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 import gold_bot as gb
-import sb_history as sh
 
 DIR = os.path.join(gb.DATA, "m5")
 
@@ -46,6 +45,7 @@ def load(start_t=0, end_t=None):
 
 
 def chunk(a, b, out):
+    import sb_history as sh
     sh.DEADLINE[0] = time.time() + 40 * 60
     today = datetime.now(timezone.utc).date()
     have = have_days()
