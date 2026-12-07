@@ -55,9 +55,9 @@ def day_5m(d):
 def fetch(days):
     today = datetime.now(timezone.utc).date()
     ds = [today - timedelta(days=i) for i in range(1, days + 1)]
-    ds = [d for d in ds if d.weekday() != 5]                      # събота няма търговия
+    ds = [d for d in ds if d.weekday() < 5]                       # събота/неделя: няма setup
     bars, miss = [], 0
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(16) as ex:
         for d, res in zip(ds, ex.map(day_5m, ds)):
             if res is None:
                 miss += 1
@@ -68,7 +68,73 @@ def fetch(days):
     return bars
 
 
+VARIANTS = {"video": ("10-11 NY (както във видеото)", ("08:30", "10:00"), ("10:00", "11:00")),
+            "london": ("3-4 сутринта NY", ("00:00", "03:00"), ("03:00", "04:00")),
+            "pm": ("14-15 NY", ("11:00", "14:00"), ("14:00", "15:00"))}
+
+
+def chunk(a, b, out):
+    """Сделките за дните между a и b дни назад (за паралелен бектест в GitHub matrix)."""
+    fx = gb.eurusd()
+    today = datetime.now(timezone.utc).date()
+    ds = [today - timedelta(days=i) for i in range(a, b)]
+    ds = [d for d in ds if d.weekday() < 5]
+    bars, miss = [], 0
+    with ThreadPoolExecutor(16) as ex:
+        for k, res in enumerate(ex.map(day_5m, ds)):
+            if res is None:
+                miss += 1
+            else:
+                bars += res
+            if k % 50 == 0:
+                print(f"{k}/{len(ds)} дни", flush=True)
+    bars.sort(key=lambda x: x["t"])
+    print(f"дни {len(ds)}, бари {len(bars)}, неуспешни {miss}")
+    res = {"days": len(ds), "miss": miss, "from": bars[0]["t"] if bars else None, "to": bars[-1]["t"] if bars else None, "trades": {}}
+    for key, (name, ref, win) in VARIANTS.items():
+        for entry in ("mid", "edge"):
+            res["trades"][f"{key}_{entry}"] = sb.backtest(bars, fx, dict(sb.P, ref=ref, window=win, entry=entry))
+    with open(out, "w") as f:
+        json.dump(res, f)
+
+
+def merge(files):
+    now = int(time.time())
+    parts = [json.load(open(f)) for f in files]
+    trades = {}
+    for p in parts:
+        for k, v in p["trades"].items():
+            trades.setdefault(k, []).extend(v)
+    rep = {"generated": now, "from": min(p["from"] for p in parts if p["from"]), "to": max(p["to"] for p in parts if p["to"]),
+           "days": sum(p["days"] for p in parts), "miss": sum(p["miss"] for p in parts),
+           "source": "Dukascopy XAUUSD 1m -> 5m", "variants": {}}
+    for key, (name, ref, win) in VARIANTS.items():
+        for entry in ("mid", "edge"):
+            tr = sorted(trades[f"{key}_{entry}"], key=lambda t: t["entry_t"])
+            per = {}
+            for pname, days in (("1 месец", 30), ("3 месеца", 91), ("1 година", 365), ("3 години", 1095), ("5 години", 1826)):
+                tt = [t for t in tr if t["entry_t"] >= now - days * 86400]
+                s = gb.stats(tt, gb.CFG["start_balance"])
+                s["per_month"] = round(len(tt) / (days / 30.4), 1)
+                per[pname] = s
+                print(f"{name:30} {entry:5} {pname:10} {s['n']:>4} {s['winrate']:>5} {s['pnl']:>+8.0f} {s['dd']:>8.0f} {str(s['pf']):>5}")
+            yrs = {}
+            for t in tr:
+                y = gb.ts(t["entry_t"])[:4]
+                yrs.setdefault(y, []).append(t)
+            rep["variants"][f"{key}_{entry}"] = {"name": name, "entry": entry, "periods": per,
+                                                 "years": {y: gb.stats(v, gb.CFG["start_balance"]) for y, v in sorted(yrs.items())},
+                                                 "trades": tr[-150:] if key == "video" else []}
+    with open(os.path.join(gb.DATA, "sb_history.json"), "w", encoding="utf-8") as f:
+        json.dump(rep, f, ensure_ascii=False)
+    print("дни", rep["days"], "неуспешни", rep["miss"])
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "chunk":
+        return chunk(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+    if len(sys.argv) > 1 and sys.argv[1] == "merge":
+        return merge(sys.argv[2:])
     years = float(sys.argv[1]) if len(sys.argv) > 1 else 5
     fx = gb.eurusd()
     t0 = time.time()
