@@ -671,6 +671,8 @@ def run_step(cfg, out):
 
     pend = st.setdefault("pending", [])
     known_ids = {x["id"] for x in pend}
+    for n in pend:                                   # чакащи от по-стари версии -> в лога
+        sig_entry(n, score_headline(n["title"])[0])
     for n, sc, why in signals_from(fresh, cfg):
         if n["id"] in known_ids or n["id"] in by_id:
             continue
