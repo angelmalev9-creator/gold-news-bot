@@ -5,6 +5,8 @@
   1. Supertrend Smart (3.0, ATR 14) на 1ч, стоп 3xATR, трейлинг 3xATR
   2. Donchian 20 пробив на 1ч, стоп 2xATR, трейлинг 3xATR
   3. Donchian 100 пробив на дневни, стоп 2xATR, трейлинг 4xATR
+  4. Фибоначи отдръпване под 50% по EMA200 (видеото на Trade with Pat), стоп под 78.6%, цел 2R
+     - почти не е свързана с другите (корелация ~0.05), затова намалява просадката
 Всяка с риск €100 на сделка, по една позиция на стратегия. Без памет: сделките след старта се смятат наново.
 """
 import json
@@ -19,6 +21,7 @@ LEGS = [
     ("Supertrend Smart 1ч", "1h", L.s_supertrend, dict(sens=3.0, n=14, smart=True)),
     ("Donchian 20 · 1ч", "1h", L.s_donchian, dict(n=20, trail=3.0, trend=False)),
     ("Donchian 100 · дневни", "1d", L.s_donchian, dict(n=100, trail=4.0, trend=False)),
+    ("Фибоначи отдръпване + EMA200 · 1ч", "1h", L.s_fib_pullback, dict(piv=3, stop="786", tgt="2r", min_red=3)),
 ]
 
 
