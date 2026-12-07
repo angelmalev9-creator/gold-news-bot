@@ -475,6 +475,13 @@ def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=
                          "signals": paper_state.get("signals", []), "pending": paper_state.get("pending", [])}
         v = ind_snapshot(indicators(bars), len(bars)) if bars else None
         data["now_ind"] = {k: round(v[k], 2) for k in ("c", "rsi", "ema50", "atr")} if v else None
+    hp = os.path.join(DATA, "history_report.json")
+    if os.path.exists(hp):
+        with open(hp, encoding="utf-8") as f:
+            h = json.load(f)
+        for r in h.get("rows", []):
+            r.pop("trades", None)
+        data["history"] = h
     with open(os.path.join(BASE, "dashboard_template.html"), encoding="utf-8") as f:
         html = f.read()
     html = html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))

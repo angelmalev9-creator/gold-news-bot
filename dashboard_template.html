@@ -62,6 +62,11 @@
     <button data-tab="bt">Бектест (минали новини)</button>
   </div>
   <div class="kpis" id="kpis"></div>
+  <div class="card" id="histCard" style="display:none">
+    <h2>Бектест по периоди</h2>
+    <div class="note" id="histNote" style="margin-bottom:8px"></div>
+    <div style="overflow:auto"><table id="histT"></table></div>
+  </div>
   <div class="card" id="sigCard" style="display:none">
     <h2><span class="pulse"></span>Live сигнали</h2>
     <div class="now" id="sigNow"></div>
@@ -160,6 +165,7 @@ function render(){
 
   drawChart(src.trades, open);
   signals();
+  history();
   $('#chartTitle').textContent = tab==='paper' ? 'Злато (часови бари) с входовете и изходите на демо робота' : 'Злато (часови бари) с входовете и изходите от бектеста';
 }
 
@@ -189,6 +195,22 @@ function signals(){
     : '<tr><td colspan="5" class="muted">Още няма сигнали. Ботът проверява новините от TradingView на всеки 5 минути.</td></tr>');
   tick();
 }
+function history(){
+  const H = D.history, show = tab==='bt' && H && H.rows && H.rows.length;
+  $('#histCard').style.display = show ? '' : 'none';
+  if (!show) return;
+  $('#histNote').innerHTML = 'Дневна версия на стратегията: новините от деня (Google News архив + TradingView, само дата без час) → вход на отварянето на следващия ден, ' +
+    `RSI(14) филтър по дневни бари, стоп 1.5×ATR между 0.5% и 1%, трейлинг (старт 1R, следва 0.5R), до ${H.cfg.trail_max_days} дни, риск €${D.cfg.risk_eur}. ` +
+    `Колоната „По новината“ е същото, но в посоката на новината. Най-старата новина: ${H.oldest_news}. Графиката горе е точният вътредневен тест за последната седмица.`;
+  const c = v => `<span class="${cls(v)}">${eur(v)}</span>`;
+  $('#histT').innerHTML = '<tr><th>Период</th><th class="num">Новини</th><th class="num">Сделки</th><th class="num">На месец</th><th class="num">Печеливши</th><th class="num">P&L (обратно)</th><th class="num">Макс. просадка</th><th class="num">PF</th><th class="num">P&L (по новината)</th><th class="num">Златото за периода</th></tr>' +
+    H.rows.map(r=>{ const a=r.contrarian, f=r.follow; return `<tr><td>${esc(r.name)}<div class="why">от ${r.start}</div></td>
+      <td class="num">${r.news.toLocaleString('bg-BG')}</td><td class="num">${a.n}</td><td class="num">${a.per_month}</td>
+      <td class="num">${a.n?a.winrate+'%':'-'}</td><td class="num">${c(a.pnl)}</td><td class="num">${a.n?eur(-a.dd):'-'}</td>
+      <td class="num">${a.pf ?? '-'}</td><td class="num">${c(f.pnl)} <span class="why">${f.n} сд., ${f.n?f.winrate+'%':'-'}</span></td>
+      <td class="num ${cls(r.gold_pct)}">${r.gold_pct>0?'+':''}${r.gold_pct}%</td></tr>`; }).join('');
+}
+
 function tick(){
   document.querySelectorAll('.cd').forEach(el=>{
     const sec = Math.round(+el.dataset.due - Date.now()/1000);

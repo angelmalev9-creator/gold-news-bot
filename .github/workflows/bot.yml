@@ -23,6 +23,10 @@ jobs:
           python-version: "3.12"
       - name: Run one bot step (news -> paper trades -> dashboard)
         run: |
+          # бектестът по периоди (дневна версия) се обновява веднъж на час
+          if [ -f data/history_news.jsonl ] && { [ "$(date -u +%M)" -lt 10 ] || [ ! -f data/history_report.json ]; }; then
+            python history.py report || true
+          fi
           python gold_bot.py step --contrarian --filters rsi_mr --atr-stops
           cp docs/index.html index.html
       - name: Commit results
