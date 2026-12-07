@@ -1,0 +1,34 @@
+name: gold-news-bot
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # на всеки 15 мин (GitHub понякога закъснява с няколко минути)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-news-bot
+  cancel-in-progress: false
+
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run one bot step (news -> paper trades -> dashboard)
+        run: python gold_bot.py step --contrarian
+      - name: Commit results
+        run: |
+          git config user.name "gold-news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data docs
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "bot: update $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git pull --rebase origin main
+          git push origin HEAD:main
