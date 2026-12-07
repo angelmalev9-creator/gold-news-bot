@@ -492,6 +492,7 @@ def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=
     for k, v in (extra or {}).items():
         if v:
             data[k] = v
+    data["only"] = list(STRATEGIES)
     with open(os.path.join(BASE, "dashboard_template.html"), encoding="utf-8") as f:
         html = f.read()
     html = html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))
@@ -632,11 +633,32 @@ def run_paper(cfg, every, open_browser=True):
 
 
 # ------------------------------------------- една стъпка (за GitHub Actions)
+# Кои стратегии се пускат и показват в таблото. "news" = търговията по новини (табовете „На живо“ и „Бектест“).
+# Останалите: wsb, sb, mm, ro, tp, cz, pm. Потребителят поиска да остане само последната (PMax).
+STRATEGIES = ("pm",)
+EXTRA = (("mm", "million_moves"), ("ro", "reopen_scalp"), ("tp", "trend_portfolio"), ("cz", "sd_zones"), ("pm", "pmax"))
+
+
 def run_step(cfg, out):
     """Една проверка: нови новини -> сделки, изходи по 5-мин бари, обновен dashboard.
     Входът е на отварянето на първия 5-мин бар след новината, затова закъснение на
     пускането не променя цената на входа."""
     os.makedirs(DATA, exist_ok=True)
+    if "news" not in STRATEGIES:
+        fx = eurusd()
+        extra = {}
+        for key, mod in EXTRA:
+            if key not in STRATEGIES:
+                continue
+            try:
+                m = __import__(mod)
+                extra[key] = m.run_step(CFG, fx) if key == "ro" else m.run_step(CFG, None, fx)
+            except Exception as e:
+                print(mod, "грешка", e)
+        px = next((v["bars"][-1][4] for v in extra.values() if v and v.get("bars")), None)
+        write_dashboard(cfg, [], None, None, None, px, out, extra=extra)
+        print(f"злато {px} | стратегии: {', '.join(extra)} | dashboard: {out or DASHBOARD}")
+        return
     first = not os.path.exists(PAPER_STATE)
     st = load_state()
     new = fetch_news(verbose=True)
@@ -757,7 +779,7 @@ def run_step(cfg, out):
     except Exception as e:
         print("Silver Bullet: грешка", e)
     extra = {}
-    for key, mod in (("mm", "million_moves"), ("ro", "reopen_scalp"), ("tp", "trend_portfolio"), ("cz", "sd_zones"), ("pm", "pmax")):
+    for key, mod in EXTRA:
         try:                                          # Million Moves (1ч), скалпинг на отварянето, тренд портфейл
             m = __import__(mod)
             extra[key] = m.run_step(CFG, fx) if key == "ro" else m.run_step(CFG, px, fx)

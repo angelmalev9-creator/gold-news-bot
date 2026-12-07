@@ -249,8 +249,11 @@ let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
 if (tab==='wsb' && !D.wsb) tab='bt';
 if (['sb','mm','ro','tp','cz','pm'].includes(tab) && !D[tab]) tab='bt';
+const ONLY = D.only || null, NEWS = !ONLY || ONLY.includes('news');
+if (ONLY) { const ok = ONLY.map(k=>k==='news'?'paper':k); if (!ok.includes(tab) && !(NEWS && tab==='bt')) tab = ok[0]; }
 
-$('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
+if (!NEWS) $('#mode').textContent = `Само PMax стратегията на 5 мин · демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')} · риск €${D.cfg.risk_eur} на сделка`;
+else $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
   (D.cfg.trail ? ` · трейлинг тейк: тръгва при +${D.cfg.trail_start_r}R, следва на ${D.cfg.trail_dist_r}R` : ` · тейк 1.5R`) +
   (D.cfg.entry_delay_min ? ` · влиза ${D.cfg.entry_delay_min} мин след новината` : '') +
@@ -259,6 +262,7 @@ if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed
 $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
 
 document.querySelectorAll('.tabs button').forEach(b=>{
+  if (ONLY && !(ONLY.includes(b.dataset.tab) || (NEWS && ['paper','bt'].includes(b.dataset.tab)))) { b.style.display='none'; return; }
   if (['mm','ro','tp','cz','pm'].includes(b.dataset.tab) && !D[b.dataset.tab]) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='sb' && !D.sb) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='wsb' && !D.wsb) { b.disabled=true; b.title='Още няма WSB данни'; b.style.opacity=.5; }
@@ -904,7 +908,8 @@ function highlight(k, scroll){
   if (scroll) { const r=document.querySelector(`#tradesT tr[data-i="${k}"]`); if(r) r.scrollIntoView({block:'center',behavior:'smooth'}); }
 }
 
-$('#foot').textContent = 'Цени: Yahoo Finance GC=F (фючърс на злато, почти 1:1 със спот XAUUSD). Новини: TradingView. ' +
+if (!NEWS) $('#foot').textContent = 'Цени: Yahoo Finance GC=F (фючърс на злато, почти 1:1 със спот XAUUSD), 5-минутни бари. Размерът на всяка сделка е такъв, че ако удари стопа, губиш около €' + D.cfg.risk_eur + '. Това е демо: резултатите от малко данни не гарантират нищо.';
+else $('#foot').textContent = 'Цени: Yahoo Finance GC=F (фючърс на злато, почти 1:1 със спот XAUUSD). Новини: TradingView. ' +
   'Размерът на всяка сделка е такъв, че ако удари стопа, губиш около €' + D.cfg.risk_eur + '. ' + ((D.cfg.filters||[]).includes('rsi_mr') ? 'RSI филтър: BUY само при RSI(14) под 45, SELL само при RSI над 55 (на последния затворен часов бар преди новината). ' : '') +
   (D.cfg.trail ? 'R = разстоянието до стопа. Трейлинг: когато печалбата стигне ' + D.cfg.trail_start_r + 'R, стопът тръгва след цената на ' + D.cfg.trail_dist_r + 'R и сделката може да държи до ' + D.cfg.trail_max_hours + ' ч. ' : '') +
   'Бектестът е по 5-минутни бари. ' + (D.cfg.contrarian ? 'Режим ОБРАТНО: оценката е с обърнат знак спрямо думите в заглавието (напр. "gold slips" -2 става BUY +2). ' : '') + 'Това е демо: резултатите от малко данни не гарантират нищо.';
