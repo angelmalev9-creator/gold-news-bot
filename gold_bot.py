@@ -447,7 +447,7 @@ def print_report(cfg, r):
 
 
 # ------------------------------------------------------------- dashboard
-def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=None, out=None, wsb=None):
+def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=None, out=None, wsb=None, sb=None):
     news = sorted(load_news().values(), key=lambda r: r["published"])[-60:]
     feed = []
     for n in reversed(news):
@@ -487,6 +487,8 @@ def write_dashboard(cfg, bars, bt, paper_state=None, paper_trades=None, live_px=
         data["history"] = h
     if wsb:
         data["wsb"] = wsb
+    if sb:
+        data["sb"] = sb
     with open(os.path.join(BASE, "dashboard_template.html"), encoding="utf-8") as f:
         html = f.read()
     html = html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))
@@ -745,7 +747,13 @@ def run_step(cfg, out):
         wsb_data = wsb.run_step(CFG, px, fx)
     except Exception as e:
         print("WSB: грешка", e)
-    write_dashboard(cfg, bars, bt, st, load_paper_trades(), px, out, wsb=wsb_data)
+    sb_data = None
+    try:                                              # трета демо стратегия: ICT Silver Bullet (5 мин)
+        import silver_bullet
+        sb_data = silver_bullet.run_step(CFG, px, fx)
+    except Exception as e:
+        print("Silver Bullet: грешка", e)
+    write_dashboard(cfg, bars, bt, st, load_paper_trades(), px, out, wsb=wsb_data, sb=sb_data)
     print(f"злато {px:.2f} | позиции {len(st['positions'])} | баланс EUR {st['balance']:,.2f} | dashboard: {out}")
 
 

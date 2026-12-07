@@ -64,6 +64,7 @@
     <button data-tab="paper">На живо (демо сметка)</button>
     <button data-tab="bt">Бектест (минали новини)</button>
     <button data-tab="wsb">WSB 1ч стратегия (демо + бектест)</button>
+    <button data-tab="sb">Silver Bullet 5м (демо + бектест)</button>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="card" id="histCard" style="display:none">
@@ -121,6 +122,32 @@
       <div class="card"><h2>Сделки от бектеста (2 години)</h2><div class="scroll"><table id="wsbBtT"></table></div></div>
     </div>
   </div>
+  <div id="sbSec" style="display:none">
+    <div class="card">
+      <h2>ICT Silver Bullet (5-мин злато) - как работи</h2>
+      <div class="note" id="sbNote"></div>
+      <div class="now" id="sbNow" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Злато (5-мин бари, последните дни): диапазон 8:30-10:00 NY, прозорец 10-11, FVG, вход/стоп/цел</h2>
+      <svg id="sbChart" style="width:100%;height:420px;display:block"></svg>
+      <div class="legend">
+        <span><svg width="16" height="12"><rect x="1" y="1" width="14" height="10" fill="#9887ef" opacity=".18"/></svg> прозорец 10-11 NY</span>
+        <span><svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#9c9c9c" stroke-dasharray="4 3"/></svg> earlier high / low (8:30-10:00 NY)</span>
+        <span><svg width="16" height="12"><rect x="1" y="1" width="14" height="10" fill="#fbb315" opacity=".35"/></svg> FVG</span>
+        <span><svg width="14" height="12"><path d="M7 1 L13 11 L1 11Z" fill="var(--buy)"/></svg> / <svg width="14" height="12"><path d="M7 11 L13 1 L1 1Z" fill="var(--sell)"/></svg> вход</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="none" stroke="#efefef" stroke-width="2"/></svg> изход</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Дълъг бектест (Dukascopy XAUUSD, 1-мин данни събрани в 5-мин, до 5 години)</h2>
+      <div style="overflow:auto"><table id="sbHistT"></table></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h2>Сделки на живо (демо сметка Silver Bullet)</h2><div class="scroll"><table id="sbLiveT"></table></div></div>
+      <div class="card"><h2>Последни сделки от бектеста (10-11 NY)</h2><div class="scroll"><table id="sbBtT"></table></div></div>
+    </div>
+  </div>
   <div class="grid2" id="newsGrid">
     <div class="card">
       <h2>Сделки и новината, заради която влезе</h2>
@@ -145,6 +172,7 @@ const cls = v => v>0?'pos':v<0?'neg':'';
 let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
 if (tab==='wsb' && !D.wsb) tab='bt';
+if (tab==='sb' && !D.sb) tab='bt';
 
 $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -155,6 +183,7 @@ if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed
 $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
 
 document.querySelectorAll('.tabs button').forEach(b=>{
+  if (b.dataset.tab==='sb' && !D.sb) { b.disabled=true; b.title='Още няма данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='wsb' && !D.wsb) { b.disabled=true; b.title='Още няма WSB данни'; b.style.opacity=.5; }
   if (b.dataset.tab==='paper' && !D.paper) { b.disabled=true; b.title='Пусни: python gold_bot.py paper'; b.style.opacity=.5; }
   b.onclick=()=>{ if(b.disabled) return; tab=b.dataset.tab; location.hash=tab; render(); };
@@ -162,10 +191,11 @@ document.querySelectorAll('.tabs button').forEach(b=>{
 
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
-  const isW = tab==='wsb';
-  ['#newsChartCard','#newsGrid'].forEach(q=>$(q).style.display = isW ? 'none' : '');
+  const isW = tab==='wsb', isS = tab==='sb';
+  ['#newsChartCard','#newsGrid'].forEach(q=>$(q).style.display = (isW||isS) ? 'none' : '');
   $('#wsbSec').style.display = isW ? '' : 'none';
-  if (isW) { $('#openCard').style.display='none'; $('#sigCard').style.display='none'; $('#histCard').style.display='none'; renderWsb(); return; }
+  $('#sbSec').style.display = isS ? '' : 'none';
+  if (isW||isS) { $('#openCard').style.display='none'; $('#sigCard').style.display='none'; $('#histCard').style.display='none'; isW ? renderWsb() : renderSb(); return; }
   const src = tab==='paper' ? D.paper : D.bt;
   const S = src.stats, trades = src.trades.slice().sort((a,b)=>b.entry_t-a.entry_t);
   const open = tab==='paper' ? (D.paper.open||[]) : [];
@@ -452,6 +482,78 @@ function drawWsb(){
       (t.open?'още отворена':`изход ${fmtT(t.exit_t)} @ ${t.exit.toFixed(2)} (${esc(t.reason)})`) + ` · <span class="${cls(t.pnl)}">${eur(t.pnl)}</span><br><span class="muted">кутия ${t.box[0]}–${t.box[1]} · купувачи ${t['buy%']}%</span>`;
     tip.style.display='block'; tip.style.left=Math.min(e.clientX+14, innerWidth-400)+'px'; tip.style.top=(e.clientY+14)+'px'; };
     h.onmouseleave = () => tip.style.display='none'; });
+}
+
+function renderSb(){
+  const S = D.sb, st = S.stats, o = S.open, H = S.hist, td = S.today || {};
+  const vid = H && H.variants ? H.variants.video_mid : null, y = vid ? vid.periods['1 година'] : null, y5 = vid ? vid.periods['5 години'] : null;
+  const k = [
+    ['Баланс (на живо)', eur(S.balance,false) + (o?` <span class="small ${cls(o.float||0)}">${eur(o.float||0)} плаващо</span>`:'')],
+    ['P&L на живо', `<span class="${cls(st.pnl)}">${eur(st.pnl)}</span> <span class="small muted">${st.n} сделки</span>`],
+    ['Позиция', o ? `<span class="side-${o.side}">${o.side==='BUY'?'▲':'▼'} ${o.side}</span> <span class="small muted">${o.oz} oz @ ${o.entry}</span>` : '<span class="muted">няма</span>'],
+  ];
+  if (y5) k.push(['Бектест 5 г.: P&L', `<span class="${cls(y5.pnl)}">${eur(y5.pnl)}</span> <span class="small muted">${y5.n} сд.</span>`],
+                 ['Бектест 5 г.: печеливши', `${y5.winrate}% <span class="small muted">PF ${y5.pf ?? '-'}</span>`],
+                 ['Бектест 1 г.: P&L', y ? `<span class="${cls(y.pnl)}">${eur(y.pnl)}</span> <span class="small muted">${y.n} сд.</span>` : '-']);
+  $('#kpis').innerHTML = k.map(([l,v])=>`<div class="kpi"><div class="muted small">${l}</div><div class="v">${v}</div></div>`).join('');
+  $('#sbNote').innerHTML = `Отделна демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')}, по правилата от видеото. Времето е Ню Йорк (10:00 NY = 17:00 българско време). ` +
+    `<b>1.</b> Взима high и low от 8:30 до 10:00 NY. <b>2.</b> Между 10:00 и 11:00 чака свещ, която с фитил мине под low-а (или над high-а) и затвори обратно (<b>sweep</b>). ` +
+    `<b>3.</b> След това чака <b>Fair Value Gap</b> в обратната посока (гап между свещ 1 и свещ 3). <b>4.</b> Лимит вход в средата на гапа до 11:00, стоп зад фитила на sweep-а, цел = другият край на диапазона. ` +
+    `Ако нито стопът, нито целта са ударени, затваря в 16:00 NY. Риск €${D.cfg.risk_eur}, най-много 1 сделка на ден.`;
+  const stx = {no_setup:'днес няма setup (няма sweep + FVG в прозореца)', waiting:'има setup, чака цената да се върне в гапа', no_fill:'имаше setup, но цената не се върна в гапа до 11:00', open:'сделката е отворена', closed:'сделката за днес е затворена'};
+  $('#sbNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(S.started)} · проверява на всеки 5 мин. ` +
+    (td.day ? `Ден ${td.day} (NY): ${stx[td.status]||td.status}` + (td.side?` · <span class="side-${td.side}">${td.side}</span> вход ${td.entry}, стоп ${td.stop}, цел ${td.target}`:'') + (td.range?` · диапазон ${td.range[0]}–${td.range[1]}`:'') : 'Чака първия търговски ден.');
+  if (H && H.variants) {
+    const per = ['1 месец','3 месеца','1 година','3 години','5 години'];
+    $('#sbHistT').innerHTML = '<tr><th>Вариант</th><th>Вход</th>' + per.map(p=>`<th class="num">${p}</th>`).join('') + '</tr>' +
+      Object.values(H.variants).map(v=>`<tr><td>${esc(v.name)}</td><td>${v.entry==='mid'?'средата на гапа':'ръба на гапа'}</td>` +
+        per.map(p=>{ const r=v.periods[p]; return `<td class="num"><span class="${cls(r.pnl)}">${eur(r.pnl)}</span><div class="why">${r.n} сд. · ${r.n?r.winrate+'%':'-'} · PF ${r.pf ?? '-'}</div></td>`; }).join('') + '</tr>').join('') +
+      `<tr><td colspan="7" class="note">Данни от ${fmtT(H.from)} до ${fmtT(H.to)}. Първият ред е точно стратегията от видеото; другите са същите правила в другите два „Silver Bullet“ прозореца на ICT.</td></tr>`;
+  } else $('#sbHistT').innerHTML = '<tr><td class="muted">Дългият бектест още се смята.</td></tr>';
+  const row = t => `<tr><td class="num">${fmtT(t.entry_t)}</td><td class="side-${t.side}">${t.side==='BUY'?'▲':'▼'} ${t.side}<div class="why">${t.oz} oz · цел ${t.rr}R</div></td>
+    <td class="num">${t.entry.toFixed(2)} → ${t.exit.toFixed(2)}</td><td>${esc(t.reason)}<div class="why">${fmtT(t.exit_t)}</div></td><td class="num ${cls(t.pnl)}">${eur(t.pnl)}</td></tr>`;
+  const hdr = '<tr><th>Вход</th><th>Посока</th><th class="num">Вход → Изход</th><th>Изход</th><th class="num">P&L</th></tr>';
+  const lt = S.trades.slice().sort((a,b)=>b.entry_t-a.entry_t);
+  $('#sbLiveT').innerHTML = hdr + (lt.length ? lt.map(row).join('') : '<tr><td colspan="5" class="muted">Още няма сделки на живо. Setup-ът е рядък: не всеки ден има sweep + FVG между 10 и 11 NY.</td></tr>');
+  $('#sbBtT').innerHTML = hdr + (vid && vid.trades.length ? vid.trades.slice().sort((a,b)=>b.entry_t-a.entry_t).map(row).join('') : '<tr><td colspan="5" class="muted">-</td></tr>');
+  drawSb();
+}
+
+function drawSb(){
+  const S = D.sb, svg = $('#sbChart'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:58,r:16,t:12,b:28};
+  const bars = S.bars; if (!bars.length) return;
+  const T = bars.map(b=>b[0]);
+  const idx = t => { let lo=0,hi=T.length-1; if(t<=T[0]) return 0; if(t>=T[hi]+300) return hi+1;
+    while(lo<hi){const mid=(lo+hi+1)>>1; if(T[mid]<=t) lo=mid; else hi=mid-1;} return lo + (t-T[lo])/300; };
+  let lo=Infinity, hi=-Infinity; bars.forEach(b=>{lo=Math.min(lo,b[3]);hi=Math.max(hi,b[2]);});
+  const pad=(hi-lo)*.05; lo-=pad; hi+=pad;
+  const x = i => m.l + i/T.length*(Wd-m.l-m.r), y = p => m.t + (1-(p-lo)/(hi-lo))*(H-m.t-m.b);
+  const off = S.ny_offset*3600; let s = '';
+  for (let g=0; g<=5; g++){ const p=lo+(hi-lo)*g/5, yy=y(p);
+    s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${yy}" y2="${yy}" stroke="#2a2a2a"/><text x="${m.l-6}" y="${yy+4}" fill="#9c9c9c" font-size="11" text-anchor="end">${p.toFixed(0)}</text>`; }
+  // NY дни: диапазон 8:30-10 и прозорец 10-11
+  const days = {}; bars.forEach((b,i)=>{ const d=new Date((b[0]+off)*1000), key=d.toISOString().slice(0,10), mm=d.getUTCHours()*60+d.getUTCMinutes();
+    (days[key] = days[key] || {ref:[],win:[],first:i}); if (mm>=510 && mm<600) days[key].ref.push(i); if (mm>=600 && mm<660) days[key].win.push(i); });
+  Object.entries(days).forEach(([k,d])=>{
+    s+=`<text x="${x(d.first)+3}" y="${H-10}" fill="#9c9c9c" font-size="11">${k.slice(8,10)}.${k.slice(5,7)}</text>`;
+    if (d.win.length) s+=`<rect x="${x(d.win[0])}" y="${m.t}" width="${x(d.win[d.win.length-1]+1)-x(d.win[0])}" height="${H-m.t-m.b}" fill="#9887ef" opacity=".15"/>`;
+    if (d.ref.length>5){ const rh=Math.max(...d.ref.map(i=>bars[i][2])), rl=Math.min(...d.ref.map(i=>bars[i][3])), x1=x(d.ref[0]), x2=x((d.win.length?d.win[d.win.length-1]:d.ref[d.ref.length-1])+1);
+      s+=`<line x1="${x1}" x2="${x2}" y1="${y(rh)}" y2="${y(rh)}" stroke="#9c9c9c" stroke-dasharray="4 3"/><line x1="${x1}" x2="${x2}" y1="${y(rl)}" y2="${y(rl)}" stroke="#9c9c9c" stroke-dasharray="4 3"/>`; }
+  });
+  const bw = Math.max(1, (Wd-m.l-m.r)/T.length*.6);
+  bars.forEach((b,i)=>{ const c=b[4]>=b[1]?'#5f9fe0':'#7a8796', xc=x(i+.5);
+    s+=`<line x1="${xc}" x2="${xc}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}" stroke-width="1"/>`;
+    if (bw>=2) s+=`<rect x="${xc-bw/2}" y="${y(Math.max(b[1],b[4]))}" width="${bw}" height="${Math.max(1,Math.abs(y(b[1])-y(b[4])))}" fill="${c}"/>`; });
+  const all = S.trades.concat(S.open ? [{...S.open, open:true, exit_t:D.generated, exit:D.live_px||S.open.entry, pnl:S.open.float||0}] : []);
+  if (S.today && S.today.gap && S.today.fvg_t>=T[0]) { const g=S.today.gap, xi=x(idx(S.today.fvg_t)-2);
+    s+=`<rect x="${xi}" y="${y(g[1])}" width="${x(T.length)-xi}" height="${Math.max(1,y(g[0])-y(g[1]))}" fill="#fbb315" opacity=".35"/>`; }
+  all.filter(t=>t.entry_t>=T[0]).forEach(t=>{ const xi=x(idx(t.entry_t)), yi=y(t.entry), xo=x(Math.min(idx(t.exit_t),T.length)), yo=y(t.exit);
+    s+=`<rect x="${x(idx(t.fvg_t)-2)}" y="${y(t.gap[1])}" width="${xi-x(idx(t.fvg_t)-2)+2}" height="${Math.max(1,y(t.gap[0])-y(t.gap[1]))}" fill="#fbb315" opacity=".35"/>`;
+    s+=`<line x1="${xi}" x2="${xo}" y1="${y(t.sl0)}" y2="${y(t.sl0)}" stroke="#eb6263"/><line x1="${xi}" x2="${xo}" y1="${y(t.tp)}" y2="${y(t.tp)}" stroke="#0aac23"/>`;
+    s+=`<line x1="${xi}" y1="${yi}" x2="${xo}" y2="${yo}" stroke="${t.pnl>=0?'#0aac23':'#eb6263'}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    if (!t.open) s+=`<circle cx="${xo}" cy="${yo}" r="4" fill="#191919" stroke="#efefef" stroke-width="2"/>`;
+    s+=`<path d="${t.side==='BUY'?`M${xi} ${yi-1} l7 12 l-14 0Z`:`M${xi} ${yi+1} l7 -12 l-14 0Z`}" fill="${t.side==='BUY'?'var(--buy)':'var(--sell)'}" stroke="#191919" stroke-width="2"/>`; });
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
 }
 
 function highlight(k, scroll){

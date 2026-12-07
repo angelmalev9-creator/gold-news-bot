@@ -152,6 +152,58 @@ def backtest(bars, fx, p=P, cfg=gb.CFG):
     return out
 
 
+def run_step(cfg=gb.CFG, px=None, fx=None):
+    """Жива демо сметка: всеки ден от старта се смята наново от 5-мин бари (без памет между дните)."""
+    import wsb
+    now = int(time.time())
+    fx = fx or gb.eurusd()
+    st = {"started": now}
+    if os.path.exists(STATE):
+        with open(STATE, encoding="utf-8") as f:
+            st = json.load(f)
+    else:
+        with open(STATE, "w", encoding="utf-8") as f:
+            json.dump(st, f)
+    allb = wsb.fetch("1mo", "5m")
+    bars = [b for b in allb if b["t"] + 300 <= now]               # само затворени свещи
+    px = px or (allb[-1]["c"] if allb else None)
+    start_day = ny(st["started"]).date()
+    trades, open_t, today = [], None, None
+    for d, day in sorted(by_day(bars).items()):
+        if d < start_day:
+            continue
+        s = day_setup(day, P)
+        info = {"day": str(d), "status": "no_setup"}
+        if s:
+            t, stt = run_day(day, s, fx, P, cfg)
+            info.update(status=stt, side="BUY" if s["side"] > 0 else "SELL", entry=round(s["entry"], 2),
+                        stop=round(s["stop"], 2), target=round(s["target"], 2), gap=[round(x, 2) for x in s["gap"]],
+                        range=[round(s["lo"], 2), round(s["hi"], 2)], sweep_t=s["sweep_t"], fvg_t=s["fvg_t"])
+            if stt == "closed":
+                t["day"] = str(d)
+                trades.append(t)
+            elif stt == "open":
+                side = 1 if t["side"] == "BUY" else -1
+                t["float"] = round(((px - t["entry"]) * side * t["oz"] - cfg["cost_per_oz"] * t["oz"]) / fx, 2)
+                open_t = t
+        else:
+            ref = [b for m, b in day if hm(P["ref"][0]) <= m < hm(P["ref"][1])]
+            if ref:
+                info["range"] = [round(min(b["l"] for b in ref), 2), round(max(b["h"] for b in ref), 2)]
+        today = info
+    hist = None
+    hp = os.path.join(gb.DATA, "sb_history.json")
+    if os.path.exists(hp):
+        with open(hp, encoding="utf-8") as f:
+            hist = json.load(f)
+    cut = now - 6 * 86400
+    return {"params": P, "started": st["started"], "trades": trades, "open": open_t, "today": today,
+            "stats": gb.stats(trades, cfg["start_balance"]),
+            "balance": round(cfg["start_balance"] + sum(t["pnl"] for t in trades), 2),
+            "bars": [[b["t"], b["o"], b["h"], b["l"], b["c"]] for b in bars if b["t"] >= cut],
+            "hist": hist, "ny_offset": ny_offset(now)}
+
+
 def variants(bars, fx):
     rows = []
     for name, ref, win in (("10-11 NY (видеото)", ("08:30", "10:00"), ("10:00", "11:00")),
@@ -182,4 +234,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "step":
+        print(run_step())
+    else:
+        main()
