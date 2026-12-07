@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
       - name: Run one bot step (news -> paper trades -> dashboard)
         run: |
-          python gold_bot.py step --contrarian
+          python gold_bot.py step --contrarian --filters rsi_mr --atr-stops
           cp docs/index.html index.html
       - name: Commit results
         run: |

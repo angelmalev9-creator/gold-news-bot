@@ -96,7 +96,8 @@ let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
 
 $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
-  ` · риск €${D.cfg.risk_eur}/сделка · стоп ${D.cfg.stop_pct}% · тейк ${D.cfg.take_pct}% · до ${D.cfg.hold_hours} ч · праг ${D.cfg.threshold}`;
+  ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR, тейк 1.5× стопа` : `стоп ${D.cfg.stop_pct}% · тейк ${D.cfg.take_pct}%`) +
+  ` · до ${D.cfg.hold_hours} ч · праг ${D.cfg.threshold}` + ((D.cfg.filters||[]).length ? ` · индикатори: ${D.cfg.filters.map(f=>({rsi:'RSI',rsi_mr:'RSI (връщане)',trend:'EMA50 тренд',bb:'Bollinger'}[f]||f)).join(', ')}` : '');
 if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed(2)}</b>`;
 $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
 
@@ -129,7 +130,7 @@ function render(){
     open.map(p=>`<tr><td>${fmtT(p.entry_t)}</td><td class="side-${p.side}">${p.side==='BUY'?'▲':'▼'} ${p.side}</td><td class="num">${p.oz}</td>
       <td class="num">${p.entry.toFixed(2)}</td><td class="num">${p.sl}</td><td class="num">${p.tp}</td>
       <td class="num ${cls(p.float)}">${eur(p.float||0)}</td><td><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a>
-      <div class="why">${esc(p.source)} · ${fmtT(p.news_t)} · оценка ${p.score>0?'+':''}${p.score}</div></td></tr>`).join('');
+      <div class="why">${esc(p.source)} · ${fmtT(p.news_t)} · оценка ${p.score>0?'+':''}${p.score}${p.ind?' · '+esc(p.ind):''}</div></td></tr>`).join('');
 
   // trades table
   $('#tradesT').innerHTML = '<tr><th>Вход</th><th>Посока</th><th class="num">Вход → Изход</th><th>Изход</th><th class="num">P&L</th><th>Новина (причина за влизане)</th></tr>' +
@@ -140,7 +141,7 @@ function render(){
       <td>${esc(t.reason)}<div class="why">${fmtT(t.exit_t)}</div></td>
       <td class="num ${cls(t.pnl)}">${eur(t.pnl)}</td>
       <td><a href="${esc(t.url)}" target="_blank">${esc(t.title)}</a>
-        <div class="why">${esc(t.source)} · новина ${fmtT(t.news_t)} · оценка ${t.score>0?'+':''}${t.score}${t.why?' · '+esc(t.why):''}</div></td></tr>`).join('')
+        <div class="why">${esc(t.source)} · новина ${fmtT(t.news_t)} · оценка ${t.score>0?'+':''}${t.score}${t.why?' · '+esc(t.why):''}</div>${t.ind?`<div class="why">при входа: ${esc(t.ind)}</div>`:''}</td></tr>`).join('')
       : `<tr><td colspan="6" class="muted">Още няма затворени сделки. ${tab==='paper'?'Роботът чака нова новина със сигнал.':''}</td></tr>`);
   document.querySelectorAll('#tradesT tr[data-i]').forEach(r=>r.onclick=()=>highlight(r.dataset.i,false));
 
@@ -201,7 +202,7 @@ function drawChart(trades, open){
     h.onmousemove = e => { const t=byKey[h.dataset.k];
       tip.innerHTML = `<b class="side-${t.side}">${t.side==='BUY'?'▲':'▼'} ${t.side}</b> ${t.oz} oz · вход ${fmtT(t.entry_t)} @ ${t.entry.toFixed(2)}<br>
         ${t.closed?`изход ${fmtT(t.exit_t)} @ ${t.exit.toFixed(2)} (${esc(t.reason)})`:'още отворена'} · <span class="${cls(t.pnl)}">${eur(t.pnl)}</span><hr style="border-color:#333">
-        <b>${esc(t.title)}</b><br><span class="muted">${esc(t.source)} · ${fmtT(t.news_t)} · оценка ${t.score>0?'+':''}${t.score}</span>`;
+        <b>${esc(t.title)}</b><br><span class="muted">${esc(t.source)} · ${fmtT(t.news_t)} · оценка ${t.score>0?'+':''}${t.score}</span>${t.ind?`<br><span class="muted">${esc(t.ind)}</span>`:''}`;
       tip.style.display='block'; tip.style.left=Math.min(e.clientX+14, innerWidth-400)+'px'; tip.style.top=(e.clientY+14)+'px'; };
     h.onmouseleave = () => tip.style.display='none';
     h.onclick = () => highlight(h.dataset.k, true);
@@ -222,7 +223,7 @@ function highlight(k, scroll){
 }
 
 $('#foot').textContent = 'Цени: Yahoo Finance GC=F (фючърс на злато, почти 1:1 със спот XAUUSD). Новини: TradingView. ' +
-  'Размерът на всяка сделка е такъв, че ако удари стопа, губиш около €' + D.cfg.risk_eur + '. ' + (D.cfg.contrarian ? 'Режим ОБРАТНО: оценката е с обърнат знак спрямо думите в заглавието (напр. "gold slips" -2 става BUY +2). ' : '') + 'Това е демо: резултатите от малко данни не гарантират нищо.';
+  'Размерът на всяка сделка е такъв, че ако удари стопа, губиш около €' + D.cfg.risk_eur + '. ' + ((D.cfg.filters||[]).includes('rsi_mr') ? 'RSI филтър: BUY само при RSI(14) под 45, SELL само при RSI над 55 (на последния затворен часов бар преди новината). ' : '') + (D.cfg.contrarian ? 'Режим ОБРАТНО: оценката е с обърнат знак спрямо думите в заглавието (напр. "gold slips" -2 става BUY +2). ' : '') + 'Това е демо: резултатите от малко данни не гарантират нищо.';
 render(); feed();
 addEventListener('resize', render);
 </script>

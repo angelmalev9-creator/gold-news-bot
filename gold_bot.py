@@ -49,6 +49,17 @@ CFG = {
     "cost_per_oz": 0.40,     # спред + комисионна в $ на унция (на сделка)
     "start_balance": 10000.0,  # демо сметка в €
     "contrarian": False,     # True = търгува ОБРАТНО на новината
+    # индикатори (на часовите бари, само затворени бари преди новината)
+    "filters": [],           # "rsi", "rsi_mr", "trend", "bb" - сделката се прави само ако всички потвърждават
+    "atr_stops": False,      # True = стоп/тейк от ATR вместо фиксирани %
+    "atr_mult": 1.5,         # стоп = atr_mult * ATR(14), тейк = 1.5 * стопа
+}
+
+FILTER_NAMES = {
+    "rsi": "RSI(14): не купува при RSI>65, не продава при RSI<35",
+    "rsi_mr": "RSI(14) връщане: BUY само при RSI<45, SELL само при RSI>55",
+    "trend": "EMA(50) тренд: BUY само над EMA50, SELL само под EMA50",
+    "bb": "Bollinger(20,2): BUY само под средната линия, SELL само над нея",
 }
 # ------------------------------------------------------- оценка на новини
 GOLD_WORDS = re.compile(r"\b(gold|xau|bullion|precious metals?|yellow metal)\b", re.I)
@@ -183,16 +194,92 @@ def eurusd():
         return 1.08
 
 
-def size_oz(cfg, entry, fx):
+def size_oz(cfg, entry, fx, stop_dist=None):
     """Унции така, че загубата при стопа (вкл. разходи) да е risk_eur."""
     risk_usd = cfg["risk_eur"] * fx
-    per_oz = entry * cfg["stop_pct"] / 100 + cfg["cost_per_oz"]
+    per_oz = (stop_dist if stop_dist else entry * cfg["stop_pct"] / 100) + cfg["cost_per_oz"]
     return round(risk_usd / per_oz, 2)
 
 
-def make_trade(n, s, why, side, entry_t, entry, exit_t, exit_px, reason, oz, cfg, fx):
+# ------------------------------------------------------------ индикатори
+def indicators(bars):
+    """EMA20, EMA50, RSI14 (Wilder), ATR14, Bollinger(20,2). Стойност j ползва само бари <= j."""
+    n = len(bars)
+    c = [b["c"] for b in bars]
+    ema = lambda p: _ema(c, p)
+    rsi, atr = [None] * n, [None] * n
+    ag = al = None
+    tr_avg = None
+    for j in range(1, n):
+        d = c[j] - c[j - 1]
+        g, l = max(d, 0), max(-d, 0)
+        tr = max(bars[j]["h"] - bars[j]["l"], abs(bars[j]["h"] - c[j - 1]), abs(bars[j]["l"] - c[j - 1]))
+        if j <= 14:
+            ag = (ag or 0) + g / 14
+            al = (al or 0) + l / 14
+            tr_avg = (tr_avg or 0) + tr / 14
+        else:
+            ag = (ag * 13 + g) / 14
+            al = (al * 13 + l) / 14
+            tr_avg = (tr_avg * 13 + tr) / 14
+        if j >= 14:
+            rsi[j] = 100.0 if al == 0 else 100 - 100 / (1 + ag / al)
+            atr[j] = tr_avg
+    mid, up, lo = [None] * n, [None] * n, [None] * n
+    for j in range(19, n):
+        w = c[j - 19:j + 1]
+        m = sum(w) / 20
+        sd = (sum((x - m) ** 2 for x in w) / 20) ** 0.5
+        mid[j], up[j], lo[j] = m, m + 2 * sd, m - 2 * sd
+    return {"c": c, "ema20": ema(20), "ema50": ema(50), "rsi": rsi, "atr": atr, "bb_mid": mid, "bb_up": up, "bb_lo": lo}
+
+
+def _ema(c, p):
+    out, e, k = [None] * len(c), None, 2 / (p + 1)
+    for j, x in enumerate(c):
+        e = x if e is None else x * k + e * (1 - k)
+        if j >= p - 1:
+            out[j] = e
+    return out
+
+
+def ind_snapshot(ind, i):
+    """Стойностите на последния ЗАТВОРЕН часов бар преди бар i."""
+    j = i - 1
+    if j < 0 or j >= len(ind["c"]) or ind["rsi"][j] is None or ind["ema50"][j] is None or ind["bb_mid"][j] is None:
+        return None
+    return {k: ind[k][j] for k in ind}
+
+
+def confirm(side, v, cfg):
+    """Връща (ok, текст). Ако няма данни за индикаторите, пуска сделката."""
+    if not v:
+        return True, ""
+    note = f"RSI {v['rsi']:.0f} · {'над' if v['c'] > v['ema50'] else 'под'} EMA50 · ATR {v['atr']:.1f}"
+    for f in cfg.get("filters", []):
+        if f == "rsi" and ((side > 0 and v["rsi"] > 65) or (side < 0 and v["rsi"] < 35)):
+            return False, note
+        if f == "rsi_mr" and ((side > 0 and v["rsi"] >= 45) or (side < 0 and v["rsi"] <= 55)):
+            return False, note
+        if f == "trend" and ((side > 0 and v["c"] < v["ema50"]) or (side < 0 and v["c"] > v["ema50"])):
+            return False, note
+        if f == "bb" and ((side > 0 and v["c"] > v["bb_mid"]) or (side < 0 and v["c"] < v["bb_mid"])):
+            return False, note
+    return True, note
+
+
+def stops_for(cfg, side, entry, v):
+    """(стоп, тейк, разстояние до стопа)."""
+    if cfg.get("atr_stops") and v and v.get("atr"):
+        dist = cfg["atr_mult"] * v["atr"]
+        return entry - side * dist, entry + side * 1.5 * dist, dist
+    dist = entry * cfg["stop_pct"] / 100
+    return entry - side * dist, entry * (1 + side * cfg["take_pct"] / 100), dist
+
+
+def make_trade(n, s, why, side, entry_t, entry, exit_t, exit_px, reason, oz, cfg, fx, ind=""):
     pnl_usd = (exit_px - entry) * side * oz - cfg["cost_per_oz"] * oz
-    return {"news_t": n["published"], "title": n["title"], "url": n.get("url", ""), "source": n.get("source", ""),
+    return {"ind": ind, "news_t": n["published"], "title": n["title"], "url": n.get("url", ""), "source": n.get("source", ""),
             "score": s, "why": ", ".join(why), "side": "BUY" if side > 0 else "SELL",
             "entry_t": entry_t, "entry": round(entry, 2), "exit_t": exit_t, "exit": round(exit_px, 2),
             "reason": reason, "oz": oz, "pnl": round(pnl_usd / fx, 2)}
@@ -222,11 +309,17 @@ def run_backtest(cfg, bars=None, fx=None, quiet=False):
     bars = bars or fetch_prices("3mo", "60m")
     fx = fx or eurusd()
     starts = [b["t"] for b in bars]
+    ind = indicators(bars)
     sigs = []
+    filtered = 0
     for n, s, why in signals_from(news, cfg):
         i = bisect.bisect_right(starts, n["published"])   # следващият бар СЛЕД новината
         if i < len(bars):
-            sigs.append((n, s, why, i))
+            ok, _ = confirm(1 if s > 0 else -1, ind_snapshot(ind, i), cfg)
+            if ok:
+                sigs.append((n, s, why, i))
+            else:
+                filtered += 1
 
     acc = {}
     for H in (1, 4, 24):
@@ -245,9 +338,10 @@ def run_backtest(cfg, bars=None, fx=None, quiet=False):
             continue
         side = 1 if s > 0 else -1
         entry = bars[i]["o"]
-        oz = size_oz(cfg, entry, fx)
-        sl = entry * (1 - side * cfg["stop_pct"] / 100)
-        tp = entry * (1 + side * cfg["take_pct"] / 100)
+        v = ind_snapshot(ind, i)
+        _, note = confirm(side, v, cfg)
+        sl, tp, dist = stops_for(cfg, side, entry, v)
+        oz = size_oz(cfg, entry, fx, dist)
         last = min(i + cfg["hold_hours"] - 1, len(bars) - 1)
         exit_px, reason, k = bars[last]["c"], "време", last
         for kk in range(i, last + 1):
@@ -259,10 +353,10 @@ def run_backtest(cfg, bars=None, fx=None, quiet=False):
                 exit_px, reason, k = tp, "тейк", kk
                 break
         exit_t = bars[k]["t"] + 3600 if reason == "време" else bars[k]["t"] + 1800
-        trades.append(make_trade(n, s, why, side, bars[i]["t"], entry, exit_t, exit_px, reason, oz, cfg, fx))
+        trades.append(make_trade(n, s, why, side, bars[i]["t"], entry, exit_t, exit_px, reason, oz, cfg, fx, note))
         busy_until.append(k)
 
-    res = {"news": news, "signals": sigs, "trades": trades, "acc": acc, "fx": fx,
+    res = {"news": news, "signals": sigs, "trades": trades, "acc": acc, "fx": fx, "filtered": filtered,
            "period": (news[0]["published"], news[-1]["published"])}
     if not quiet:
         print_report(cfg, res)
@@ -424,7 +518,7 @@ def run_paper(cfg, every, open_browser=True):
                     continue
                 n = {"published": p["news_t"], "title": p["title"], "url": p["url"], "source": p["source"]}
                 t = make_trade(n, p["score"], [p["why"]] if p["why"] else [], side, p["entry_t"], p["entry"],
-                               now, px, reason, p["oz"], cfg, fx)
+                               now, px, reason, p["oz"], cfg, fx, p.get("ind", ""))
                 st["balance"] = round(st["balance"] + t["pnl"], 2)
                 log_trade(t)
                 print(f"\n[{ts(now)}] ЗАТВОРЕНА {p['side']} @ {px:.2f} ({reason}) €{t['pnl']:+.2f} "
@@ -436,10 +530,15 @@ def run_paper(cfg, every, open_browser=True):
                     print(f"\n[{ts(n['published'])}] сигнал {s:+.1f}, но вече има {cfg['max_open']} позиции: {n['title'][:60]}")
                     continue
                 side = 1 if s > 0 else -1
-                oz = size_oz(cfg, px, fx)
-                p = {"side": "BUY" if side > 0 else "SELL", "entry": px, "entry_t": now, "oz": oz,
-                     "sl": round(px * (1 - side * cfg["stop_pct"] / 100), 2),
-                     "tp": round(px * (1 + side * cfg["take_pct"] / 100), 2),
+                v = ind_snapshot(indicators(bars), len(bars))
+                ok, note = confirm(side, v, cfg)
+                if not ok:
+                    print(f"\n[{ts(now)}] филтрирана ({note}): {n['title'][:60]}")
+                    continue
+                sl, tp, dist = stops_for(cfg, side, px, v)
+                oz = size_oz(cfg, px, fx, dist)
+                p = {"side": "BUY" if side > 0 else "SELL", "entry": px, "entry_t": now, "oz": oz, "ind": note,
+                     "sl": round(sl, 2), "tp": round(tp, 2),
                      "news_t": n["published"], "title": n["title"], "url": n.get("url", ""),
                      "source": n.get("source", ""), "score": s, "why": ", ".join(why)}
                 st["positions"].append(p)
@@ -496,6 +595,9 @@ def run_step(cfg, out):
     px = m5[-1]["c"] if m5 else last_price()
     starts = [b["t"] for b in m5]
     fresh = [n for n in new if now - n["published"] <= 90 * 60] if not first else []
+    bars = fetch_prices("3mo", "60m")
+    ind = indicators(bars)
+    hstarts = [b["t"] for b in bars]
 
     def close_done(positions):
         keep = []
@@ -507,7 +609,7 @@ def run_step(cfg, out):
             side = 1 if p["side"] == "BUY" else -1
             n = {"published": p["news_t"], "title": p["title"], "url": p["url"], "source": p["source"]}
             t = make_trade(n, p["score"], [p["why"]] if p["why"] else [], side, p["entry_t"], p["entry"],
-                           ex[0], ex[1], ex[2], p["oz"], cfg, fx)
+                           ex[0], ex[1], ex[2], p["oz"], cfg, fx, p.get("ind", ""))
             st["balance"] = round(st["balance"] + t["pnl"], 2)
             log_trade(t)
             print(f"ЗАТВОРЕНА {p['side']} @ {ex[1]:.2f} ({ex[2]}) EUR {t['pnl']:+.2f}")
@@ -518,13 +620,18 @@ def run_step(cfg, out):
         if len(st["positions"]) >= cfg["max_open"]:
             print(f"пропусната (вече {cfg['max_open']} позиции): {n['title'][:60]}")
             continue
+        side = 1 if s > 0 else -1
+        v = ind_snapshot(ind, bisect.bisect_right(hstarts, n["published"]))
+        ok, note = confirm(side, v, cfg)
+        if not ok:
+            print(f"филтрирана от индикаторите ({note}): {n['title'][:60]}")
+            continue
         i = bisect.bisect_right(starts, n["published"])
         entry_t, entry = (m5[i]["t"], m5[i]["o"]) if i < len(m5) else (now, px)
-        side = 1 if s > 0 else -1
+        sl, tp, dist = stops_for(cfg, side, entry, v)
         p = {"side": "BUY" if side > 0 else "SELL", "entry": round(entry, 2), "entry_t": entry_t,
-             "oz": size_oz(cfg, entry, fx),
-             "sl": round(entry * (1 - side * cfg["stop_pct"] / 100), 2),
-             "tp": round(entry * (1 + side * cfg["take_pct"] / 100), 2),
+             "oz": size_oz(cfg, entry, fx, dist), "ind": note,
+             "sl": round(sl, 2), "tp": round(tp, 2),
              "news_t": n["published"], "title": n["title"], "url": n.get("url", ""),
              "source": n.get("source", ""), "score": s, "why": ", ".join(why)}
         st["positions"].append(p)
@@ -534,7 +641,6 @@ def run_step(cfg, out):
         side = 1 if p["side"] == "BUY" else -1
         p["float"] = round(((px - p["entry"]) * side * p["oz"] - cfg["cost_per_oz"] * p["oz"]) / fx, 2)
     save_state(st)
-    bars = fetch_prices("3mo", "60m")
     bt = run_backtest(cfg, bars, fx, quiet=True)
     write_dashboard(cfg, bars, bt, st, load_paper_trades(), px, out)
     print(f"злато {px:.2f} | позиции {len(st['positions'])} | баланс EUR {st['balance']:,.2f} | dashboard: {out}")
@@ -543,7 +649,7 @@ def run_step(cfg, out):
 # ------------------------------------------------------------------ main
 def main():
     ap = argparse.ArgumentParser(description="Gold News Bot - DEMO")
-    ap.add_argument("cmd", choices=["fetch", "score", "backtest", "paper", "dashboard", "optimize", "step"])
+    ap.add_argument("cmd", choices=["fetch", "score", "backtest", "paper", "dashboard", "optimize", "step", "compare"])
     ap.add_argument("--out", help="къде да запише dashboard-а (за step)")
     ap.add_argument("--risk", type=float, help="€ риск на сделка (по подразбиране 100)")
     ap.add_argument("--threshold", type=float)
@@ -552,6 +658,8 @@ def main():
     ap.add_argument("--take", type=float, help="тейк в %%")
     ap.add_argument("--max-open", type=int, help="макс. позиции едновременно")
     ap.add_argument("--contrarian", action="store_true", help="търгувай обратно на новината")
+    ap.add_argument("--filters", help="индикатори, напр. rsi,trend,bb,rsi_mr")
+    ap.add_argument("--atr-stops", action="store_true", help="стоп/тейк от ATR")
     ap.add_argument("--every", type=int, default=60, help="секунди между проверките (paper)")
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
@@ -561,6 +669,10 @@ def main():
         except Exception:
             pass
     CFG["contrarian"] = a.contrarian
+    if a.filters:
+        CFG["filters"] = [f.strip() for f in a.filters.split(",") if f.strip()]
+    if a.atr_stops:
+        CFG["atr_stops"] = True
     for k, v in (("risk_eur", a.risk), ("threshold", a.threshold), ("hold_hours", a.hold),
                  ("stop_pct", a.stop), ("take_pct", a.take), ("max_open", a.max_open)):
         if v is not None:
@@ -595,6 +707,20 @@ def main():
                 r = run_backtest(dict(cfg, hold_hours=hold, threshold=thr), bars, fx, quiet=True)
                 s = stats(r["trades"], cfg["start_balance"])
                 print(f"{hold:>4} {thr:>3} {s['n']:>6} {s['per_day']:>5} {s['winrate']:>6} {s['pnl']:>+10.2f}")
+    elif a.cmd == "compare":
+        fetch_news()
+        bars, fx = fetch_prices("3mo", "60m"), eurusd()
+        print("Сравнение на индикаторите (риск €%.0f/сделка, праг %s)" % (cfg["risk_eur"], cfg["threshold"]))
+        print(f"{'режим':9} {'филтри':16} {'стопове':8} {'сделки':>6} {'/ден':>5} {'win%':>5} {'P&L €':>9} {'просадка':>9} {'PF':>5}")
+        for contra in (False, True):
+            CFG["contrarian"] = contra
+            for flt in ([], ["rsi"], ["rsi_mr"], ["trend"], ["bb"], ["rsi", "bb"], ["rsi", "trend"]):
+                for atr_st in (False, True):
+                    c = dict(cfg, contrarian=contra, filters=flt, atr_stops=atr_st)
+                    r = run_backtest(c, bars, fx, quiet=True)
+                    s = stats(r["trades"], cfg["start_balance"])
+                    print(f"{'обратно' if contra else 'по нов.':9} {'+'.join(flt) or '-':16} {'ATR' if atr_st else '%':8} "
+                          f"{s['n']:>6} {s['per_day']:>5} {s['winrate']:>5} {s['pnl']:>+9.0f} {s['dd']:>9.0f} {str(s['pf']):>5}")
     elif a.cmd == "step":
         run_step(cfg, a.out or os.path.join(BASE, "docs", "index.html"))
     elif a.cmd == "paper":
