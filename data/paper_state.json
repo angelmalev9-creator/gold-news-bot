@@ -63,6 +63,19 @@
       "status": "filtered",
       "note": "RSI 57 · над EMA50 · ATR 22.6",
       "seen_t": 1796629845
+    },
+    {
+      "id": "tag:reuters.com,2026:newsml_L1N47I0CZ:0",
+      "news_t": 1796644984,
+      "title": "Gold eases after touching two-week high, Fed meeting in spotlight",
+      "url": "https://www.tradingview.com/news/reuters.com,2026:newsml_L1N47I0CZ:0-gold-eases-after-touching-two-week-high-fed-meeting-in-spotlight/",
+      "source": "Reuters",
+      "score": 2.0,
+      "side": "BUY",
+      "due": 1796646784,
+      "status": "filtered",
+      "note": "RSI 52 · над EMA50 · ATR 21.4",
+      "seen_t": 1796645399
     }
   ]
 }
