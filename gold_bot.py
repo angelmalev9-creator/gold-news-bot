@@ -9,7 +9,7 @@ Gold News Bot (DEMO) - чете новини от TradingView, оценява г
   python gold_bot.py backtest           # бектест в конзолата
   python gold_bot.py score              # последните заглавия с оценка
   python gold_bot.py fetch              # само дърпа новите заглавия
-  Добави --contrarian, за да търгува ОБРАТНО на новината.
+  По подразбиране търгува ОБРАТНО на новината; --follow = по посоката на новината.
 
 Само стандартна библиотека на Python 3.9+ - нищо не трябва да се инсталира.
 Цени: Yahoo Finance GC=F (фючърс на злато, движи се почти 1:1 със спот XAUUSD).
@@ -48,11 +48,18 @@ CFG = {
     "max_open": 3,           # до толкова позиции едновременно
     "cost_per_oz": 0.40,     # спред + комисионна в $ на унция (на сделка)
     "start_balance": 10000.0,  # демо сметка в €
-    "contrarian": False,     # True = търгува ОБРАТНО на новината
+    "contrarian": True,      # True = търгува ОБРАТНО на новината (--follow = по новината)
     # индикатори (на часовите бари, само затворени бари преди новината)
-    "filters": [],           # "rsi", "rsi_mr", "trend", "bb" - сделката се прави само ако всички потвърждават
-    "atr_stops": False,      # True = стоп/тейк от ATR вместо фиксирани %
+    "filters": ["rsi_mr"],   # "rsi", "rsi_mr", "trend", "bb" - сделката се прави само ако всички потвърждават
+    "atr_stops": True,       # True = стоп/тейк от ATR вместо фиксирани %
     "atr_mult": 1.5,         # стоп = atr_mult * ATR(14), тейк = 1.5 * стопа
+    "stop_min_pct": 0.5,     # стопът никога не е по-близо от 0.5% ...
+    "stop_max_pct": 1.0,     # ... и никога по-далеч от 1% от входа
+    "trail": True,           # трейлинг тейк вместо фиксиран тейк
+    "trail_start_r": 1.0,    # трейлингът тръгва при печалба = 1 x разстоянието до стопа
+    "trail_dist_r": 0.5,     # и следва цената на 0.5 x разстоянието до стопа
+    "trail_max_hours": 24,   # след като трейлингът е тръгнал, държи до 24 ч (без лимита hold_hours)
+    "entry_delay_min": 30,   # влиза N минути СЛЕД новината (изчаква реакцията на пазара)
 }
 
 FILTER_NAMES = {
@@ -269,12 +276,57 @@ def confirm(side, v, cfg):
 
 
 def stops_for(cfg, side, entry, v):
-    """(стоп, тейк, разстояние до стопа)."""
+    """(стоп, тейк, разстояние до стопа). Стопът е ограничен между stop_min_pct и stop_max_pct."""
     if cfg.get("atr_stops") and v and v.get("atr"):
         dist = cfg["atr_mult"] * v["atr"]
-        return entry - side * dist, entry + side * 1.5 * dist, dist
-    dist = entry * cfg["stop_pct"] / 100
-    return entry - side * dist, entry * (1 + side * cfg["take_pct"] / 100), dist
+    else:
+        dist = entry * cfg["stop_pct"] / 100
+    dist = min(max(dist, entry * cfg["stop_min_pct"] / 100), entry * cfg["stop_max_pct"] / 100)
+    take = None if cfg.get("trail") else entry + side * 1.5 * dist
+    return entry - side * dist, take, dist
+
+
+def simulate(p, m5, cfg, now=None):
+    """Води позицията по 5-мин бари от входа нататък (стоп, трейлинг, тейк, време).
+    Връща (изход или None, текущ стоп, трейлингът активен ли е).
+    Консервативно: в рамките на един бар първо се проверява стопът, после се мести трейлингът."""
+    side = 1 if p["side"] == "BUY" else -1
+    entry, dist = p["entry"], p["dist"]
+    sl, tp = p["sl0"], p.get("tp")
+    peak, active = entry, False
+    for b in m5:
+        if b["t"] < p["entry_t"]:
+            continue
+        limit = p["entry_t"] + (cfg["trail_max_hours"] if active else cfg["hold_hours"]) * 3600
+        if b["t"] >= limit:
+            return (b["t"], b["o"], "трейлинг/време" if active else "време"), sl, active
+        if (b["l"] <= sl) if side > 0 else (b["h"] >= sl):
+            px = min(sl, b["o"]) if side > 0 else max(sl, b["o"])      # гап през стопа = по-лоша цена
+            why = "трейлинг" if active and (sl - entry) * side > 0 else ("стоп" if not active else "трейлинг (БЕ)")
+            return (b["t"] + 300, px, why), sl, active
+        if tp is not None and ((b["h"] >= tp) if side > 0 else (b["l"] <= tp)):
+            return (b["t"] + 300, tp, "тейк"), sl, active
+        if cfg.get("trail"):
+            peak = max(peak, b["h"]) if side > 0 else min(peak, b["l"])
+            if (peak - entry) * side >= cfg["trail_start_r"] * dist:
+                active = True
+            if active:
+                new_sl = peak - side * cfg["trail_dist_r"] * dist
+                sl = max(sl, new_sl) if side > 0 else min(sl, new_sl)
+    if now is not None and m5:
+        limit = p["entry_t"] + (cfg["trail_max_hours"] if active else cfg["hold_hours"]) * 3600
+        if now >= limit:
+            return (now, m5[-1]["c"], "трейлинг/време" if active else "време"), sl, active
+    return None, sl, active
+
+
+def open_position(n, s, why, side, entry_t, entry, v, note, cfg, fx):
+    sl, tp, dist = stops_for(cfg, side, entry, v)
+    return {"side": "BUY" if side > 0 else "SELL", "entry": round(entry, 2), "entry_t": entry_t,
+            "oz": size_oz(cfg, entry, fx, dist), "ind": note, "dist": round(dist, 2),
+            "sl0": round(sl, 2), "sl": round(sl, 2), "tp": round(tp, 2) if tp else None, "trail_on": False,
+            "news_t": n["published"], "title": n["title"], "url": n.get("url", ""),
+            "source": n.get("source", ""), "score": s, "why": ", ".join(why)}
 
 
 def make_trade(n, s, why, side, entry_t, entry, exit_t, exit_px, reason, oz, cfg, fx, ind=""):
@@ -301,7 +353,7 @@ def signals_from(news, cfg):
     return out
 
 
-def run_backtest(cfg, bars=None, fx=None, quiet=False):
+def run_backtest(cfg, bars=None, fx=None, quiet=False, m5=None):
     news = sorted(load_news().values(), key=lambda r: r["published"])
     if not news:
         print("Няма новини. Пусни първо: python gold_bot.py fetch")
@@ -331,31 +383,26 @@ def run_backtest(cfg, bars=None, fx=None, quiet=False):
                 hit += (bars[j]["c"] > bars[i]["o"]) == (s > 0)
         acc[H] = (hit, tot)
 
-    trades, busy_until = [], []          # busy_until: индекс на изходния бар за всяка отворена позиция
+    m5 = m5 or fetch_prices("1mo", "5m")
+    s5 = [b["t"] for b in m5]
+    trades, busy = [], []                 # busy: времена на изход на отворените позиции
     for n, s, why, i in sigs:
-        busy_until = [k for k in busy_until if k >= i]
-        if len(busy_until) >= cfg["max_open"]:
+        j = bisect.bisect_right(s5, n["published"] + cfg["entry_delay_min"] * 60)   # първият 5-мин бар след новината (+ изчакване)
+        if j >= len(m5):
+            continue
+        entry_t, entry = m5[j]["t"], m5[j]["o"]
+        busy = [t for t in busy if t > entry_t]
+        if len(busy) >= cfg["max_open"]:
             continue
         side = 1 if s > 0 else -1
-        entry = bars[i]["o"]
         v = ind_snapshot(ind, i)
         _, note = confirm(side, v, cfg)
-        sl, tp, dist = stops_for(cfg, side, entry, v)
-        oz = size_oz(cfg, entry, fx, dist)
-        # по време, не по брой бари: в петък вечер не държи през уикенда
-        last = max(i, bisect.bisect_left(starts, bars[i]["t"] + cfg["hold_hours"] * 3600) - 1)
-        exit_px, reason, k = bars[last]["c"], "време", last
-        for kk in range(i, last + 1):
-            b = bars[kk]
-            if (b["l"] <= sl) if side > 0 else (b["h"] >= sl):
-                exit_px, reason, k = sl, "стоп", kk
-                break
-            if (b["h"] >= tp) if side > 0 else (b["l"] <= tp):
-                exit_px, reason, k = tp, "тейк", kk
-                break
-        exit_t = bars[k]["t"] + 3600 if reason == "време" else bars[k]["t"] + 1800
-        trades.append(make_trade(n, s, why, side, bars[i]["t"], entry, exit_t, exit_px, reason, oz, cfg, fx, note))
-        busy_until.append(k)
+        p = open_position(n, s, why, side, entry_t, entry, v, note, cfg, fx)
+        ex, _, _ = simulate(p, m5[j:], cfg, now=m5[-1]["t"] + 300)
+        if not ex:
+            continue                       # още отворена в края на данните
+        trades.append(make_trade(n, s, why, side, entry_t, entry, ex[0], ex[1], ex[2], p["oz"], cfg, fx, note))
+        busy.append(ex[0])
 
     res = {"news": news, "signals": sigs, "trades": trades, "acc": acc, "fx": fx, "filtered": filtered,
            "period": (news[0]["published"], news[-1]["published"])}
@@ -505,28 +552,34 @@ def run_paper(cfg, every, open_browser=True):
             px = last_price()
             # 1) управление на отворените позиции
             keep = []
+            m5 = fetch_prices("5d", "5m") if st["positions"] else []
             for p in st["positions"]:
                 side = 1 if p["side"] == "BUY" else -1
-                reason = None
-                if (side > 0 and px <= p["sl"]) or (side < 0 and px >= p["sl"]):
-                    reason = "стоп"
-                elif (side > 0 and px >= p["tp"]) or (side < 0 and px <= p["tp"]):
-                    reason = "тейк"
-                elif now - p["entry_t"] >= cfg["hold_hours"] * 3600:
-                    reason = "време"
-                if not reason:
+                if "dist" not in p:
+                    p["dist"], p["sl0"] = abs(p["entry"] - p["sl"]), p["sl"]
+                ex, cur_sl, on = simulate(p, m5 + [{"t": now, "o": px, "h": px, "l": px, "c": px}], cfg, now)
+                if not ex:
+                    p["sl"], p["trail_on"] = round(cur_sl, 2), on
                     keep.append(p)
                     continue
+                px_exit, reason = ex[1], ex[2]
                 n = {"published": p["news_t"], "title": p["title"], "url": p["url"], "source": p["source"]}
                 t = make_trade(n, p["score"], [p["why"]] if p["why"] else [], side, p["entry_t"], p["entry"],
-                               now, px, reason, p["oz"], cfg, fx, p.get("ind", ""))
+                               ex[0], px_exit, reason, p["oz"], cfg, fx, p.get("ind", ""))
                 st["balance"] = round(st["balance"] + t["pnl"], 2)
                 log_trade(t)
-                print(f"\n[{ts(now)}] ЗАТВОРЕНА {p['side']} @ {px:.2f} ({reason}) €{t['pnl']:+.2f} "
+                print(f"\n[{ts(now)}] ЗАТВОРЕНА {p['side']} @ {px_exit:.2f} ({reason}) €{t['pnl']:+.2f} "
                       f"| баланс €{st['balance']:,.2f}")
             st["positions"] = keep
-            # 2) нови новини -> нови сделки
+            # 2) нови новини -> чакат entry_delay_min минути -> нови сделки
+            pend = st.setdefault("pending", [])
             for n, s, why in signals_from(new, cfg):
+                pend.append(n)
+                print(f"\n[{ts(now)}] сигнал {s:+.1f}, влиза след {cfg['entry_delay_min']} мин: {n['title'][:60]}")
+            due = [n for n in pend if now >= n["published"] + cfg["entry_delay_min"] * 60]
+            st["pending"] = [n for n in pend if n not in due]
+            for n in due:
+                s, why = score_headline(n["title"])
                 if len(st["positions"]) >= cfg["max_open"]:
                     print(f"\n[{ts(n['published'])}] сигнал {s:+.1f}, но вече има {cfg['max_open']} позиции: {n['title'][:60]}")
                     continue
@@ -536,14 +589,9 @@ def run_paper(cfg, every, open_browser=True):
                 if not ok:
                     print(f"\n[{ts(now)}] филтрирана ({note}): {n['title'][:60]}")
                     continue
-                sl, tp, dist = stops_for(cfg, side, px, v)
-                oz = size_oz(cfg, px, fx, dist)
-                p = {"side": "BUY" if side > 0 else "SELL", "entry": px, "entry_t": now, "oz": oz, "ind": note,
-                     "sl": round(sl, 2), "tp": round(tp, 2),
-                     "news_t": n["published"], "title": n["title"], "url": n.get("url", ""),
-                     "source": n.get("source", ""), "score": s, "why": ", ".join(why)}
+                p = open_position(n, s, why, side, now, px, v, note, cfg, fx)
                 st["positions"].append(p)
-                print(f"\n[{ts(now)}] ОТВОРЕНА {p['side']} {oz} oz @ {px:.2f} SL {p['sl']} TP {p['tp']} "
+                print(f"\n[{ts(now)}] ОТВОРЕНА {p['side']} {p['oz']} oz @ {px:.2f} SL {p['sl']} TP {p['tp'] or 'трейлинг'} "
                       f"<- {n['source']}: {n['title'][:60]}")
             save_state(st)
             for p in st["positions"]:
@@ -564,24 +612,6 @@ def run_paper(cfg, every, open_browser=True):
 
 
 # ------------------------------------------- една стъпка (за GitHub Actions)
-def scan_exit(p, m5, cfg, now):
-    """Търси изход по 5-минутните бари след входа. Връща (t, цена, причина) или None."""
-    side = 1 if p["side"] == "BUY" else -1
-    limit = p["entry_t"] + cfg["hold_hours"] * 3600
-    for b in m5:
-        if b["t"] < p["entry_t"]:
-            continue
-        if b["t"] >= limit:
-            return b["t"], b["o"], "време"
-        if (b["l"] <= p["sl"]) if side > 0 else (b["h"] >= p["sl"]):
-            return b["t"] + 300, p["sl"], "стоп"
-        if (b["h"] >= p["tp"]) if side > 0 else (b["l"] <= p["tp"]):
-            return b["t"] + 300, p["tp"], "тейк"
-    if now >= limit and m5:
-        return now, m5[-1]["c"], "време"
-    return None
-
-
 def run_step(cfg, out):
     """Една проверка: нови новини -> сделки, изходи по 5-мин бари, обновен dashboard.
     Входът е на отварянето на първия 5-мин бар след новината, затова закъснение на
@@ -592,10 +622,10 @@ def run_step(cfg, out):
     new = fetch_news(verbose=True)
     now = int(time.time())
     fx = eurusd()
-    m5 = fetch_prices("5d", "5m")
+    m5 = fetch_prices("1mo", "5m")
     px = m5[-1]["c"] if m5 else last_price()
     starts = [b["t"] for b in m5]
-    fresh = [n for n in new if now - n["published"] <= 90 * 60] if not first else []
+    fresh = [n for n in new if now - n["published"] <= 90 * 60 + CFG["entry_delay_min"] * 60] if not first else []
     bars = fetch_prices("3mo", "60m")
     ind = indicators(bars)
     hstarts = [b["t"] for b in bars]
@@ -603,8 +633,12 @@ def run_step(cfg, out):
     def close_done(positions):
         keep = []
         for p in positions:
-            ex = scan_exit(p, m5, cfg, now)
+            if "dist" not in p:                       # позиция от стария формат
+                p["dist"] = abs(p["entry"] - p["sl"])
+                p["sl0"] = p["sl"]
+            ex, cur_sl, on = simulate(p, m5, cfg, now)
             if not ex:
+                p["sl"], p["trail_on"] = round(cur_sl, 2), on
                 keep.append(p)
                 continue
             side = 1 if p["side"] == "BUY" else -1
@@ -617,7 +651,29 @@ def run_step(cfg, out):
         return keep
 
     st["positions"] = close_done(st["positions"])
+    # сигналите чакат entry_delay_min минути след новината, преди да се влезе
+    pend = st.setdefault("pending", [])
+    known_ids = {x["id"] for x in pend}
     for n, s, why in signals_from(fresh, cfg):
+        if n["id"] not in known_ids:
+            pend.append({"id": n["id"], "published": n["published"], "title": n["title"],
+                         "url": n.get("url", ""), "source": n.get("source", "")})
+            print(f"сигнал {s:+.1f}, влиза след {cfg['entry_delay_min']} мин: {n['title'][:60]}")
+    ready, still = [], []
+    for n in pend:
+        due = n["published"] + cfg["entry_delay_min"] * 60
+        j = bisect.bisect_right(starts, due)
+        if j < len(m5):
+            ready.append((n, m5[j]["t"], m5[j]["o"]))
+        elif now >= due + 15 * 60:
+            ready.append((n, now, px))
+        elif now < due + 3 * 3600:
+            still.append(n)
+    st["pending"] = still
+    for n, entry_t, entry in ready:
+        s, why = score_headline(n["title"])
+        if abs(s) < cfg["threshold"]:
+            continue
         if len(st["positions"]) >= cfg["max_open"]:
             print(f"пропусната (вече {cfg['max_open']} позиции): {n['title'][:60]}")
             continue
@@ -627,14 +683,7 @@ def run_step(cfg, out):
         if not ok:
             print(f"филтрирана от индикаторите ({note}): {n['title'][:60]}")
             continue
-        i = bisect.bisect_right(starts, n["published"])
-        entry_t, entry = (m5[i]["t"], m5[i]["o"]) if i < len(m5) else (now, px)
-        sl, tp, dist = stops_for(cfg, side, entry, v)
-        p = {"side": "BUY" if side > 0 else "SELL", "entry": round(entry, 2), "entry_t": entry_t,
-             "oz": size_oz(cfg, entry, fx, dist), "ind": note,
-             "sl": round(sl, 2), "tp": round(tp, 2),
-             "news_t": n["published"], "title": n["title"], "url": n.get("url", ""),
-             "source": n.get("source", ""), "score": s, "why": ", ".join(why)}
+        p = open_position(n, s, why, side, entry_t, entry, v, note, cfg, fx)
         st["positions"].append(p)
         print(f"ОТВОРЕНА {p['side']} {p['oz']} oz @ {entry:.2f} <- {n['title'][:60]}")
     st["positions"] = close_done(st["positions"])      # новите може вече да са ударили стоп/тейк
@@ -642,7 +691,7 @@ def run_step(cfg, out):
         side = 1 if p["side"] == "BUY" else -1
         p["float"] = round(((px - p["entry"]) * side * p["oz"] - cfg["cost_per_oz"] * p["oz"]) / fx, 2)
     save_state(st)
-    bt = run_backtest(cfg, bars, fx, quiet=True)
+    bt = run_backtest(cfg, bars, fx, quiet=True, m5=m5)
     write_dashboard(cfg, bars, bt, st, load_paper_trades(), px, out)
     print(f"злато {px:.2f} | позиции {len(st['positions'])} | баланс EUR {st['balance']:,.2f} | dashboard: {out}")
 
@@ -658,9 +707,13 @@ def main():
     ap.add_argument("--stop", type=float, help="стоп в %%")
     ap.add_argument("--take", type=float, help="тейк в %%")
     ap.add_argument("--max-open", type=int, help="макс. позиции едновременно")
-    ap.add_argument("--contrarian", action="store_true", help="търгувай обратно на новината")
+    ap.add_argument("--contrarian", action="store_true", help="търгувай обратно на новината (по подразбиране)")
+    ap.add_argument("--follow", action="store_true", help="търгувай ПО посоката на новината")
     ap.add_argument("--filters", help="индикатори, напр. rsi,trend,bb,rsi_mr")
     ap.add_argument("--atr-stops", action="store_true", help="стоп/тейк от ATR")
+    ap.add_argument("--no-trail", action="store_true", help="фиксиран тейк вместо трейлинг")
+    ap.add_argument("--trail", help="старт,разстояние в R, напр. 1,1")
+    ap.add_argument("--delay", type=int, help="минути изчакване след новината")
     ap.add_argument("--every", type=int, default=60, help="секунди между проверките (paper)")
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()
@@ -669,11 +722,17 @@ def main():
             sys.stdout.reconfigure(encoding="utf-8")
         except Exception:
             pass
-    CFG["contrarian"] = a.contrarian
+    CFG["contrarian"] = False if a.follow else True
     if a.filters:
         CFG["filters"] = [f.strip() for f in a.filters.split(",") if f.strip()]
     if a.atr_stops:
         CFG["atr_stops"] = True
+    if a.no_trail:
+        CFG["trail"] = False
+    if a.trail:
+        CFG["trail_start_r"], CFG["trail_dist_r"] = [float(x) for x in a.trail.split(",")]
+    if a.delay is not None:
+        CFG["entry_delay_min"] = a.delay
     for k, v in (("risk_eur", a.risk), ("threshold", a.threshold), ("hold_hours", a.hold),
                  ("stop_pct", a.stop), ("take_pct", a.take), ("max_open", a.max_open)):
         if v is not None:
@@ -710,18 +769,27 @@ def main():
                 print(f"{hold:>4} {thr:>3} {s['n']:>6} {s['per_day']:>5} {s['winrate']:>6} {s['pnl']:>+10.2f}")
     elif a.cmd == "compare":
         fetch_news()
-        bars, fx = fetch_prices("3mo", "60m"), eurusd()
-        print("Сравнение на индикаторите (риск €%.0f/сделка, праг %s)" % (cfg["risk_eur"], cfg["threshold"]))
-        print(f"{'режим':9} {'филтри':16} {'стопове':8} {'сделки':>6} {'/ден':>5} {'win%':>5} {'P&L €':>9} {'просадка':>9} {'PF':>5}")
-        for contra in (False, True):
-            CFG["contrarian"] = contra
-            for flt in ([], ["rsi"], ["rsi_mr"], ["trend"], ["bb"], ["rsi", "bb"], ["rsi", "trend"]):
-                for atr_st in (False, True):
-                    c = dict(cfg, contrarian=contra, filters=flt, atr_stops=atr_st)
-                    r = run_backtest(c, bars, fx, quiet=True)
-                    s = stats(r["trades"], cfg["start_balance"])
-                    print(f"{'обратно' if contra else 'по нов.':9} {'+'.join(flt) or '-':16} {'ATR' if atr_st else '%':8} "
-                          f"{s['n']:>6} {s['per_day']:>5} {s['winrate']:>5} {s['pnl']:>+9.0f} {s['dd']:>9.0f} {str(s['pf']):>5}")
+        bars, fx, m5 = fetch_prices("3mo", "60m"), eurusd(), fetch_prices("1mo", "5m")
+        print(f"Сравнение (5-мин бари, риск €{cfg['risk_eur']:.0f}, стоп {cfg['stop_min_pct']}-{cfg['stop_max_pct']}%, "
+              f"режим {'обратно' if cfg['contrarian'] else 'по новината'}, филтри {'+'.join(cfg['filters']) or '-'})")
+        print(f"{'изход':34} {'сделки':>6} {'win%':>5} {'P&L €':>8} {'просадка':>9} {'PF':>5} {'ср.печалба':>10} {'ср.загуба':>9}")
+        variants = [("фиксиран тейк 1.5R", dict(trail=False))]
+        for st_r in (0.5, 1.0):
+            for d_r in (0.3, 0.5, 1.0):
+                variants.append((f"трейлинг старт {st_r}R, следва {d_r}R", dict(trail=True, trail_start_r=st_r, trail_dist_r=d_r)))
+        for name, over in variants:
+            r = run_backtest(dict(cfg, **over), bars, fx, quiet=True, m5=m5)
+            t = r["trades"]
+            st_ = stats(t, cfg["start_balance"])
+            w = [x["pnl"] for x in t if x["pnl"] > 0]
+            l = [x["pnl"] for x in t if x["pnl"] <= 0]
+            print(f"{name:34} {st_['n']:>6} {st_['winrate']:>5} {st_['pnl']:>+8.0f} {st_['dd']:>9.0f} {str(st_['pf']):>5} "
+                  f"{(sum(w)/len(w) if w else 0):>10.0f} {(sum(l)/len(l) if l else 0):>9.0f}")
+        print("\nИзчакване след новината (с текущите настройки за изход):")
+        for d in (0, 15, 30, 45, 60):
+            r = run_backtest(dict(cfg, entry_delay_min=d), bars, fx, quiet=True, m5=m5)
+            st_ = stats(r["trades"], cfg["start_balance"])
+            print(f"  {d:>3} мин: сделки {st_['n']:>3} | win {st_['winrate']:>5}% | P&L €{st_['pnl']:>+7.0f} | просадка €{st_['dd']:>5.0f} | PF {st_['pf']}")
     elif a.cmd == "step":
         run_step(cfg, a.out or os.path.join(BASE, "docs", "index.html"))
     elif a.cmd == "paper":

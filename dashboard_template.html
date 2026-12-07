@@ -96,7 +96,9 @@ let tab = location.hash.slice(1) || (D.paper ? 'paper' : 'bt');
 if (tab==='paper' && !D.paper) tab='bt';
 
 $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
-  ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR, тейк 1.5× стопа` : `стоп ${D.cfg.stop_pct}% · тейк ${D.cfg.take_pct}%`) +
+  ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
+  (D.cfg.trail ? ` · трейлинг тейк: тръгва при +${D.cfg.trail_start_r}R, следва на ${D.cfg.trail_dist_r}R` : ` · тейк 1.5R`) +
+  (D.cfg.entry_delay_min ? ` · влиза ${D.cfg.entry_delay_min} мин след новината` : '') +
   ` · до ${D.cfg.hold_hours} ч · праг ${D.cfg.threshold}` + ((D.cfg.filters||[]).length ? ` · индикатори: ${D.cfg.filters.map(f=>({rsi:'RSI',rsi_mr:'RSI (връщане)',trend:'EMA50 тренд',bb:'Bollinger'}[f]||f)).join(', ')}` : '');
 if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed(2)}</b>`;
 $('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
@@ -128,7 +130,7 @@ function render(){
   $('#openCard').style.display = open.length ? '' : 'none';
   $('#openT').innerHTML = '<tr><th>Вход</th><th>Посока</th><th class="num">Унции</th><th class="num">Цена</th><th class="num">Стоп</th><th class="num">Тейк</th><th class="num">Плаващо</th><th>Новина</th></tr>' +
     open.map(p=>`<tr><td>${fmtT(p.entry_t)}</td><td class="side-${p.side}">${p.side==='BUY'?'▲':'▼'} ${p.side}</td><td class="num">${p.oz}</td>
-      <td class="num">${p.entry.toFixed(2)}</td><td class="num">${p.sl}</td><td class="num">${p.tp}</td>
+      <td class="num">${p.entry.toFixed(2)}</td><td class="num">${p.sl}${p.trail_on?' <span class="small pos">трейлинг</span>':''}</td><td class="num">${p.tp ?? '<span class="muted">трейлинг</span>'}</td>
       <td class="num ${cls(p.float)}">${eur(p.float||0)}</td><td><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a>
       <div class="why">${esc(p.source)} · ${fmtT(p.news_t)} · оценка ${p.score>0?'+':''}${p.score}${p.ind?' · '+esc(p.ind):''}</div></td></tr>`).join('');
 
@@ -223,7 +225,9 @@ function highlight(k, scroll){
 }
 
 $('#foot').textContent = 'Цени: Yahoo Finance GC=F (фючърс на злато, почти 1:1 със спот XAUUSD). Новини: TradingView. ' +
-  'Размерът на всяка сделка е такъв, че ако удари стопа, губиш около €' + D.cfg.risk_eur + '. ' + ((D.cfg.filters||[]).includes('rsi_mr') ? 'RSI филтър: BUY само при RSI(14) под 45, SELL само при RSI над 55 (на последния затворен часов бар преди новината). ' : '') + (D.cfg.contrarian ? 'Режим ОБРАТНО: оценката е с обърнат знак спрямо думите в заглавието (напр. "gold slips" -2 става BUY +2). ' : '') + 'Това е демо: резултатите от малко данни не гарантират нищо.';
+  'Размерът на всяка сделка е такъв, че ако удари стопа, губиш около €' + D.cfg.risk_eur + '. ' + ((D.cfg.filters||[]).includes('rsi_mr') ? 'RSI филтър: BUY само при RSI(14) под 45, SELL само при RSI над 55 (на последния затворен часов бар преди новината). ' : '') +
+  (D.cfg.trail ? 'R = разстоянието до стопа. Трейлинг: когато печалбата стигне ' + D.cfg.trail_start_r + 'R, стопът тръгва след цената на ' + D.cfg.trail_dist_r + 'R и сделката може да държи до ' + D.cfg.trail_max_hours + ' ч. ' : '') +
+  'Бектестът е по 5-минутни бари. ' + (D.cfg.contrarian ? 'Режим ОБРАТНО: оценката е с обърнат знак спрямо думите в заглавието (напр. "gold slips" -2 става BUY +2). ' : '') + 'Това е демо: резултатите от малко данни не гарантират нищо.';
 render(); feed();
 addEventListener('resize', render);
 </script>
