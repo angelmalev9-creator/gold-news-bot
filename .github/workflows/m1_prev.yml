@@ -1,0 +1,31 @@
+name: eurusd-m1-prev
+
+# 1-минутните свещи на EUR/USD за предишната година (12.2024 - 11.2025): проверка на стратегиите върху нови данни.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/m1_prev.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  m1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/duka_m1.py ${{ matrix.shard }} 5 2024-12-01 2025-12-01
+      - run: |
+          git config user.name "gold-bot"
+          git config user.email "gold-bot@users.noreply.github.com"
+          git add data/snipe/m1_prev
+          git commit -qm "EUR/USD 1-min candles 2024-2025, part ${{ matrix.shard }}"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase && git push -q && break; sleep $((i*7)); done

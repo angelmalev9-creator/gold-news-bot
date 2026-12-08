@@ -34,7 +34,13 @@ def day(d0):
 if __name__ == "__main__":
     shard, n = int(sys.argv[1]), int(sys.argv[2])
     start = 1764547200                                   # 01.12.2025
-    days = [d for d in range(start, int(time.time()) // 86400 * 86400, 86400) if time.gmtime(d).tm_wday != 5][shard::n]
+    end = int(time.time()) // 86400 * 86400
+    sub = "m1"
+    if len(sys.argv) > 4:                                # предишна година: START END (YYYY-MM-DD), отделна папка
+        import calendar
+        start, end = (calendar.timegm(time.strptime(a, "%Y-%m-%d")) for a in sys.argv[3:5])
+        sub = "m1_prev"
+    days = [d for d in range(start, end, 86400) if time.gmtime(d).tm_wday != 5][shard::n]
     res, t0 = {}, time.time()
     with ThreadPoolExecutor(6) as ex:
         for k, (d, rows) in enumerate(zip(days, ex.map(day, days))):
@@ -42,7 +48,7 @@ if __name__ == "__main__":
                 res[str(d)] = rows
             if k % 10 == 0:
                 print(k, "/", len(days), round(time.time() - t0), "s", flush=True)
-    os.makedirs("data/snipe/m1", exist_ok=True)
-    with gzip.open(f"data/snipe/m1/EURUSD_{shard}.json.gz", "wt") as f:
+    os.makedirs(f"data/snipe/{sub}", exist_ok=True)
+    with gzip.open(f"data/snipe/{sub}/EURUSD_{shard}.json.gz", "wt") as f:
         json.dump(res, f, separators=(",", ":"))
     print("shard", shard, "days", len(res), "of", len(days), "minutes", sum(len(v) for v in res.values()))

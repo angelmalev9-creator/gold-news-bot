@@ -4,7 +4,7 @@ name: eurusd-m1
 on:
   workflow_dispatch:
   push:
-    paths: [tools/duka_m1.py]
+    paths: [tools/duka_m1.py, .github/workflows/m1.yml]
 
 permissions:
   contents: write
