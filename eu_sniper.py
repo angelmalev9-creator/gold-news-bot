@@ -71,7 +71,21 @@ TESTED = [("Снайперът без филтри (сделките, за ко�
           ("Размер на изненадата: голяма (над 1.4 пъти обичайната)", 19, 95, 4962, None),
           ("ICT/SMC 5 мин без новини: sweep + смяна на структурата + order block", 182, 26, -1168, 3437),
           ("ICT/SMC 5 мин без новини: breaker block", 186, 24, -3288, 5672),
-          ("ICT Silver Bullet: sweep + FVG между 10 и 11 ч. Ню Йорк", 21, 19, -1411, 1411)]
+          ("ICT Silver Bullet: sweep + FVG между 10 и 11 ч. Ню Йорк", 21, 19, -1411, 1411),
+          # Популярни стратегии от GitHub (freqtrade-strategies, je-suis-tm/quant-trading): правилата са пренаписани
+          # наново, чуждият код не е пускан. 1 ч и 3 ч: Yahoo 1ч, 02.2024-12.2026 (3 години); 5 мин: Dukascopy, 12.2024-12.2026.
+          ("GitHub: Parabolic SAR (quant-trading, 1 ч), 3 години; губи 12.2024-11.2025", 1143, 35, 2933, 5515),
+          ("GitHub: Bollinger + RSI (freqtrade BbandRsi, 1 ч), 3 години; губи 12.2024-11.2025", 303, 27, 1763, 1665),
+          ("GitHub: Volatility System (freqtrade, 3 ч), 3 години; губи през 2024", 108, 35, 1130, 1914),
+          ("GitHub: MACD (quant-trading, 1 ч), 3 години; губи през 2024", 1233, 34, 438, 3227),
+          ("GitHub: Supertrend x3 (freqtrade, 1 ч), 3 години; губи 12.2024-11.2025", 479, 34, 373, 2060),
+          ("GitHub: ADX Momentum (freqtrade, 1 ч), 3 години; губи и в трите", 343, 28, -4712, 5435),
+          ("GitHub: Dual Thrust (quant-trading, 5 мин), 2 години", 99, 44, 396, 244),
+          ("GitHub: London Breakout (quant-trading, 5 мин), 2 години", 230, 52, -87, 2059),
+          ("GitHub: ClucMay72018 (freqtrade, 5 мин), 2 години", 2802, 59, -7591, 11388),
+          ("GitHub: EMA20 тренд (freqtrade TrendFollowing, 5 мин), 2 години", 13768, 19, -108769, 109266),
+          ("Превключвател по ситуация (тренд/странично x волатилност): избран по 2024, проверен на 2025-2026", 468, 34, -1029, 3704),
+          ("Класически превключвател: MACD в тренд + Bollinger/RSI странично, 3 години; губи 12.2024-11.2025", 559, 36, 936, 2671)]
 
 INV = ("Unemployment Rate", "Unemployment Claims")                   # по-високо = по-слаб долар
 HEAVY = ("Non-Farm Employment Change", "CPI m/m", "Core CPI m/m", "Federal Funds Rate", "Core PCE")
