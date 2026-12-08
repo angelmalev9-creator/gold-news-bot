@@ -1,23 +1,22 @@
-"""Проверка: официалното API на ABS (Австралия) от GitHub: списък на наборите за CPI и работната сила."""
-import re, time, urllib.request
-UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)", "Accept": "application/vnd.sdmx.structure+json"}
-t0 = time.time()
-try:
-    r = urllib.request.urlopen(urllib.request.Request("https://data.api.abs.gov.au/rest/dataflow/ABS", headers=UA), timeout=60).read().decode()
-    print("OK dataflow list", len(r), round(time.time() - t0, 1), "s")
-    import json
-    d = json.loads(r)
-    for f in d["data"]["dataflows"]:
-        n = f.get("name", "")
-        if re.search(r"CPI|Consumer Price|Labour Force|LF|Wage", f["id"] + " " + n):
-            print(f["id"], f.get("version"), "|", n[:90])
-except Exception as e:
-    print("ERR", str(e)[:300])
-for url in ["https://data.api.abs.gov.au/rest/data/ABS,CPI_M/all?startPeriod=2026-08&format=csvfilewithlabels",
-            "https://data.api.abs.gov.au/rest/data/ABS,LF/all?startPeriod=2026-09&format=csvfilewithlabels"]:
+"""Проверка: ABS (Австралия) - кои серии дават CPI и работната сила, както ги показва Forex Factory."""
+import csv, io, time, urllib.request
+UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)"}
+def get(url):
+    r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read().decode()
+    return list(csv.DictReader(io.StringIO(r)))
+for url in ["https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/..50.M?startPeriod=2026-07&format=csvfilewithlabels",
+            "https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/all?startPeriod=2026-08&format=csvfilewithlabels"]:
     try:
-        r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]}), timeout=60).read().decode()
-        lines = r.splitlines(); print("OK", url, len(lines), "lines"); print(lines[0][:400])
-        for l in lines[1:4]: print(l[:400])
+        rows = get(url); print("OK", url, len(rows))
+        keep = [r for r in rows if r.get("REGION") == "50" and r.get("FREQ") == "M" and r.get("INDEX") in ("10001", "999902", "999903", "999905", "999904")]
+        for r in sorted(keep, key=lambda r: (r["MEASURE"], r["INDEX"], r["TSEST"], r["TIME_PERIOD"]))[-60:]:
+            print(r["MEASURE"], r.get("Measure", "")[:28], "|", r["INDEX"], r.get("Index", "")[:28], "|", r["TSEST"], r.get("Adjustment Type", ""), "|", r["TIME_PERIOD"], r["OBS_VALUE"])
+        if keep: break
+        print("columns", list(rows[0].keys())[:30] if rows else None)
     except Exception as e:
         print("ERR", url, str(e)[:200])
+try:
+    rows = get("https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M3+M13.3.1599.20.AUS.M?startPeriod=2026-06&format=csvfilewithlabels")
+    for r in rows: print("LF", r["MEASURE"], r.get("Measure", "")[:40], r["TIME_PERIOD"], r["OBS_VALUE"])
+except Exception as e:
+    print("ERR LF", str(e)[:200])
