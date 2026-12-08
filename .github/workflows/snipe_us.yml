@@ -1,0 +1,32 @@
+name: sniper-ticks-us
+
+# Тиковете на USD/JPY, златото и S&P 500 (Dukascopy) около американските новини на снайпера.
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/duka_us.py, .github/workflows/snipe_us.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  ticks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        sym: [USDJPY, XAUUSD, USA500IDXUSD]
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/duka_us.py ${{ matrix.sym }} ${{ matrix.shard }} 2
+      - run: |
+          git config user.name "gold-bot"
+          git config user.email "gold-bot@users.noreply.github.com"
+          git add data/snipe/us
+          git commit -qm "sniper: ticks ${{ matrix.sym }} part ${{ matrix.shard }}"
+          for i in 1 2 3 4 5 6 7 8 9 10; do git pull -q --rebase && git push -q && break; sleep $((i*5)); done
