@@ -2,7 +2,7 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ТрейдЛинго · Научи трейдинг стъпка по стъпка</title>
 <meta name="theme-color" content="#58cc02">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +10,7 @@
 <style>
 :root{--g:#58cc02;--gd:#46a302;--r:#ff4b4b;--rd:#ea2b2b;--b:#1cb0f6;--bd:#1899d6;--y:#ffc800;--txt:#3c3c3c;--mut:#777;--line:#e5e5e5;--bg:#fff;--soft:#f7f7f7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-weight:700}
+html,body{overflow-x:hidden;max-width:100%;margin:0;background:var(--bg);color:var(--txt);font-family:Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-weight:700}
 button{font-family:inherit;font-weight:800;cursor:pointer}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
 .top{position:sticky;top:0;background:#fff;z-index:5;border-bottom:2px solid var(--line)}
@@ -48,7 +48,7 @@ footer{color:#999;font-size:12px;text-align:center;padding:30px 10px 40px;font-w
 .bar i{display:block;height:100%;background:var(--g);border-radius:10px;transition:width .4s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
 .hearts{color:var(--r);font-weight:900;font-size:18px;white-space:nowrap}
 .card{padding:8px 0 190px;animation:in .25s ease}
-@keyframes in{from{opacity:0;transform:translateX(20px)}}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
 .q{font-size:22px;font-weight:900;line-height:1.3;margin:6px 0 18px}
 .tag{display:inline-block;font-size:12px;font-weight:900;color:#ce82ff;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
 .info{font-size:17px;line-height:1.55;font-weight:600}
@@ -72,7 +72,7 @@ footer{color:#999;font-size:12px;text-align:center;padding:30px 10px 40px;font-w
 .chip.used{visibility:hidden}
 .ansline{min-height:64px;border-bottom:2px solid var(--line);margin-bottom:18px;padding-bottom:10px;display:flex;flex-direction:column;gap:8px}
 .ansline .chip{display:flex;gap:8px}.ansline .chip i{font-style:normal;color:var(--b);font-weight:900}
-.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .match .chip{text-align:center;min-height:56px;display:flex;align-items:center;justify-content:center}
 .chip.sel{border-color:#84d8ff;background:#ddf4ff}
 .chip.done{opacity:.3;pointer-events:none;border-color:#a5ed6e;background:#d7ffb8}
@@ -82,8 +82,8 @@ footer{color:#999;font-size:12px;text-align:center;padding:30px 10px 40px;font-w
 .mt5{border:1px solid #9aa4b1;border-radius:6px;background:#f0f0f0;font-family:Segoe UI,Tahoma,Arial,sans-serif;font-weight:400;font-size:14px;color:#111;overflow:hidden}
 .mt5 .tt{background:linear-gradient(#fff,#e9edf2);padding:7px 10px;border-bottom:1px solid #b9c2cc;font-size:13px}
 .mt5 .bd{padding:12px}
-.mt5 .fr{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;margin-bottom:8px}
-.mt5 input,.mt5 select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid #9aa4b1;border-radius:3px;background:#fff;width:100%}
+.mt5 .fr{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
+.mt5 input,.mt5 select{font:inherit;font-size:16px;min-width:0;padding:6px 8px;border:1px solid #9aa4b1;border-radius:3px;background:#fff;width:100%}
 .mt5 .px{display:flex;justify-content:space-around;font-size:24px;margin:12px 0 10px;font-weight:600}
 .mt5 .px .s{color:#d0322c}.mt5 .px .bb{color:#1d5fd6}
 .mt5 .bs{display:flex;gap:8px}
@@ -93,7 +93,7 @@ footer{color:#999;font-size:12px;text-align:center;padding:30px 10px 40px;font-w
 .mt5 .note{font-size:12px;color:#555;margin-top:8px}
 /* feedback sheet */
 .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line);z-index:9}
-.sheet .wrap{padding-top:16px;padding-bottom:20px}
+.sheet .wrap{padding-top:16px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .sheet.ok{background:#d7ffb8;border-color:#d7ffb8}.sheet.bad{background:#ffdfe0;border-color:#ffdfe0}
 .fb h3{margin:0 0 6px;font-size:22px;font-weight:900}
 .sheet.ok h3{color:var(--gd)}.sheet.bad h3{color:var(--rd)}
@@ -107,6 +107,9 @@ footer{color:#999;font-size:12px;text-align:center;padding:30px 10px 40px;font-w
 .box{border:2px solid;border-radius:16px;overflow:hidden;min-width:120px}
 .box small{display:block;color:#fff;font-size:12px;padding:4px;font-weight:900;text-transform:uppercase}
 .box b{display:block;padding:12px;font-size:22px;font-weight:900}
+img,svg{max-width:100%}
+.chip,.opt{overflow-wrap:anywhere}
+@media (max-width:380px){.wrap{padding:0 12px}.q{font-size:19px;margin-bottom:14px}.info{font-size:16px}.info .em{font-size:44px}.logo{font-size:19px}.opt{padding:12px 14px;font-size:15px}.chip{font-size:14px;padding:9px 10px}.mt5 .px{font-size:20px}.mt5 .bs button{font-size:13px;padding:10px 4px}.fb h3{font-size:19px}.fb p{font-size:14px}.boxes{gap:8px}.box{min-width:0;flex:1}.box b{font-size:18px;padding:10px 4px}.res .big{font-size:64px}.res h1{font-size:24px}.node .lbl{font-size:12px}.pathrow:nth-child(n){max-width:100%}}
 </style>
 </head>
 <body>
@@ -345,7 +348,7 @@ function home(){
   h+=`<div class="banner"><h2>${doneN?`Браво! ${doneN} от ${flat.length} урока ✅`:'Добре дошъл, трейдъре! 👋'}</h2><p>${doneN?'Продължи оттам, докъдето стигна.':'10 модула, кратки уроци, интерактивни задачи. Тръгваме от абсолютната нула.'}</p></div>`;
   h+=`<div class="prac"><button class="btn ghost" onclick="practice()">🎯 Тренировка: графики</button><button class="btn ghost" onclick="glossary()">📖 Речник</button></div>`;
   const firstOpen=flat.find(f=>!S.done[f.id]);
-  const offs=[0,50,70,50,0,-50,-70,-50];let k=0;
+  const m=innerWidth<400?0.6:1,offs=[0,50,70,50,0,-50,-70,-50].map(v=>v*m);let k=0;
   COURSE.forEach((u,ui)=>{
     h+=`<div class="unit" style="background:${u.c};box-shadow:0 4px 0 ${u.sh}"><small>Модул ${ui+1}</small><b>${u.e} ${u.t}</b><p>${u.d}</p></div><div class="path">`;
     u.L.forEach((l,li)=>{
