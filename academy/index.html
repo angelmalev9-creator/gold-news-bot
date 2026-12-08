@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ТрейдЛинго · Научи трейдинг стъпка по стъпка</title>
+<meta name="theme-color" content="#58cc02">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{--g:#58cc02;--gd:#46a302;--r:#ff4b4b;--rd:#ea2b2b;--b:#1cb0f6;--bd:#1899d6;--y:#ffc800;--txt:#3c3c3c;--mut:#777;--line:#e5e5e5;--bg:#fff;--soft:#f7f7f7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-weight:700}
+button{font-family:inherit;font-weight:800;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.top{position:sticky;top:0;background:#fff;z-index:5;border-bottom:2px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.logo{font-weight:900;font-size:22px;color:var(--g);flex:1;letter-spacing:-.5px}
+.stat{display:flex;align-items:center;gap:4px;font-weight:900;font-size:17px}
+.stat.f{color:#ff9600}.stat.x{color:var(--b)}
+.banner{margin:16px 0;border-radius:16px;padding:16px;color:#fff;background:var(--g);box-shadow:0 4px 0 var(--gd)}
+.banner h2{margin:0 0 4px;font-size:20px;font-weight:900}.banner p{margin:0;font-weight:700;opacity:.95;font-size:15px}
+.unit{margin:24px 0 8px;border-radius:16px;padding:14px 16px;color:#fff}
+.unit small{display:block;opacity:.85;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.unit b{font-size:19px;font-weight:900}
+.unit p{margin:4px 0 0;font-size:14px;opacity:.95}
+.path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 8px}
+.node{width:74px;height:70px;border-radius:50%;border:none;font-size:30px;display:flex;align-items:center;justify-content:center;position:relative;transition:transform .1s}
+.node:active{transform:translateY(4px)}
+.node.lock{background:#e5e5e5!important;box-shadow:0 6px 0 #c4c4c4!important;filter:grayscale(1);opacity:.8}
+.node .lbl{position:absolute;top:76px;white-space:nowrap;font-size:13px;color:var(--mut);font-weight:800}
+.node.cur::before{content:"СТАРТ";position:absolute;top:-34px;background:#fff;border:2px solid var(--line);color:var(--g);font-size:13px;font-weight:900;padding:4px 10px;border-radius:10px;animation:bob 1.2s infinite ease-in-out}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.pathrow{height:96px;display:flex;align-items:flex-start}
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:14px 18px;font-size:16px;text-transform:uppercase;letter-spacing:.4px;color:#fff;background:var(--g);box-shadow:0 4px 0 var(--gd)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+.btn[disabled]{background:#e5e5e5;color:#afafaf;box-shadow:0 4px 0 #ccc;cursor:default}
+.btn.blue{background:var(--b);box-shadow:0 4px 0 var(--bd)}
+.btn.red{background:var(--r);box-shadow:0 4px 0 var(--rd)}
+.btn.ghost{background:#fff;color:var(--b);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.prac{display:flex;gap:10px;margin:12px 0}
+.prac .btn{font-size:14px;padding:12px}
+footer{color:#999;font-size:12px;text-align:center;padding:30px 10px 40px;font-weight:600;line-height:1.5}
+/* lesson */
+.lhead{display:flex;align-items:center;gap:14px;height:64px}
+.x{background:none;border:none;font-size:26px;color:#aaa;padding:4px}
+.bar{flex:1;height:16px;background:var(--line);border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);border-radius:10px;transition:width .4s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
+.hearts{color:var(--r);font-weight:900;font-size:18px;white-space:nowrap}
+.card{padding:8px 0 190px;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateX(20px)}}
+.q{font-size:22px;font-weight:900;line-height:1.3;margin:6px 0 18px}
+.tag{display:inline-block;font-size:12px;font-weight:900;color:#ce82ff;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.info{font-size:17px;line-height:1.55;font-weight:600}
+.info b{font-weight:900}
+.info .em{font-size:54px;text-align:center;margin:6px 0 10px}
+.tip{background:#fff7d6;border:2px solid #ffe27a;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:15px}
+.warn{background:#ffe9e9;border:2px solid #ffc1c1;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:15px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:14px;padding:14px 16px;font-size:16px;text-align:left;color:var(--txt);font-weight:700;line-height:1.35}
+.opt.sel{border-color:#84d8ff;background:#ddf4ff;color:var(--bd)}
+.opt.ok{border-color:#a5ed6e;background:#d7ffb8;color:var(--gd)}
+.opt.bad{border-color:#ffb2b2;background:#ffdfe0;color:var(--rd)}
+.opt.dim{opacity:.45}
+.row2{display:flex;gap:10px}.row2 .opt{flex:1;text-align:center;font-size:18px}
+.chart{width:100%;border:2px solid var(--line);border-radius:14px;background:#fbfbfb;display:block;margin-bottom:14px}
+.inp{width:100%;font:inherit;font-size:22px;font-weight:900;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--soft);text-align:center;color:var(--txt)}
+.inp:focus{outline:none;border-color:#84d8ff;background:#fff}
+.unitlbl{text-align:center;color:var(--mut);margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:12px;padding:10px 12px;font-size:15px;color:var(--txt);font-weight:700;text-align:left}
+.chip.used{visibility:hidden}
+.ansline{min-height:64px;border-bottom:2px solid var(--line);margin-bottom:18px;padding-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.ansline .chip{display:flex;gap:8px}.ansline .chip i{font-style:normal;color:var(--b);font-weight:900}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .chip{text-align:center;min-height:56px;display:flex;align-items:center;justify-content:center}
+.chip.sel{border-color:#84d8ff;background:#ddf4ff}
+.chip.done{opacity:.3;pointer-events:none;border-color:#a5ed6e;background:#d7ffb8}
+.chip.err{animation:shake .3s;border-color:#ffb2b2;background:#ffdfe0}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* mt5 ticket */
+.mt5{border:1px solid #9aa4b1;border-radius:6px;background:#f0f0f0;font-family:Segoe UI,Tahoma,Arial,sans-serif;font-weight:400;font-size:14px;color:#111;overflow:hidden}
+.mt5 .tt{background:linear-gradient(#fff,#e9edf2);padding:7px 10px;border-bottom:1px solid #b9c2cc;font-size:13px}
+.mt5 .bd{padding:12px}
+.mt5 .fr{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;margin-bottom:8px}
+.mt5 input,.mt5 select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid #9aa4b1;border-radius:3px;background:#fff;width:100%}
+.mt5 .px{display:flex;justify-content:space-around;font-size:24px;margin:12px 0 10px;font-weight:600}
+.mt5 .px .s{color:#d0322c}.mt5 .px .bb{color:#1d5fd6}
+.mt5 .bs{display:flex;gap:8px}
+.mt5 .bs button{flex:1;padding:10px;border:1px solid #888;border-radius:3px;font-weight:600;font-family:inherit;font-size:14px;color:#fff}
+.mt5 .sell{background:#d0322c}.mt5 .buy{background:#1d5fd6}
+.mt5 .bs button.on{outline:3px solid #ffc800;outline-offset:1px}
+.mt5 .note{font-size:12px;color:#555;margin-top:8px}
+/* feedback sheet */
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line);z-index:9}
+.sheet .wrap{padding-top:16px;padding-bottom:20px}
+.sheet.ok{background:#d7ffb8;border-color:#d7ffb8}.sheet.bad{background:#ffdfe0;border-color:#ffdfe0}
+.fb h3{margin:0 0 6px;font-size:22px;font-weight:900}
+.sheet.ok h3{color:var(--gd)}.sheet.bad h3{color:var(--rd)}
+.fb p{margin:0 0 14px;font-size:15px;line-height:1.45;font-weight:700;max-height:34vh;overflow:auto}
+.sheet.ok .fb p{color:#3d8a00}.sheet.bad .fb p{color:#c32626}
+/* results */
+.res{text-align:center;padding-top:50px}
+.res .big{font-size:80px}
+.res h1{font-size:30px;font-weight:900;color:#ffc800;margin:10px 0}
+.boxes{display:flex;gap:12px;justify-content:center;margin:24px 0 36px}
+.box{border:2px solid;border-radius:16px;overflow:hidden;min-width:120px}
+.box small{display:block;color:#fff;font-size:12px;padding:4px;font-weight:900;text-transform:uppercase}
+.box b{display:block;padding:12px;font-size:22px;font-weight:900}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ================= ГРАФИКИ ================= */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genCandles(sc){
+  const r=rng(sc.seed||7),vol=sc.vol||2.2,out=[];let prev=sc.pts[0][0];
+  for(let s=1;s<sc.pts.length;s++){
+    const [a]=sc.pts[s-1],[b,steps]=sc.pts[s];
+    for(let k=1;k<=steps;k++){
+      const target=a+(b-a)*k/steps;
+      const o=prev, c=target+(r()-.5)*vol*1.6;
+      const h=Math.max(o,c)+r()*vol*.8, l=Math.min(o,c)-r()*vol*.8;
+      out.push({o,h,l,c});prev=c;
+    }
+  }
+  for(const i in (sc.fx||{})){const f=sc.fx[i],cd=out[i];Object.assign(cd,f);cd.h=Math.max(cd.h,cd.o,cd.c);cd.l=Math.min(cd.l,cd.o,cd.c);if(out[+i+1])out[+i+1].o=cd.c}
+  return out;
+}
+function drawChart(sc,shown){
+  const cs=sc._c||(sc._c=genCandles(sc));
+  const n=cs.length,W=360,H=210,P=10;
+  let mn=Infinity,mx=-Infinity;cs.forEach(c=>{mn=Math.min(mn,c.l);mx=Math.max(mx,c.h)});
+  (sc.lines||[]).forEach(l=>{mn=Math.min(mn,l.y-2);mx=Math.max(mx,l.y+2)});
+  const y=v=>P+(mx-v)/(mx-mn)*(H-2*P), cw=(W-20)/n;
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  const cut=sc.cut??n;
+  if(cut<n) s+=`<rect x="${10+cut*cw}" y="0" width="${W-10-cut*cw}" height="${H}" fill="${shown>cut?'#fff8e1':'#f1f1f1'}"/>`;
+  (sc.lines||[]).forEach(l=>{s+=`<line x1="0" x2="${W}" y1="${y(l.y)}" y2="${y(l.y)}" stroke="${l.c||'#1cb0f6'}" stroke-width="2" stroke-dasharray="6 5"/><text x="6" y="${y(l.y)-5}" font-size="11" font-weight="800" fill="${l.c||'#1899d6'}" font-family="Nunito,sans-serif">${l.t}</text>`});
+  for(let i=0;i<Math.min(shown,n);i++){
+    const c=cs[i],x=10+i*cw+cw/2,up=c.c>=c.o,col=up?'#26a69a':'#ef5350',fut=i>=cut;
+    s+=`<g opacity="${fut?.95:1}"><line x1="${x}" x2="${x}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.4"/><rect x="${x-cw*.33}" y="${y(Math.max(c.o,c.c))}" width="${cw*.66}" height="${Math.max(1.2,Math.abs(y(c.o)-y(c.c)))}" fill="${col}" rx="1"/></g>`;
+  }
+  if(cut<n&&shown<=cut) s+=`<text x="${10+cut*cw+(W-10-cut*cw)/2}" y="${H/2}" text-anchor="middle" font-size="34" font-weight="900" fill="#c9c9c9" font-family="Nunito,sans-serif">?</text>`;
+  return s+`</svg>`;
+}
+function candleSVG(){return `<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto 10px" font-family="Nunito,sans-serif" font-size="12" font-weight="800">
+<line x1="80" x2="80" y1="15" y2="155" stroke="#26a69a" stroke-width="3"/><rect x="58" y="50" width="44" height="70" fill="#26a69a" rx="3"/>
+<line x1="220" x2="220" y1="15" y2="155" stroke="#ef5350" stroke-width="3"/><rect x="198" y="50" width="44" height="70" fill="#ef5350" rx="3"/>
+<text x="106" y="20" fill="#555">High</text><text x="106" y="54" fill="#555">Close</text><text x="106" y="124" fill="#555">Open</text><text x="106" y="158" fill="#555">Low</text>
+<text x="160" y="20" fill="#555" text-anchor="end">High</text><text x="190" y="54" fill="#555" text-anchor="end">Open</text><text x="190" y="124" fill="#555" text-anchor="end">Close</text><text x="160" y="158" fill="#555" text-anchor="end">Low</text>
+</svg>`}
+
+/* Сценарии */
+const SC={
+ up:{seed:3,pts:[[20,0],[38,6],[30,4],[52,6],[43,4],[64,6],[56,4],[78,6]]},
+ down:{seed:5,pts:[[80,0],[62,6],[70,4],[50,6],[58,4],[38,6],[46,4],[26,6]]},
+ range:{seed:9,pts:[[45,0],[66,5],[41,5],[66,5],[42,5],[65,5],[43,5],[60,4]],lines:[{y:67,t:'Таван (съпротива)',c:'#ef5350'},{y:40,t:'Под (подкрепа)'}]},
+ pull:{seed:11,pts:[[20,0],[38,6],[30,4],[52,6],[44,4],[66,6],[54,4],[70,5],[84,5]],cut:30,lines:[{y:52,t:'Стар връх → подкрепа'}]},
+ fake:{seed:21,pts:[[45,0],[64,5],[42,5],[64,5],[43,5],[62,5],[50,4],[38,6]],cut:25,fx:{24:{h:74,c:60,l:59}},lines:[{y:65,t:'Съпротива',c:'#ef5350'},{y:41,t:'Подкрепа'}]},
+ brk:{seed:31,pts:[[45,0],[64,5],[42,5],[64,5],[43,5],[63,6],[69,3],[80,6],[88,4]],cut:26,fx:{25:{o:63,c:74,h:75,l:62.5}},lines:[{y:65,t:'Съпротива',c:'#ef5350'}]},
+ rally:{seed:41,pts:[[80,0],[62,6],[70,4],[50,6],[58,4],[40,6],[49,4],[35,5],[24,5]],cut:30,lines:[{y:50,t:'Старо дъно → съпротива',c:'#ef5350'}]},
+ chop:{seed:51,vol:4,pts:[[50,0],[56,3],[47,3],[55,3],[48,3],[54,3],[46,3],[53,3],[50,3],[57,3],[44,4],[52,3]],cut:24},
+ sup:{seed:61,pts:[[60,0],[42,5],[64,5],[41,5],[63,5],[44,5],[55,4],[64,4]],cut:25,fx:{24:{l:33,c:43,h:45}},lines:[{y:65,t:'Съпротива',c:'#ef5350'},{y:41,t:'Подкрепа'}]},
+ dtop:{seed:71,pts:[[30,0],[50,6],[42,4],[68,7],[55,5],[68,5],[62,3],[52,5],[38,6]],cut:30,lines:[{y:69,t:'Двоен връх',c:'#ef5350'},{y:55,t:'Шия (neckline)'}]}
+};
+const DIR=['Нагоре ⬆️','Надолу ⬇️','Не влизам 🤚'];
+
+/* ================= КУРС ================= */
+const COURSE=[
+{t:'Какво е трейдинг',e:'🌱',c:'#58cc02',sh:'#46a302',d:'Купуваш, продаваш, Bid/Ask и спред',L:[
+ {t:'Купувай и продавай',e:'💸',cards:[
+  {t:'info',em:'👋',h:'Здрасти! Започваме от нулата.',b:'Трейдингът е просто: <b>печелиш от промяната в цената</b>.<br><br>📈 Мислиш, че цената ще <b>се качи</b> → <b>купуваш</b> (Buy, наричат го още <b>Long</b>).<br>📉 Мислиш, че ще <b>падне</b> → <b>продаваш</b> (Sell, <b>Short</b>).<br><br>Да, можеш да печелиш и когато цената пада.'},
+  {t:'mc',q:'Мислиш, че златото ще поскъпне. Какво правиш?',o:['Buy (купувам)','Sell (продавам)','Нищо, само при падане се печели'],a:0,x:'Очакваш покачване → Buy / Long.'},
+  {t:'mc',q:'Отвори Sell на злато при 4200. Цената пада до 4180. Какво стана?',o:['Печалба 🎉','Загуба 😬','Нито едното'],a:0,x:'При Sell печелиш, когато цената пада. Продал си по 4200, а „обратно купуваш“ по 4180.'},
+  {t:'info',em:'🏷️',h:'Двете цени',b:'Всеки инструмент има <b>две цени</b>:<br><br>🔴 <b>Bid</b> – по нея <b>продаваш</b><br>🔵 <b>Ask</b> – по нея <b>купуваш</b> (винаги малко по-висока)<br><br>Разликата между тях е <b>спредът</b>. Това е таксата на брокера, която плащаш веднага при влизане.<div class="tip">💡 <b>XAUUSD</b> = злато в долари. <b>EURUSD</b> = евро срещу долар.</div>'},
+  {t:'tf',q:'Веднага щом отвориш сделка, обикновено си на малка загуба.',a:true,x:'Точно така, заради спреда. Купуваш по Ask, но позицията се оценява по Bid. Цената първо трябва да „избие“ спреда.'},
+  {t:'match',q:'Свържи двойките',p:[['Buy','Long'],['Sell','Short'],['Bid','цена за продажба'],['Ask','цена за покупка'],['Спред','Ask − Bid']]}
+ ]},
+ {t:'Брокер, MT5 и суровата истина',e:'🧊',cards:[
+  {t:'info',em:'🏦',h:'Кой какво прави',b:'<b>Брокерът</b> е фирмата, която държи парите ти и изпълнява сделките.<br><b>MetaTrader 5 (MT5)</b> е програмата, през която подаваш ордери.<br><br>Обикновено не купуваш истинско злато. Търгуваш <b>CFD</b>, договор за разликата в цената.'},
+  {t:'mc',q:'Какво е MetaTrader 5?',o:['Програма (платформа) за подаване на ордери','Брокер, който пази парите ти','Стратегия, която винаги печели'],a:0,x:'MT5 е само инструмент. Печалбата зависи от теб и стратегията, не от програмата.'},
+  {t:'info',em:'🧊',h:'Суровата истина',b:'В ЕС брокерите са длъжни да публикуват колко % от клиентите им <b>губят пари</b> с CFD. Числото обикновено е <b>около 70–85%</b>.<br><br>Това не значи, че е невъзможно. Значи, че <b>по подразбиране губиш</b>, ако нямаш предимство и дисциплина.<div class="tip">🎯 Целта на този курс не е да те направи богат за дни, а да не губиш пари заради глупави грешки. Това е първата стъпка.</div>'},
+  {t:'tf',q:'Демо сметката е перфектно копие на реалната.',a:false,x:'Не е. На демо няма страх и алчност, изпълнението често е по-добро, без слипидж (приплъзване на цената). Затова печалба на демо не гарантира печалба на реална сметка.'},
+  {t:'mc',q:'Кое е най-важното при избор на брокер?',o:['Да е лицензиран от сериозен регулатор (напр. в ЕС: КФН, CySEC)','Да дава най-голям бонус при депозит','Да обещава гарантирана печалба'],a:0,x:'Регулацията пази парите ти. Големите бонуси и „гаранциите“ са червен флаг.'}
+ ]}
+]},
+{t:'Лотове и ливъридж',e:'⚖️',c:'#1cb0f6',sh:'#1899d6',d:'Колко струва едно движение на цената',L:[
+ {t:'Лотове: колко печеля?',e:'🧮',cards:[
+  {t:'info',em:'⚖️',h:'Лот = размер на сделката',b:'При <b>златото</b>: 1 лот = 100 унции.<br><br>• <b>1.00 лот</b> → всеки $1 движение = <b>$100</b><br>• <b>0.10 лот</b> → $1 движение = <b>$10</b><br>• <b>0.01 лот</b> → $1 движение = <b>$1</b><div class="tip">💡 0.01 е най-малкият обем. Почти винаги се започва с него.</div>'},
+  {t:'calc',q:'Купуваш 0.01 лот злато на 4200. Цената стига 4215. Колко е печалбата в $?',a:15,u:'$',x:'15$ движение × $1 (при 0.01 лот) = $15.'},
+  {t:'calc',q:'Отвори 0.10 лот злато. Цената се движи 8$ срещу теб. Колко губиш в $?',a:80,u:'$',x:'0.10 лот = $10 за всеки $1. 8 × 10 = $80.'},
+  {t:'info',em:'💱',h:'Пипсове при валутите',b:'При <b>EURUSD</b> най-малката стандартна стъпка е <b>пипс</b> = 0.0001.<br>1.0850 → 1.0870 = <b>20 пипса</b>.<br><br>• 1 лот ≈ $10 на пипс<br>• 0.10 лот ≈ $1 на пипс<br>• 0.01 лот ≈ $0.10 на пипс<div class="tip">⚠️ В MT5 виждаш и „points“. 1 пипс = 10 points.</div>'},
+  {t:'calc',q:'EURUSD, обем 0.10 лот, печелиш 20 пипса. Колко е печалбата в $?',a:20,u:'$',x:'0.10 лот ≈ $1/пипс. 20 × $1 = $20.'},
+  {t:'mc',q:'Сметка с $500. Отваряш 1.00 лот злато. Цената се движи 5$ срещу теб. Какво става?',o:['Губиш $5','Губиш $50','Губиш $500, т.е. цялата сметка'],a:2,x:'1 лот = $100 за $1. 5 × 100 = $500. Едно нормално движение и сметката я няма. Ето защо обемът е всичко.'}
+ ]},
+ {t:'Ливъридж и маржин',e:'🎢',cards:[
+  {t:'info',em:'🎢',h:'Ливъридж (рамо)',b:'Ливъридж <b>1:100</b> значи, че с $1 контролираш позиция за $100.<br><br><b>Маржин</b> е парите, които брокерът „заключва“ като гаранция, докато сделката е отворена.<div class="warn">🚨 Ливъриджът не те прави по-богат. Прави те <b>по-бърз</b>, и в печалбата, и в загубата.</div>'},
+  {t:'calc',q:'1 лот злато при цена 4200 е позиция от $420 000. При ливъридж 1:100 какъв маржин се заключва (в $)?',a:4200,u:'$',x:'$420 000 ÷ 100 = $4 200.'},
+  {t:'info',em:'☠️',h:'Margin call и Stop out',b:'Когато загубите изядат свободните пари, брокерът първо те предупреждава (<b>margin call</b>), а после <b>сам затваря сделките ти</b> (<b>stop out</b>), обикновено на най-лошата цена.<br><br>Това е как се „трият“ сметки.'},
+  {t:'tf',q:'Високият ливъридж е опасен, защото ти позволява да отвориш позиция много по-голяма от сметката си.',a:true,x:'Точно. Самият риск идва от обема. Ливъриджът просто ти разрешава да прекалиш.'}
+ ]}
+]},
+{t:'Първа сделка в MT5',e:'🖱️',c:'#ce82ff',sh:'#a568cc',d:'Ордери, Stop Loss, Take Profit и симулатор',L:[
+ {t:'Видове ордери',e:'📋',cards:[
+  {t:'info',em:'⚡',h:'Market или Pending',b:'<b>Market</b> (пазарен): влизаш <b>веднага</b> на текущата цена.<br><br><b>Pending</b> (чакащ): казваш „влез само ако цената стигне X“. Има 4 вида:'},
+  {t:'match',q:'Свържи ордера с това какво прави',p:[['Buy Limit','купи ПО-НИСКО от сега'],['Sell Limit','продай ПО-ВИСОКО от сега'],['Buy Stop','купи ПО-ВИСОКО (пробив)'],['Sell Stop','продай ПО-НИСКО (пробив)']]},
+  {t:'mc',q:'Златото е 4200. Искаш да купиш, ако се върне до 4180. Кой ордер?',o:['Buy Limit','Buy Stop','Sell Limit','Sell Stop'],a:0,x:'Купуваш под текущата цена → Limit. „Limit = по-добра цена от сега“.'},
+  {t:'mc',q:'Златото е 4200. Искаш да купиш САМО ако пробие нагоре 4220. Кой ордер?',o:['Buy Limit','Buy Stop','Sell Stop'],a:1,x:'Купуваш над текущата цена при пробив → Buy Stop.'},
+  {t:'info',em:'🛡️',h:'Stop Loss и Take Profit',b:'<b>Stop Loss (SL)</b>: автоматично затваря сделката, ако загубата стигне нивото ти.<br><b>Take Profit (TP)</b>: автоматично прибира печалбата.<div class="warn">🚨 <b>Правило №1:</b> никога сделка без Stop Loss. Нито една.</div>'},
+  {t:'mc',q:'При Sell (продажба) къде слагаш Stop Loss?',o:['НАД цената на входа','ПОД цената на входа','Където и да е'],a:0,x:'При Sell губиш, когато цената се качва, така че стопът е над входа.'},
+  {t:'tf',q:'При Buy Stop Loss-ът е под цената на входа, а Take Profit-ът над нея.',a:true,x:'Да. При Buy губиш надолу, печелиш нагоре.'}
+ ]},
+ {t:'Пусни сделка (симулатор)',e:'🕹️',cards:[
+  {t:'sort',q:'Подреди стъпките за отваряне на сделка в MT5',i:['Отвори графиката на XAUUSD','Натисни „Нов ордер“ (или F9)','Въведи обем 0.01','Въведи Stop Loss и Take Profit','Натисни Buy by Market или Sell by Market','Провери сделката в таба „Търговия“ долу'],x:'Това е целият процес. На телефона: отвори графиката → иконата за ордер горе → същите полета.'},
+  {t:'info',em:'🕹️',h:'Твой ред!',b:'Следва прозорец, който прилича на „Нов ордер“ в MT5. Попълни полетата и натисни правилния бутон.<div class="tip">💡 При <b>Buy</b> влизаш на <b>Ask</b> (синята цена). При <b>Sell</b> влизаш на <b>Bid</b> (червената).</div>'},
+  {t:'order',q:'Купи 0.01 лот злато. Stop Loss $10 под входа, Take Profit $20 над входа.',side:'buy',vol:0.01,bid:4199.70,ask:4200.00,sl:4190.00,tp:4220.00,x:'Вход на Ask 4200.00 → SL 4190.00, TP 4220.00. Рискуваш $10, целиш $20 (съотношение 1:2).'},
+  {t:'order',q:'Продай 0.02 лота злато. Stop Loss $8 над входа, Take Profit $16 под входа.',side:'sell',vol:0.02,bid:4187.50,ask:4187.80,sl:4195.50,tp:4171.50,x:'Вход на Bid 4187.50 → SL 4195.50 (над), TP 4171.50 (под). При 0.02 лота рискуваш 8 × $2 = $16.'},
+  {t:'info',em:'❌',h:'Как се затваря',b:'Компютър: таб <b>„Търговия“</b> долу → кликни <b>✕</b> в края на реда на сделката (или двоен клик → Затвори).<br>Телефон: задръж пръст върху сделката → <b>Затвори</b>.'},
+  {t:'mc',q:'Виждаш, че по грешка си отворил 1.00 лот вместо 0.01. Какво правиш?',o:['Затварям веднага, дори със загуба','Чакам да се обърне в плюс','Отварям още една, за да изравня'],a:0,x:'Грешният обем е най-опасната грешка. Затваряш веднага. Малката загуба е цената на урока.'}
+ ]}
+]},
+{t:'Свещи и графики',e:'🕯️',c:'#ff9600',sh:'#cd7900',d:'Как се чете японска свещ',L:[
+ {t:'Анатомия на свещта',e:'🕯️',cards:[
+  {t:'info',h:'Всяка свещ = 4 цени',b:candleSVG()+'<b>Open</b> (отваряне), <b>High</b> (най-високо), <b>Low</b> (най-ниско), <b>Close</b> (затваряне) за периода.<br>🟢 Зелена: затворила <b>по-високо</b> от отварянето.<br>🔴 Червена: затворила <b>по-ниско</b>.<br>Тънките линии са <b>фитили</b> (сенки).'},
+  {t:'mc',q:'Свещ: Open 4200, Close 4190. Какъв цвят е?',o:['🔴 Червена','🟢 Зелена'],a:0,x:'Затворила е по-ниско от отварянето → червена (мечешка).'},
+  {t:'info',em:'🕵️',h:'Какво казват фитилите',b:'<b>Дълъг горен фитил</b>: цената е била горе, но продавачите са я върнали надолу.<br><b>Дълъг долен фитил</b>: купувачите са я изкупили обратно нагоре.<br><br>Фитил на важно ниво често е <b>отказ</b> от това ниво.'},
+  {t:'mc',q:'Свещ с много дълъг долен фитил и малко тяло горе. Какво показва?',o:['Купувачите са върнали цената нагоре','Продавачите са напълно в контрол','Нищо, фитилите не значат нищо'],a:0,x:'Цената е била долу, но е затворила горе. Купувачите са отблъснали спада.'},
+  {t:'match',q:'Свържи таймфреймите',p:[['M1','1 минута'],['M15','15 минути'],['H1','1 час'],['H4','4 часа'],['D1','1 ден']]},
+  {t:'tf',q:'На M1 графиката има много повече „шум“ и случайни движения, отколкото на H4.',a:true,x:'Да. Колкото по-малък таймфрейм, толкова повече случайност и по-голяма роля на разходите. Начинаещите се справят по-добре на M15–H4.'}
+ ]}
+]},
+{t:'Тренд и нива',e:'📈',c:'#ff4b4b',sh:'#ea2b2b',d:'Тренд, подкрепа и съпротива',L:[
+ {t:'Разпознай тренда',e:'🧭',cards:[
+  {t:'info',em:'🧭',h:'Трите състояния на пазара',b:'📈 <b>Възходящ тренд</b>: по-високи върхове и по-високи дъна.<br>📉 <b>Низходящ тренд</b>: по-ниски върхове и по-ниски дъна.<br>↔️ <b>Рейндж</b> (странично): цената се лута между под и таван.'},
+  {t:'chart',sc:'up',q:'Какъв е пазарът?',o:['📈 Възходящ тренд','📉 Низходящ тренд','↔️ Рейндж'],a:0,x:'Всяко дъно е по-високо от предишното, всеки връх също. Класически възходящ тренд.'},
+  {t:'chart',sc:'down',q:'А тук?',o:['📈 Възходящ тренд','📉 Низходящ тренд','↔️ Рейндж'],a:1,x:'По-ниски върхове и по-ниски дъна → низходящ тренд.'},
+  {t:'chart',sc:'range',q:'А тук?',o:['📈 Възходящ тренд','📉 Низходящ тренд','↔️ Рейндж'],a:2,x:'Цената отскача между едни и същи под и таван → рейндж.'},
+  {t:'tf',q:'„Трендът е твой приятел“ значи, че е по-лесно да търгуваш в посоката на тренда, отколкото срещу него.',a:true,x:'Да. Срещу тренда се търгува, но е по-трудно и се губи по-често.'}
+ ]},
+ {t:'Подкрепа и съпротива',e:'🧱',cards:[
+  {t:'info',em:'🧱',h:'Под и таван',b:'<b>Подкрепа</b>: ниво, от което цената многократно е отскачала нагоре.<br><b>Съпротива</b>: ниво, от което многократно е падала.<br><br>Колкото по-видимо е нивото, толкова повече хора гледат него, и толкова повече стопове има около него.'},
+  {t:'tf',q:'Нивата са зони, а не точни цени до цент.',a:true,x:'Точно. Цената често „пробожда“ нивото с няколко пункта. Затова стопът не се слага точно на нивото, а малко зад него.'},
+  {t:'info',em:'🔄',h:'Смяна на ролите',b:'Когато съпротива бъде пробита, тя често става <b>подкрепа</b>. И обратно: пробита подкрепа става <b>съпротива</b>.'},
+  {t:'chart',sc:'pull',q:'Възходящ тренд, цената се връща до стария връх. Накъде е по-вероятно да продължи?',o:DIR,a:0,x:'Старата съпротива стана подкрепа, а трендът е нагоре. Това е класически „pullback“ за Buy. Внимание: „по-вероятно“ не е „сигурно“. Затова SL е задължителен.'},
+  {t:'chart',sc:'rally',q:'Низходящ тренд, цената се качва до старото дъно. Накъде е по-вероятно?',o:DIR,a:1,x:'Старото дъно стана съпротива, трендът е надолу. Продавачите често влизат точно тук.'}
+ ]}
+]},
+{t:'Риск мениджмънт',e:'🛡️',c:'#2b70c9',sh:'#1f5aa8',d:'Най-важният модул. Тук се печели играта',L:[
+ {t:'Правилото 1%',e:'1️⃣',cards:[
+  {t:'info',em:'🛡️',h:'Първо риск, после печалба',b:'Професионалистите първо питат „<b>колко мога да изгубя?</b>“, а чак после „колко мога да спечеля?“.<br><br>Правило: рискувай <b>0.5–1% от сметката</b> на сделка. Не повече.'},
+  {t:'calc',q:'Сметка $2000. Риск 1% на сделка. Колко $ максимум губиш при стоп?',a:20,u:'$',x:'2000 × 1% = $20.'},
+  {t:'info',em:'🧮',h:'Формулата за обем (злато)',b:'<b>Лот = Риск в $ ÷ (Стоп в $ × 100)</b><br><br>Пример: рискуваш $10, стопът е $5 от входа.<br>10 ÷ (5 × 100) = <b>0.02 лота</b>.<div class="tip">💡 Ако излезе число между стъпките, закръгляш <b>надолу</b>.</div>'},
+  {t:'calc',q:'Сметка $1000, риск 1%, стоп $4 от входа (злато). Какъв обем (лот)?',min:0.02,max:0.025,a:0.025,u:'лот',x:'Риск $10. 10 ÷ (4 × 100) = 0.025 → закръгляш надолу до 0.02 лота.'},
+  {t:'mc',q:'Рискуваш 10% на сделка и имаш 10 загуби подред. Колко остава от сметката?',o:['~90%','~35%','~0%, нищо не губиш при 10 загуби'],a:1,x:'0.9¹⁰ ≈ 0.35. Остават около 35%. При риск 1% щяха да останат ~90%. Малкият риск те пази жив.'},
+  {t:'tf',q:'10 загуби подред не могат да се случат на добра стратегия.',a:false,x:'Могат. При 50% успеваемост и стотици сделки серия от 7–10 загуби е нормална. Рискът трябва да е такъв, че да я понесеш спокойно.'}
+ ]},
+ {t:'Риск:печалба и разходи',e:'⚖️',cards:[
+  {t:'info',em:'🎯',h:'R: единицата на трейдъра',b:'<b>1R</b> = сумата, която рискуваш. Рискуваш $10 и целиш $20 → <b>1:2</b>, т.е. печелиш 2R.<br><br>Не е нужно да печелиш често! При 1:2 и само <b>40% успеваемост</b>:<br>0.4 × 2 − 0.6 × 1 = <b>+0.2R</b> на сделка (преди разходи).'},
+  {t:'mc',q:'Коя стратегия е по-добра?',o:['A: печели 90% от сделките, но печалба $1, загуба $20','B: печели 35% от сделките, печалба $3, загуба $1'],a:1,x:'A: 0.9×1 − 0.1×20 = −$1.1 на сделка (губеща!). B: 0.35×3 − 0.65×1 = +$0.40. Високият % печеливши сделки лъже.'},
+  {t:'info',em:'🧾',h:'Скритите разходи',b:'Всяка сделка плаща:<br>• <b>Спред</b>: разликата Ask–Bid<br>• <b>Комисиона</b>: при някои сметки<br>• <b>Суап</b>: ако държиш през нощта<br>• <b>Слипидж</b>: изпълнение на по-лоша цена от поисканата<br><br>При много малки цели (скалпинг) разходите изяждат голяма част от печалбата.'},
+  {t:'calc',q:'Спредът на златото е $0.30. Отваряш 1.00 лот. Колко плащаш само за влизане (в $)?',a:30,u:'$',x:'0.30 × 100 = $30, преди цената изобщо да е мръднала.'},
+  {t:'calc',q:'Печелиш 50% от сделките, печалба 1R, загуба 1R, разходи 0.1R на сделка. Колко е очакването в R на сделка?',a:-0.1,u:'R',x:'0.5×1 − 0.5×1 − 0.1 = −0.1R. „На нула“ стратегия плюс разходи = бавна загуба.'}
+ ]}
+]},
+{t:'Базови стратегии',e:'♟️',c:'#00cd9c',sh:'#00a57d',d:'Тренд, пробив и рейндж',L:[
+ {t:'Pullback по тренда',e:'🏄',cards:[
+  {t:'info',em:'🏄',h:'Стратегия 1: Pullback',b:'1. Намираш ясен тренд (напр. H1).<br>2. Чакаш цената да се <b>върне</b> до подкрепа / предишен връх.<br>3. Влизаш в посоката на тренда.<br>4. SL зад последното дъно (при Buy).<br>5. TP поне 2R.'},
+  {t:'mc',q:'Buy по pullback във възходящ тренд. Къде е логичният Stop Loss?',o:['Малко под последното по-високо дъно','Точно на входа','Без стоп, трендът е нагоре'],a:0,x:'Ако цената пробие последното дъно, трендовата логика е развалена. Значи тук излизаш.'},
+  {t:'chart',sc:'pull',q:'Сетъпът се появи. Накъде?',o:DIR,a:0,x:'Тренд нагоре + ретест на пробито ниво = pullback сетъп. Пак напомняне: дори добрите сетъпи губят 40–60% от времето.'},
+  {t:'tf',q:'Pullback стратегията печели на всяка сделка, ако правилно си я научил.',a:false,x:'Няма стратегия, която печели всяка сделка. Предимството е в съотношението R и дисциплината през стотици сделки.'}
+ ]},
+ {t:'Пробив и фалшив пробив',e:'💥',cards:[
+  {t:'info',em:'💥',h:'Стратегия 2: Пробив (breakout)',b:'Цената дълго стои в рейндж. <b>Пробив</b> = свещ, която <b>затваря</b> извън диапазона.<br><br>Влизаш след затварянето или при ретест на нивото. SL обратно вътре в рейнджа.<div class="warn">⚠️ Най-големият враг: <b>фалшивият пробив</b>.</div>'},
+  {t:'chart',sc:'brk',q:'Силна свещ затвори над съпротивата. Накъде?',o:DIR,a:0,x:'Тяло (не само фитил) затворено над нивото = истински пробив. Често следва ретест на нивото и продължение.'},
+  {t:'chart',sc:'fake',q:'Свещта прободе над съпротивата, но затвори обратно под нея. Накъде?',o:DIR,a:1,x:'Дълъг горен фитил над нивото + затваряне вътре = фалшив пробив. Купувачите, които влязоха по-рано, са в капан, и техните стопове бутат цената надолу.'},
+  {t:'mc',q:'Как намаляваш риска от фалшив пробив?',o:['Чакам свещта да затвори извън нивото (или ретест)','Влизам веднага щом цената докосне нивото','Влизам с по-голям обем'],a:0,x:'Затварянето е потвърждение. Ще пропуснеш част от движението, но ще избегнеш много капани.'}
+ ]},
+ {t:'Рейндж и новини',e:'🏓',cards:[
+  {t:'info',em:'🏓',h:'Стратегия 3: Търговия в рейндж',b:'Когато няма тренд: купуваш близо до <b>подкрепата</b>, продаваш близо до <b>съпротивата</b>. SL извън рейнджа.<br><br>Работи, докато рейнджът се държи. Когато се пробие, спираш.'},
+  {t:'chart',sc:'sup',q:'Цената е на подкрепата и остави дълъг долен фитил. Накъде?',o:DIR,a:0,x:'Отказ от подкрепата (дълъг долен фитил) в рейндж = Buy с цел средата или тавана.'},
+  {t:'chart',sc:'chop',q:'Няма ясен тренд, няма ясни нива. Какво правиш?',o:DIR,a:2,x:'Хаос = без сделка. „Не влизам“ е позиция. Най-добрите трейдъри прекарват повечето време в чакане.'},
+  {t:'info',em:'📰',h:'Новините: капан за начинаещи',b:'Около силни новини (NFP, CPI, лихви на ФЕД) <b>спредът се разширява рязко</b>, има голям <b>слипидж</b>, стопът ти може да се изпълни много по-лошо.<br><br>Стратегии, които разчитат на влизане за части от секундата след новина, почти не работят при брокер на дребно: професионалистите са с милисекунди по-бързи.<div class="tip">💡 Начинаещ: проверявай икономическия календар и не дръж сделки по време на силни новини.</div>'},
+  {t:'mc',q:'Какво става със спреда в момента на излизане на NFP?',o:['Разширява се рязко','Става нула','Не се променя'],a:0,x:'Ликвидността изчезва за секунди и спредът може да стане в пъти по-голям.'}
+ ]}
+]},
+{t:'Психология',e:'🧠',c:'#ff86d0',sh:'#e06bb4',d:'FOMO, отмъщение и дисциплина',L:[
+ {t:'Главата ти е най-големият риск',e:'🧠',cards:[
+  {t:'info',em:'🧠',h:'Трите убийци на сметки',b:'😱 <b>FOMO</b>: влизаш, защото „ще го изпусна“.<br>😡 <b>Revenge trading</b>: след загуба влизаш веднага с по-голям обем, за да си върнеш.<br>🎰 <b>Overtrading</b>: твърде много сделки от скука.'},
+  {t:'mc',q:'Загуби 3 сделки подред. Искаш да удвоиш обема, за да си върнеш. Какво правиш?',o:['Спирам за деня','Удвоявам, трябва да си върна','Утроявам, за да съм сигурен'],a:0,x:'Това е revenge trading. Правило: след 2–3 загуби в ден или −3% от сметката → затваряш платформата.'},
+  {t:'mc',q:'Сделката е на загуба и наближава Stop Loss-а. Да отместиш ли стопа по-далеч?',o:['Не, стопът стои','Да, ще се обърне','Махам стопа изцяло'],a:0,x:'Местенето на стопа е как малка загуба става голяма. Стопът се мести само в посока на печалбата.'},
+  {t:'tf',q:'Оставянето на сделка без стоп, „защото ще се върне“, е една от най-честите причини за изтрити сметки.',a:true,x:'Точно така. Понякога се връща. Веднъж не се връща, и това е достатъчно.'},
+  {t:'info',em:'📓',h:'Дневникът',b:'За всяка сделка записвай: <b>защо</b> влизаш, вход, SL, TP, резултат и <b>какво чувстваше</b>.<br><br>След 50 сделки дневникът ще ти каже повече от всеки курс.'},
+  {t:'sort',q:'Подреди дневната рутина',i:['Проверявам календара за силни новини','Маркирам важните нива на графиката','Чакам моя сетъп, без да гоня цената','Влизам с изчислен обем и Stop Loss','Записвам сделката в дневника'],x:'Подготовка → търпение → изпълнение → анализ. Скучно е. Скучното работи.'}
+ ]}
+]},
+{t:'Ботове: истината',e:'🤖',c:'#777777',sh:'#555555',d:'Как да провериш EA, преди да платиш',L:[
+ {t:'Как работят ботовете',e:'⚙️',cards:[
+  {t:'info',em:'🤖',h:'Ботът е стратегия, записана в код',b:'<b>EA (Expert Advisor)</b> е програма в MT5, която отваря и затваря сделки сама по правила.<br><br>Ботът не е магия. Ако стратегията няма предимство, ботът просто губи <b>по-бързо и по-дисциплинирано</b>.'},
+  {t:'info',em:'🪞',h:'Backtest и Overfitting',b:'<b>Backtest</b> = тест върху минали данни.<br><b>Overfitting</b> = въртиш параметрите, докато кривата стане перфектна. Стратегията е „научила“ шума на миналото, а не пазара. На живо се разпада.'},
+  {t:'mc',q:'Бот показва 98% печеливши сделки и идеално гладка крива в backtest. Най-вероятно?',o:['Overfitting или мартингейл / grid без стоп','Намерен е Свещеният Граал','Гарантирана печалба'],a:0,x:'Идеално гладката крива обикновено значи, че загубите са „скрити“: държат се отворени или се удвоява обемът. Работи, докато един ден изтрие сметката.'},
+  {t:'info',em:'🚩',h:'Червени флагове',b:'🚩 <b>Мартингейл</b>: удвоява обема след загуба<br>🚩 <b>Grid</b> без стоп: трупа позиции срещу тренда<br>🚩 Няма Stop Loss<br>🚩 Само backtest, без реална сметка<br>🚩 „Гарантирани“ или огромни месечни проценти'},
+  {t:'tf',q:'Ако бот наистина печели стабилно 30% на месец, на продавача му е по-изгодно да го продава, отколкото да го пусне с големи пари.',a:false,x:'30% на месец сложна лихва превръщат $10 000 в над $2 милиона за 2 години. Никой с такъв бот не би го продал за $500. Затова огромните обещания почти винаги са фалшиви.'}
+ ]},
+ {t:'Провери бот като професионалист',e:'🔍',cards:[
+  {t:'info',em:'🔍',h:'Какво да изискваш',b:'✅ <b>Реална</b> (не демо) сметка с проверени резултати поне <b>12 месеца</b> (MQL5 Signals, Myfxbook)<br>✅ <b>Максимален drawdown</b>: най-големият спад от връх до дъно<br>✅ Брой сделки: стотици, не 20<br>✅ Обяснена логика, със Stop Loss'},
+  {t:'mc',q:'Кой бот е по-надежден?',o:['A: backtest за 10 години, +5000%','B: реална сметка 18 месеца, +35%, макс. drawdown 12%'],a:1,x:'Реални пари, реално време, реален брокер. Backtest-ът може да бъде направен да изглежда както искаш.'},
+  {t:'match',q:'Свържи термините',p:[['Drawdown','спад от връх до дъно'],['Overfitting','пренастроен за миналото'],['Martingale','удвоява обема след загуба'],['Forward test','тест на живо върху нови данни']]},
+  {t:'tf',q:'Стратегия, която разчита на влизане под 1 секунда след новина, работи надеждно с обикновен брокер на дребно.',a:false,x:'Латентност, разширен спред и слипидж изяждат такова предимство. Ако backtest-ът го показва печелившо, провери дали симулира реалното забавяне и спреда.'},
+  {t:'info',em:'🗺️',h:'Твоят път оттук',b:'1️⃣ Научи основите (ти си тук ✅)<br>2️⃣ Избери <b>една</b> проста стратегия<br>3️⃣ Направи <b>50–100 сделки</b> на демо, всяка записана в дневник<br>4️⃣ Ако резултатът е положителен след разходите → малка реална сметка, 0.01 лот<br>5️⃣ Едва тогава автоматизирай в бот<div class="tip">🐢 Това отнема месеци, не дни. Но месеци е много по-бързо от години загуби.</div>'}
+ ]}
+]},
+{t:'Арена: сценарии',e:'🏆',c:'#ffc800',sh:'#e0a800',d:'Финален изпит: прочети графиката',L:[
+ {t:'Изпит',e:'🏆',cards:[
+  {t:'chart',sc:'dtop',q:'Двоен връх, цената пробива шията надолу. Накъде?',o:DIR,a:1,x:'Два неуспешни опита нагоре + пробита шия = мечешки сигнал. Стопът над шията или над върховете.'},
+  {t:'chart',sc:'fake',q:'Какво ти казва последната свещ?',o:DIR,a:1,x:'Фалшив пробив над съпротивата: дълъг фитил, затваряне обратно вътре.'},
+  {t:'chart',sc:'chop',q:'Скучно ти е и искаш да влезеш. Какво правиш?',o:DIR,a:2,x:'Скуката не е сетъп.'},
+  {t:'calc',q:'Сметка $3000, риск 0.5%, стоп $6 (злато). Какъв обем (лот)?',min:0.02,max:0.025,a:0.025,u:'лот',x:'Риск $15. 15 ÷ (6 × 100) = 0.025 → закръгляш надолу до 0.02.'},
+  {t:'order',q:'Продай 0.01 лот злато. SL $12 над входа, TP $24 под входа.',side:'sell',vol:0.01,bid:4210.40,ask:4210.70,sl:4222.40,tp:4186.40,x:'Sell на Bid 4210.40 → SL 4222.40, TP 4186.40.'},
+  {t:'chart',sc:'brk',q:'Тяло затвори над съпротивата. Накъде?',o:DIR,a:0,x:'Потвърден пробив.'},
+  {t:'mc',q:'Кое е най-важно за дългосрочно оцеляване?',o:['Малък риск на сделка и винаги Stop Loss','Да намеря индикатор, който никога не греши','Висок % печеливши сделки'],a:0,x:'Оцеляването идва първо. Без него няма „дългосрочно“.'}
+ ]}
+]}
+];
+
+/* ================= СЪСТОЯНИЕ ================= */
+const KEY='tradelingo_v1';
+let S=Object.assign({xp:0,done:{},streak:0,last:null},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const day=d=>new Date(d).toISOString().slice(0,10);
+function curStreak(){if(!S.last)return 0;const diff=(new Date(day(Date.now()))-new Date(S.last))/864e5;return diff<=1?S.streak:0}
+const flat=[];COURSE.forEach((u,ui)=>u.L.forEach((l,li)=>flat.push({id:ui+'-'+li,ui,li})));
+const unlocked=id=>{const i=flat.findIndex(f=>f.id===id);return i===0||S.done[flat[i-1].id]};
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ================= НАЧАЛЕН ЕКРАН ================= */
+function home(){
+  window.scrollTo(0,0);
+  const doneN=Object.keys(S.done).length;
+  let h=`<div class="top"><div class="wrap"><div class="logo">ТрейдЛинго</div><div class="stat f">🔥 ${curStreak()}</div><div class="stat x">⚡ ${S.xp}</div></div></div><div class="wrap">`;
+  h+=`<div class="banner"><h2>${doneN?`Браво! ${doneN} от ${flat.length} урока ✅`:'Добре дошъл, трейдъре! 👋'}</h2><p>${doneN?'Продължи оттам, докъдето стигна.':'10 модула, кратки уроци, интерактивни задачи. Тръгваме от абсолютната нула.'}</p></div>`;
+  h+=`<div class="prac"><button class="btn ghost" onclick="practice()">🎯 Тренировка: графики</button><button class="btn ghost" onclick="glossary()">📖 Речник</button></div>`;
+  const firstOpen=flat.find(f=>!S.done[f.id]);
+  const offs=[0,50,70,50,0,-50,-70,-50];let k=0;
+  COURSE.forEach((u,ui)=>{
+    h+=`<div class="unit" style="background:${u.c};box-shadow:0 4px 0 ${u.sh}"><small>Модул ${ui+1}</small><b>${u.e} ${u.t}</b><p>${u.d}</p></div><div class="path">`;
+    u.L.forEach((l,li)=>{
+      const id=ui+'-'+li,ok=S.done[id],un=unlocked(id),cur=firstOpen&&firstOpen.id===id;
+      h+=`<div class="pathrow" style="transform:translateX(${offs[k++%8]}px)"><button class="node ${un?'':'lock'} ${cur?'cur':''}" style="background:${ok?'#ffc800':u.c};box-shadow:0 6px 0 ${ok?'#e0a800':u.sh}" onclick="openLesson('${id}')">${ok?'⭐':(un?l.e:'🔒')}<span class="lbl">${esc(l.t)}</span></button></div>`;
+    });
+    h+=`</div>`;
+  });
+  h+=`</div><footer>Образователно съдържание, не е финансов съвет. Търговията с CFD и ливъридж носи висок риск от загуба на целия депозит.<br><a href="#" onclick="if(confirm('Да изтрия ли целия прогрес?')){localStorage.removeItem(KEY);location.reload()}return false" style="color:#bbb">Нулирай прогреса</a></footer>`;
+  app.innerHTML=h;
+  if(firstOpen){const el=document.querySelector('.node.cur');if(el&&doneN)el.scrollIntoView({block:'center'})}
+}
+function openLesson(id){
+  if(!unlocked(id)){toast('🔒 Първо завърши предишния урок');return}
+  const [ui,li]=id.split('-').map(Number);
+  startLesson(COURSE[ui].L[li].cards,{id,title:COURSE[ui].L[li].t,color:COURSE[ui].c});
+}
+function practice(){
+  const cards=[];COURSE.forEach(u=>u.L.forEach(l=>l.cards.forEach(c=>{if(c.t==='chart'&&SC[c.sc].cut)cards.push(c)})));
+  const pick=shuffle([...new Map(cards.map(c=>[c.sc,c])).values()]).slice(0,6);
+  startLesson(pick,{id:null,title:'Тренировка'});
+}
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#333;color:#fff;padding:12px 18px;border-radius:12px;z-index:99;font-weight:800';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function glossary(){
+  const G=[['Long / Buy','Покупка, печелиш при покачване'],['Short / Sell','Продажба, печелиш при спад'],['Bid / Ask','Цена за продажба / покупка'],['Спред','Разликата Ask − Bid, таксата при влизане'],['Лот','Размер на сделката. Злато: 1 лот = 100 унции'],['Пипс','0.0001 при EURUSD'],['Ливъридж','Рамо: контролираш повече, отколкото имаш'],['Маржин','Заключената гаранция за отворена сделка'],['Stop out','Брокерът сам затваря сделките ти при липса на маржин'],['Stop Loss','Автоматичен изход при загуба'],['Take Profit','Автоматичен изход при печалба'],['Limit ордер','Влизане на по-добра цена от текущата'],['Stop ордер','Влизане при пробив'],['Подкрепа','Под, от който цената отскача'],['Съпротива','Таван, от който цената пада'],['Pullback','Връщане срещу тренда преди продължение'],['Breakout','Пробив на ниво'],['R','Сумата, която рискуваш в една сделка'],['Drawdown','Спад от връх до дъно на сметката'],['Слипидж','Изпълнение на по-лоша цена от поисканата'],['Суап','Такса за държане на позиция през нощта'],['EA','Expert Advisor, бот в MT5'],['Overfitting','Стратегия, напасната към миналото'],['Мартингейл','Удвояване на обема след загуба. Опасно!']];
+  window.scrollTo(0,0);
+  app.innerHTML=`<div class="top"><div class="wrap"><button class="x" onclick="home()">←</button><div class="logo">📖 Речник</div></div></div><div class="wrap" style="padding-bottom:40px">${G.map(g=>`<div style="padding:14px 0;border-bottom:2px solid var(--line)"><div style="font-weight:900;font-size:17px">${g[0]}</div><div style="color:var(--mut);font-weight:600">${g[1]}</div></div>`).join('')}</div>`;
+}
+
+/* ================= УРОК ================= */
+let L;
+function startLesson(cards,meta){
+  L={meta,queue:cards.slice(),total:cards.filter(c=>c.t!=='info').length,right:0,hearts:5,mist:0,retried:new Set()};
+  next();
+}
+function lessonHead(){
+  const pct=L.total?L.right/L.total*100:0;
+  return `<div class="wrap lhead"><button class="x" onclick="quit()">✕</button><div class="bar"><i style="width:${pct}%"></i></div><div class="hearts">❤️ ${L.hearts}</div></div>`;
+}
+function quit(){if(confirm('Да излезеш ли от урока? Прогресът в него ще се загуби.'))home()}
+function next(){
+  window.scrollTo(0,0);
+  if(!L.queue.length)return finish();
+  const c=L.queue.shift();L.cur=c;
+  const R=render(c);
+  app.innerHTML=lessonHead()+`<div class="wrap card">${R.html}</div><div class="sheet" id="sheet"><div class="wrap"><div class="fb" id="fb"></div><button class="btn" id="go" ${c.t==='info'?'':'disabled'}>${c.t==='info'?'Продължи':'Провери'}</button></div></div>`;
+  const go=$('#go');
+  const ctx={ready:v=>{go.disabled=!v}};
+  R.mount&&R.mount(ctx);
+  go.onclick=()=>{
+    if(c.t==='info')return next();
+    if(go.dataset.st==='done')return next();
+    const res=R.check();if(res==null)return;
+    R.lock&&R.lock();
+    feedback(c,res.ok,res.msg);
+  };
+}
+function feedback(c,ok,msg){
+  const sh=$('#sheet'),fb=$('#fb'),go=$('#go');
+  sh.className='sheet '+(ok?'ok':'bad');
+  const praise=['Браво!','Точно така!','Отлично!','Супер!','Перфектно!'];
+  fb.innerHTML=`<h3>${ok?'✅ '+praise[Math.floor(Math.random()*praise.length)]:'❌ Не съвсем'}</h3><p>${msg?msg+'<br>':''}${c.x||''}</p>`;
+  go.textContent='Продължи';go.dataset.st='done';go.disabled=false;go.className='btn '+(ok?'':'red');
+  if(ok){L.right++}else{L.hearts--;L.mist++;if(!L.retried.has(c)){L.retried.add(c);L.queue.push(c);L.total++}else{L.queue.push(c);L.total++}}
+  document.querySelector('.bar i').style.width=(L.right/L.total*100)+'%';
+  document.querySelector('.hearts').textContent='❤️ '+L.hearts;
+  if(L.hearts<=0){go.onclick=()=>fail()}
+}
+function fail(){
+  app.innerHTML=`<div class="wrap res"><div class="big">💔</div><h1 style="color:var(--r)">Свършиха сърцата</h1><p style="font-size:17px">Няма проблем. И в трейдинга най-важното е да спреш, когато сериите загуби се трупат, и да опиташ пак на свежа глава.</p><div style="margin-top:30px;display:flex;flex-direction:column;gap:12px"><button class="btn" onclick="L.meta.id?openLesson(L.meta.id):practice()">Опитай пак</button><button class="btn ghost" onclick="home()">Към картата</button></div></div>`;
+}
+function finish(){
+  const gain=10+(L.mist===0?5:0);
+  S.xp+=gain;
+  const t=day(Date.now());
+  if(S.last!==t){const y=day(Date.now()-864e5);S.streak=(S.last===y?S.streak:0)+1;S.last=t}
+  if(L.meta.id)S.done[L.meta.id]=true;
+  save();
+  const acc=Math.round(L.right/(L.right+L.mist)*100)||100;
+  app.innerHTML=`<div class="wrap res"><div class="big">${L.mist===0?'🏆':'🎉'}</div><h1>${L.mist===0?'Без нито една грешка!':'Урокът е завършен!'}</h1><p style="color:var(--mut)">${esc(L.meta.title)}</p><div class="boxes"><div class="box" style="border-color:#ffc800;background:#ffc800"><small>Общо XP</small><b style="background:#fff;color:#ffc800">⚡ ${gain}</b></div><div class="box" style="border-color:#58cc02;background:#58cc02"><small>Точност</small><b style="background:#fff;color:#58cc02">🎯 ${acc}%</b></div><div class="box" style="border-color:#ff9600;background:#ff9600"><small>Серия</small><b style="background:#fff;color:#ff9600">🔥 ${S.streak}</b></div></div><button class="btn" onclick="home()">Продължи</button></div>`;
+}
+
+/* ================= ТИПОВЕ ЗАДАЧИ ================= */
+function render(c){
+  const tag={mc:'Избери отговор',tf:'Вярно или не?',calc:'Сметни',match:'Свържи двойките',sort:'Подреди',chart:'Прочети графиката',order:'Симулатор MT5'}[c.t];
+  const head=c.t==='info'?'':`<div class="tag">${tag}</div><div class="q">${c.q}</div>`;
+  if(c.t==='info')return{html:`<div class="info">${c.em?`<div class="em">${c.em}</div>`:''}<div class="q" style="margin-top:0">${c.h}</div>${c.b}</div>`};
+  if(c.t==='mc'||c.t==='chart'){
+    let sel=null;const sc=c.t==='chart'?SC[c.sc]:null;
+    const opts=c.o.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('');
+    return{html:head+(sc?`<div id="ch">${drawChart(sc,sc.cut??999)}</div>`:'')+`<div class="opts">${opts}</div>`,
+      mount(ctx){document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;ctx.ready(true)})},
+      check(){const ok=sel===c.a;document.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(i===c.a)b.classList.add('ok');else if(i===sel)b.classList.add('bad');else b.classList.add('dim')});
+        if(sc&&sc.cut){const cs=sc._c,n=cs.length;let k=sc.cut;const step=()=>{const el=$('#ch');if(!el)return;k++;el.innerHTML=drawChart(sc,k);if(k<n)setTimeout(step,90)};step()}
+        return{ok,msg:sc&&sc.cut?'👆 Виж какво се случи после на графиката.':''}}};
+  }
+  if(c.t==='tf'){
+    let sel=null;
+    return{html:head+`<div class="row2"><button class="opt" data-v="1">✅ Вярно</button><button class="opt" data-v="0">❌ Грешно</button></div>`,
+      mount(ctx){document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=b.dataset.v==='1';ctx.ready(true)})},
+      check(){const ok=sel===c.a;document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const v=b.dataset.v==='1';if(v===c.a)b.classList.add('ok');else b.classList.add('bad')});return{ok}}};
+  }
+  if(c.t==='calc'){
+    return{html:head+`<input class="inp" id="inp" inputmode="decimal" placeholder="?" autocomplete="off"><div class="unitlbl">${c.u||''}</div>`,
+      mount(ctx){const i=$('#inp');i.oninput=()=>ctx.ready(i.value.trim()!=='');i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())$('#go').click()};setTimeout(()=>i.focus(),50)},
+      check(){const i=$('#inp');const v=parseFloat(i.value.replace(',','.').replace(/[^\d.\-]/g,''));i.disabled=true;
+        const ok=c.min!=null?(v>=c.min-1e-9&&v<=c.max+1e-9):Math.abs(v-c.a)<1e-6;return{ok,msg:ok?'':`Верен отговор: <b>${c.min!=null?c.min:c.a} ${c.u||''}</b>`}}};
+  }
+  if(c.t==='match'){
+    const left=shuffle(c.p.map((p,i)=>({s:p[0],i}))),right=shuffle(c.p.map((p,i)=>({s:p[1],i})));
+    let pick=null,done=0,errs=0;
+    const html=head+`<div class="match">`+left.map((l,k)=>`<button class="chip" data-side="L" data-i="${l.i}">${l.s}</button><button class="chip" data-side="R" data-i="${right[k].i}">${right[k].s}</button>`).join('')+`</div>`;
+    return{html,mount(ctx){document.querySelectorAll('.match .chip').forEach(b=>b.onclick=()=>{
+      if(!pick||pick.dataset.side===b.dataset.side){if(pick)pick.classList.remove('sel');pick=b;b.classList.add('sel');return}
+      if(pick.dataset.i===b.dataset.i){pick.classList.add('done');b.classList.add('done');pick.classList.remove('sel');pick=null;done++;if(done===c.p.length){ctx.ready(true);$('#go').click()}}
+      else{errs++;const a=pick;a.classList.add('err');b.classList.add('err');setTimeout(()=>{a.classList.remove('err','sel');b.classList.remove('err')},350);pick=null}
+    })},check(){return{ok:true,msg:errs?`Грешни опити: ${errs}. Нищо, запомни ги!`:'Всички двойки от първия път!'}}};
+  }
+  if(c.t==='sort'){
+    const items=shuffle(c.i.map((s,i)=>({s,i})));let ans=[];
+    return{html:head+`<div class="ansline" id="al"></div><div class="chips" id="pool">${items.map((it,k)=>`<button class="chip" data-k="${k}">${it.s}</button>`).join('')}</div>`,
+      mount(ctx){const al=$('#al'),pool=$('#pool');const draw=()=>{al.innerHTML=ans.map((k,n)=>`<button class="chip" data-k="${k}"><i>${n+1}.</i>${items[k].s}</button>`).join('');pool.querySelectorAll('.chip').forEach(b=>b.classList.toggle('used',ans.includes(+b.dataset.k)));al.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(L.lockSort)return;ans=ans.filter(k=>k!==+b.dataset.k);draw()});ctx.ready(ans.length===items.length)};
+        pool.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(L.lockSort)return;const k=+b.dataset.k;if(!ans.includes(k)){ans.push(k);draw()}});L.lockSort=false;draw()},
+      check(){L.lockSort=true;const ok=ans.every((k,n)=>items[k].i===n);return{ok,msg:ok?'':'Правилният ред:<br>'+c.i.map((s,n)=>`${n+1}. ${s}`).join('<br>')}}};
+  }
+  if(c.t==='order'){
+    let side=null;
+    return{html:head+`<div class="mt5"><div class="tt">Ордер</div><div class="bd">
+      <div class="fr"><span>Символ:</span><select disabled><option>XAUUSD, Gold vs US Dollar</option></select></div>
+      <div class="fr"><span>Тип:</span><select id="o_t"><option value="m">Пазарно изпълнение</option><option value="p">Чакащ ордер</option></select></div>
+      <div class="fr"><span>Обем:</span><input id="o_v" type="number" step="0.01" min="0.01" value="0.10" inputmode="decimal"></div>
+      <div class="fr"><span>Stop Loss:</span><input id="o_sl" type="number" step="0.1" value="0.00" inputmode="decimal"></div>
+      <div class="fr"><span>Take Profit:</span><input id="o_tp" type="number" step="0.1" value="0.00" inputmode="decimal"></div>
+      <div class="px"><span class="s">${c.bid.toFixed(2)}</span><span class="bb">${c.ask.toFixed(2)}</span></div>
+      <div class="bs"><button class="sell" data-s="sell">Sell by Market</button><button class="buy" data-s="buy">Buy by Market</button></div>
+      <div class="note">Червеното е Bid, синьото е Ask. Обемът по подразбиране е 0.10, внимавай!</div></div></div>`,
+      mount(ctx){document.querySelectorAll('.mt5 .bs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mt5 .bs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');side=b.dataset.s;ctx.ready(true)})},
+      check(){
+        const g=id=>parseFloat(($(id).value||'').replace(',','.'));const v=g('#o_v'),sl=g('#o_sl'),tp=g('#o_tp'),t=$('#o_t').value;const e=[];
+        if(t!=='m')e.push('Типът трябва да е „Пазарно изпълнение“ (влизаш веднага).');
+        if(side!==c.side)e.push(`Бутонът трябва да е <b>${c.side==='buy'?'Buy':'Sell'}</b>.`);
+        if(Math.abs(v-c.vol)>1e-6)e.push(`Обемът трябва да е <b>${c.vol.toFixed(2)}</b>, а ти въведе ${isNaN(v)?'нищо':v}.`);
+        if(!(Math.abs(sl-c.sl)<=0.6))e.push(`Stop Loss трябва да е около <b>${c.sl.toFixed(2)}</b>.`);
+        if(!(Math.abs(tp-c.tp)<=0.6))e.push(`Take Profit трябва да е около <b>${c.tp.toFixed(2)}</b>.`);
+        document.querySelectorAll('.mt5 input,.mt5 select,.mt5 button').forEach(x=>x.disabled=true);
+        return{ok:!e.length,msg:e.length?e.join('<br>'):'Ордерът е изпратен! 🚀'};
+      }};
+  }
+}
+home();
+</script>
+</body>
+</html>
