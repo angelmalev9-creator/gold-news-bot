@@ -2,9 +2,9 @@
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "data", "fx")           # цени (H1, bid + ask) и макро данни
-OUT = os.path.join(ROOT, "data", "fx_engine")     # резултати от изследването и paper състояние
-DASH = os.path.join(ROOT, "engine.html")         # таблото (GitHub Pages: .../gold-news-bot/engine.html)
+DATA = os.environ.get("FX_DATA") or os.path.join(ROOT, "data", "fx")           # цени (H1, bid + ask) и макро данни
+OUT = os.environ.get("FX_OUT") or os.path.join(ROOT, "data", "fx_engine")     # резултати от изследването и paper състояние
+DASH = os.environ.get("FX_DASH") or os.path.join(ROOT, "engine.html")         # таблото (GitHub Pages: .../gold-news-bot/engine.html)
 
 # Име на Dukascopy, делител на цената, валути (база, котировка)
 SYMBOLS = {

@@ -1,0 +1,122 @@
+"""Skeptic Agent: търси противоречия и грешни хипотези. Не вярва на нищо по подразбиране.
+
+Проверки:
+  1. Поглед в бъдещето (look-ahead): сигналът, сметнат върху съкратени данни, трябва да е същият.
+  2. Статистика: t-stat, Deflated Sharpe Ratio (Bailey & López de Prado 2014) за броя пробвани варианти,
+     блоков bootstrap p-value на out-of-sample доходността.
+  3. Разходи: Sharpe преди/след разходи и колко пъти разходите могат да се увеличат до нулева печалба.
+  4. Закъснение: работи ли със +1 час закъснение на изпълнението.
+  5. In-sample -> out-of-sample деградация (преоптимизация).
+  6. Концентрация: дали печалбата идва от 1 инструмент или 1 година.
+  7. Брой сделки: твърде малко за извод.
+  8. В реално време: противоречие между надеждните модули -> вето (в fusion.py).
+"""
+import math
+from statistics import NormalDist
+
+import numpy as np
+import pandas as pd
+
+N = NormalDist()
+
+
+def lookahead_check(fn, df, ctx, params, cuts=8, seed=1):
+    full = np.asarray(fn(df, ctx, **params), dtype=float)
+    rng = np.random.default_rng(seed)
+    lo = max(400, len(df) // 3)
+    idx = sorted(rng.integers(lo, len(df) - 1, size=cuts))
+    bad = 0
+    for c in idx:
+        t_end = df.index[c - 1]
+        c2 = dict(ctx)
+        c2["other"] = {k: v[v.index <= t_end] for k, v in ctx.get("other", {}).items()}
+        part = np.asarray(fn(df.iloc[:c], c2, **params), dtype=float)
+        a, b = np.nan_to_num(part[-1]), np.nan_to_num(full[c - 1])
+        if a != b:
+            bad += 1
+    return {"checked": len(idx), "mismatch": bad, "ok": bad == 0}
+
+
+def deflated_sharpe(daily, n_trials, sr_var_trials):
+    """Вероятност истинският Sharpe да е > 0, след корекция за n_trials опита (дневни стойности)."""
+    d = np.asarray(daily, dtype=float)
+    d = d[~np.isnan(d)]
+    T = len(d)
+    if T < 30 or d.std() == 0:
+        return None
+    sr = d.mean() / d.std()
+    sk = float(pd.Series(d).skew())
+    ku = float(pd.Series(d).kurt()) + 3
+    g = 0.5772156649
+    n = max(n_trials, 2)
+    sr0 = math.sqrt(max(sr_var_trials, 1e-12)) * ((1 - g) * N.inv_cdf(1 - 1 / n) + g * N.inv_cdf(1 - 1 / (n * math.e)))
+    den = math.sqrt(max(1 - sk * sr + (ku - 1) / 4 * sr * sr, 1e-9))
+    return round(N.cdf((sr - sr0) * math.sqrt(T - 1) / den), 3)
+
+
+def bootstrap_p(daily, reps=1000, block=10, seed=3):
+    """P(средната <= 0) по stationary/block bootstrap на дневните доходности."""
+    d = np.asarray(daily, dtype=float)
+    d = d[~np.isnan(d)]
+    n = len(d)
+    if n < 50:
+        return None
+    rng = np.random.default_rng(seed)
+    nb = n // block + 1
+    means = np.empty(reps)
+    for r in range(reps):
+        st = rng.integers(0, n - block, size=nb)
+        s = np.concatenate([d[i:i + block] for i in st])[:n]
+        means[r] = s.mean()
+    return round(float((means <= 0).mean()), 3)
+
+
+def verdict(m):
+    """m: обобщени резултати за модул (виж research.py). Връща (оценка 0-100, статус, бележки)."""
+    notes = []
+    sev = 0
+    is_, oos = m["is"], m["oos"]
+    if not m["lookahead"]["ok"]:
+        notes.append(("critical", f"ПОГЛЕД В БЪДЕЩЕТО: {m['lookahead']['mismatch']} от {m['lookahead']['checked']} проверки дават друг сигнал при съкратени данни"))
+        sev += 100
+    if oos["sharpe"] <= 0:
+        notes.append(("high", f"Губи out-of-sample (Sharpe {oos['sharpe']:+.2f})" + (f", въпреки in-sample {is_['sharpe']:+.2f} - вероятна преоптимизация" if is_["sharpe"] > 0.3 else "")))
+        sev += 40
+    elif is_["sharpe"] > 0 and oos["sharpe"] < 0.5 * is_["sharpe"]:
+        notes.append(("medium", f"Out-of-sample е под половината от in-sample ({oos['sharpe']:+.2f} срещу {is_['sharpe']:+.2f})"))
+        sev += 15
+    if oos["sharpe_gross"] > 0.2 and oos["sharpe"] <= 0:
+        notes.append(("high", f"Има сигнал преди разходи (Sharpe {oos['sharpe_gross']:+.2f}), но разходите го изяждат"))
+    be = m.get("breakeven_cost")
+    if be is not None and 0 < be < 1.5 and oos["sharpe"] > 0:
+        notes.append(("medium", f"Чуплив към разходите: при {be:.1f}x по-високи разходи печалбата изчезва"))
+        sev += 15
+    if m.get("delay_sharpe") is not None and oos["sharpe"] > 0 and m["delay_sharpe"] < 0.5 * oos["sharpe"]:
+        notes.append(("medium", f"Зависи от скоростта: с 1 час закъснение Sharpe пада до {m['delay_sharpe']:+.2f}"))
+        sev += 15
+    if m.get("dsr") is not None and m["dsr"] < 0.95:
+        notes.append(("medium" if m["dsr"] > 0.5 else "high",
+                      f"Deflated Sharpe {m['dsr']:.2f} (< 0.95): след {m['n_trials']} пробвани варианта резултатът може да е случаен"))
+        sev += 15 if m["dsr"] > 0.5 else 25
+    if m.get("boot_p") is not None and m["boot_p"] > 0.05 and oos["sharpe"] > 0:
+        notes.append(("medium", f"Bootstrap p = {m['boot_p']:.2f}: печалбата out-of-sample не е статистически значима"))
+        sev += 10
+    if oos.get("trades", 0) < 100:
+        notes.append(("medium", f"Само {oos.get('trades', 0)} сделки out-of-sample - твърде малко за извод"))
+        sev += 10
+    if m.get("top_sym_share") and m["top_sym_share"] > 0.6 and oos["sharpe"] > 0:
+        notes.append(("medium", f"{int(m['top_sym_share'] * 100)}% от печалбата идва от {m['top_sym']}"))
+        sev += 10
+    if m.get("top_year_share") and m["top_year_share"] > 0.6 and oos["sharpe"] > 0:
+        notes.append(("medium", f"{int(m['top_year_share'] * 100)}% от печалбата е от {m['top_year']} г."))
+        sev += 10
+    score = max(0, min(100, int(50 + 40 * oos["sharpe"] - sev * 0.6)))
+    if sev >= 100:
+        status = "ОТХВЪРЛЕН (грешка)"
+    elif oos["sharpe"] <= 0:
+        status = "ОТХВЪРЛЕН"
+    elif sev >= 30:
+        status = "СЪМНИТЕЛЕН"
+    else:
+        status = "ПРЕМИНАВА"
+    return score, status, notes

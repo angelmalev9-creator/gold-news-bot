@@ -8,11 +8,6 @@ on:
     - cron: "7 * * * *"
     - cron: "30 4 * * 0"
   workflow_dispatch:
-    inputs:
-      full:
-        description: "Пълно изследване (бектест + walk-forward)"
-        type: boolean
-        default: true
   push:
     branches: [claude/project-thread-711o28]
     paths: [fx_engine/**, .github/workflows/fx_engine.yml]
@@ -25,32 +20,64 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  run:
+  # пълно сваляне: по един паралелен job за инструмент (само липсващите месеци)
+  fetch:
+    if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        sym: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, XAUUSD, XAGUSD, NAS100, MACRO]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download
+        run: |
+          if [ "${{ matrix.sym }}" = "MACRO" ]; then python -m fx_engine.download macro; else python -m fx_engine.download prices ${{ matrix.sym }}; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fx_${{ matrix.sym }}
+          path: data/fx/
+          if-no-files-found: ignore
+
+  run:
+    needs: fetch
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q -r fx_engine/requirements.txt
+      - uses: actions/download-artifact@v4
+        if: needs.fetch.result != 'skipped'
+        with:
+          path: parts
       - name: Data
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "7 * * * *" ] && [ -f data/fx/EURUSD_H1.csv.gz ]; then
-            python -m fx_engine.download recent
+          mkdir -p data/fx
+          if [ -d parts ]; then
+            for d in parts/fx_*; do s=${d#parts/fx_}; [ "$s" = "MACRO" ] && cp -f $d/*.json data/fx/ 2>/dev/null; [ -f "$d/${s}_H1.csv.gz" ] && cp -f "$d/${s}_H1.csv.gz" data/fx/; done
+            rm -rf parts
           else
-            python -m fx_engine.download prices
-            python -m fx_engine.download macro
+            python -m fx_engine.download recent
           fi
+          ls -la data/fx
       - name: Research (full)
-        if: github.event_name == 'push' || github.event.schedule == '30 4 * * 0' || inputs.full
-        run: |
-          if [ -f fx_engine/research.py ]; then python -m fx_engine.research; fi
+        if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
+        run: python -m fx_engine.research
       - name: Paper step + dashboard
         run: |
-          if [ -f fx_engine/paper.py ]; then python -m fx_engine.paper; fi
-          if [ -f fx_engine/dashboard.py ]; then python -m fx_engine.dashboard; fi
+          python -m fx_engine.paper
+          python -m fx_engine.dashboard
       - name: Commit
+        if: always()
         run: |
           git config user.name "fx-engine"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

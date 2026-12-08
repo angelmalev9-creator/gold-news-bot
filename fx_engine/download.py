@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Сваля данните за двигателя (само stdlib, върви в GitHub Actions):
 
-  python -m fx_engine.download prices [--since 2016-01]   # H1 bid+ask свещи от Dukascopy за 8-те инструмента
+  python -m fx_engine.download prices [SYM]               # H1 bid+ask свещи от Dukascopy за 8-те инструмента
   python -m fx_engine.download macro                      # лихви (FRED/OECD), реални лихви, COT позиции (CFTC)
   python -m fx_engine.download recent                     # само последните дни (за paper стъпката на всеки час)
 
@@ -28,10 +28,10 @@ UA = {"User-Agent": "fx-research-engine (paper only)"}
 BASE = "https://datafeed.dukascopy.com/datafeed/"
 
 
-def _get(url, tries=6):
+def _get(url, tries=5):
     for k in range(tries):
         try:
-            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read()
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read()
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return b""
@@ -125,12 +125,13 @@ def write(sym, rows):
             w.writerow([x[0]] + [round(v, nd) for v in x[1:7]] + [x[7]])
 
 
-def prices(since="2016-01", recent_days=None):
+def prices(since="2016-01", recent_days=None, only=None):
     today = datetime.now(timezone.utc).date()
     cur_month = (today.year, today.month)
     jobs = []
-    have = {sym: read(sym) for sym in C.SYMBOLS}
-    for sym in C.SYMBOLS:
+    symbols = [only] if only else list(C.SYMBOLS)
+    have = {sym: read(sym) for sym in symbols}
+    for sym in symbols:
         months_have = {(datetime.fromtimestamp(t, timezone.utc).year, datetime.fromtimestamp(t, timezone.utc).month)
                        for t in have[sym]}
         if recent_days is None:
@@ -168,13 +169,19 @@ def prices(since="2016-01", recent_days=None):
             return j, r
         return j, day_minutes_to_hours(sym, a)
 
-    fails = 0
-    with ThreadPoolExecutor(8) as ex:
+    fails, done, t0 = 0, 0, time.time()
+    with ThreadPoolExecutor(6) as ex:
         for (kind, sym, a), r in ex.map(run, jobs):
+            done += 1
+            if done % 25 == 0:
+                print(f"  {done}/{len(jobs)} за {time.time() - t0:.0f} s, неуспешни {fails}", flush=True)
             if r is None:
                 fails += 1
                 continue
             have[sym].update(_merge(*r))
+            if done % 60 == 0:                     # междинен запис (ако job-ът бъде прекъснат)
+                for s_ in symbols:
+                    write(s_, have[s_])
     for sym, rows in have.items():
         # махаме незавършения текущ час (свещта още се образува)
         now_h = int(time.time()) // 3600 * 3600
@@ -248,7 +255,7 @@ def macro():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "prices"
     if cmd == "prices":
-        prices(sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == "--since" else "2016-01")
+        prices(only=sys.argv[2] if len(sys.argv) > 2 else None)
     elif cmd == "recent":
         prices(recent_days=4)
     elif cmd == "macro":
