@@ -3,17 +3,19 @@
 EUR/USD снайпер на новини (демо, без истински пари).
 
 Правила:
-  - търгува само силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане),
-    инфлацията (CPI) и цените на производител (PPI). В теста почти цялото предимство е там;
+  - търгува силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане),
+    инфлацията (CPI) и цените на производител (PPI), плюс седмичните молби за помощ при безработица
+    (Unemployment Claims, в четвъртък), когато излизат сами. Тестът на 219 новини за USD и EUR показа,
+    че другите новини дават много сделки, но почти без печалба;
   - посоката: фактът срещу прогнозата от Forex Factory. По-силен долар от очакваното -> продава EUR/USD,
     по-слаб -> купува (безработицата е наобратно: по-висока = по-слаб долар). NFP, CPI m/m и Core CPI m/m тежат двойно;
   - вход 1 секунда след новината на истинската цена на брокера (купува на ask, продава на bid);
-  - стоп 5 пипа. При +5 пипа стопът отива на входа, после се плъзга на 5 пипа зад най-добрата цена
-    (трейлинг тейк профит, без фиксирана цел). Изход най-късно след 15 мин;
-  - риск 0.5% от сметката на сделка (€50 от €10 000).
+  - стоп 5 пипа. При +3 пипа стопът се плъзга на 3 пипа зад най-добрата цена (трейлинг тейк профит,
+    без фиксирана цел). Изход най-късно след 5 мин;
+  - риск 1% от сметката на сделка (€100 от €10 000).
 
 Как работи демото: GitHub пуска бота на всеки 5 мин, затова не може да влезе за 1 секунда. След всяка новина
-ботът взима факта от официалното API на BLS и тиковете на EUR/USD (bid/ask) от Dukascopy и записва сделката
+ботът взима факта от официалното API на BLS (молбите - от FRED) и тиковете на EUR/USD (bid/ask) от Dukascopy и записва сделката
 точно както би я направил снайпер, който влиза 1 секунда след новината. На живо това изисква платен
 новинарски фийд и сървър до брокера.
 """
@@ -32,15 +34,16 @@ import gold_bot as gb
 import ff_news
 
 STATE = os.path.join(gb.DATA, "eu_state.json")
-TICKS = os.path.join(gb.DATA, "snipe", "duka_EURUSD.json.gz")      # тиковете за бектеста
+TICKS = os.path.join(gb.DATA, "snipe", "eurusd_news.json.gz")      # тиковете за бектеста (USD и EUR новини)
 START = 10000.0
-RISK_PCT = 0.5
-RISK = START * RISK_PCT / 100                                        # €50
+RISK_PCT = 1.0
+RISK = START * RISK_PCT / 100                                        # €100
 PIP = 0.0001
-LIVE = dict(lat=1, sl=5, be=5, trail=5, tp=None, hold=900, only_bls=True)
-SHOW = [("Снайперът: новините на BLS (NFP, CPI, PPI), вход 1 сек, стоп 5 пипа, трейлинг 5 пипа", LIVE),
-        ("Същото, но всички червени новини за долара", dict(LIVE, only_bls=False)),
-        ("Фиксирана цел 10 пипа вместо трейлинг, изход до 60 сек", dict(LIVE, be=None, trail=None, tp=10, hold=60)),
+LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live")
+SHOW = [("Снайперът: BLS + молбите за помощ при безработица, вход 1 сек, стоп 5 пипа, трейлинг 3 пипа, до 5 мин", LIVE),
+        ("Само новините на BLS (без молбите)", dict(LIVE, news="bls")),
+        ("Старите настройки: трейлинг 5 пипа, до 15 мин", dict(LIVE, trail=5, hold=900)),
+        ("Всички новини за USD и EUR (червени и средни)", dict(LIVE, news="all")),
         ("Вход 2 сек след новината", dict(LIVE, lat=2)),
         ("Вход 5 сек след новината", dict(LIVE, lat=5))]
 
@@ -55,7 +58,10 @@ BLS = {"Non-Farm Employment Change": ("CES0000000001", "chg"),
        "Core CPI y/y": ("CUUR0000SA0L1E", "yy"),
        "PPI m/m": ("WPSFD4", "mm"),
        "Core PPI m/m": ("WPSFD49104", "mm")}
+CLAIMS = "Unemployment Claims"
+TRADE = set(BLS) | {CLAIMS}                                          # новините, на които стреля на живо
 BLS_URL = "https://api.bls.gov/publicAPI/v1/timeseries/data/"
+FRED_CLAIMS = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA&cosd={d}"
 DUKA = "https://datafeed.dukascopy.com/datafeed/EURUSD/{y}/{m:02d}/{d:02d}/{h:02d}h_ticks.bi5"
 UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)"}
 
@@ -84,17 +90,30 @@ def surprise(group):
         s = 1 if a > f else -1
         if any(k in e["name"] for k in INV):
             s = -s
+        if e["cur"] == "EUR":                                        # по-силно евро = по-слаб долар спрямо него
+            s = -s
         sc += s * (2 if e["name"] in HEAVY else 1)
         used.append({"name": e["name"], "actual": e["actual"], "forecast": e["forecast"], "usd": s})
     return (1 if sc > 0 else -1 if sc < 0 else 0), used
 
 
-def groups(events, only_bls=True):
+def groups(events, news="live"):
+    """live: новините на BLS (само те от групата) + молбите, когато излизат сами; bls: само BLS;
+    all: всички червени и средни за USD и EUR. В теста молбите заедно с друга новина губят, затова там не стреля."""
     g = {}
     for e in events:
-        if e["cur"] == "USD" and e["impact"] == "high":
+        if (e["impact"] in ("high", "medium") or e["name"] == CLAIMS) and e["cur"] in (("USD", "EUR") if news == "all" else ("USD",)):
             g.setdefault(e["t"], []).append(e)
-    return {t: v for t, v in g.items() if not only_bls or is_bls(v)}
+    if news == "all":
+        return g
+    out = {}
+    for t, v in g.items():
+        b = [e for e in v if e["name"] in BLS]
+        if b:
+            out[t] = b
+        elif news == "live" and all(e["name"] == CLAIMS for e in v):
+            out[t] = v
+    return out
 
 
 def bls_actuals(group, t):
@@ -128,6 +147,17 @@ def bls_actuals(group, t):
         elif kind == "yy" and yago:
             out[n] = f"{round(100 * (cur / yago - 1), 1):.1f}%"
     return out
+
+
+def fred_claims(t):
+    """Молбите за помощ при безработица за седмицата, завършила в съботата преди новината. "181K" или None."""
+    g = time.gmtime(t)
+    sat = time.strftime("%Y-%m-%d", time.gmtime(t - ((g.tm_wday - 5) % 7) * 86400))
+    req = urllib.request.Request(FRED_CLAIMS.format(d=time.strftime("%Y-%m-%d", time.gmtime(t - 40 * 86400))), headers=UA)
+    rows = urllib.request.urlopen(req, timeout=30).read().decode().strip().splitlines()[1:]
+    val = dict(r.split(",")[:2] for r in rows if "," in r)
+    v = val.get(sat)
+    return f"{round(float(v) / 1000):d}K" if v not in (None, "", ".") else None
 
 
 # ------------------------------------------------------------------ тиковете
@@ -232,7 +262,7 @@ def backtest(events):
         D = {int(k): v for k, v in json.load(f).items() if v}
     var = []
     for name, P in SHOW:
-        G = groups(events, P["only_bls"])
+        G = groups(events, P["news"])
         tr = []
         for T in sorted(D):
             if T not in G:
@@ -271,7 +301,7 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
         with open(STATE, encoding="utf-8") as f:
             st = json.load(f)
     cal = ff_news.refresh()
-    G = groups(cal["events"], True)
+    G = groups(cal["events"], "live")
     changed = not os.path.exists(STATE)
     for T in sorted(G):
         k = str(T)
@@ -281,17 +311,20 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
         rec["tries"] = rec.get("tries", 0) + 1
         try:
             group = [dict(e) for e in G[T]]
-            if not all(e.get("actual") for e in group if e["name"] in BLS):
+            if not all(e.get("actual") for e in group):
                 act = rec.get("act")                       # пазим факта, за да не питаме BLS отново (лимит 25/ден)
                 if act is None:
-                    act = bls_actuals(group, T)
+                    act = bls_actuals(group, T) if is_bls(group) else {}
+                    if act is not None and any(e["name"] == CLAIMS for e in group):
+                        c = fred_claims(T)
+                        act = None if c is None else dict(act, **{CLAIMS: c})
                 if act is None:
-                    rec["note"] = "BLS още няма новите данни"
-                    raise RuntimeError("no BLS data yet")
+                    rec["note"] = "още няма новите данни (BLS/FRED)"
+                    raise RuntimeError("no actual yet")
                 rec["act"] = act
                 for e in group:
                     if e["name"] in act and not e.get("actual"):
-                        e["actual"], e["src"] = act[e["name"]], "BLS"
+                        e["actual"], e["src"] = act[e["name"]], ("FRED" if e["name"] == CLAIMS else "BLS")
             rec["news"] = [{"name": e["name"], "actual": e.get("actual", ""), "forecast": e.get("forecast", ""),
                             "previous": e.get("previous", ""), "src": e.get("src", "Forex Factory")} for e in group]
             d, used = surprise(group)

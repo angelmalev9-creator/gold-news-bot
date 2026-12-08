@@ -1112,9 +1112,9 @@ function htBudget(C){
     `<div class="note" style="margin-top:6px">За 1% риск на сделка трябва сметка поне ${eur(per*100,false)}. С по-малка сметка най-малкият лот вече е голям риск. Демото е €${D.cfg.start_balance.toLocaleString('bg-BG')}, затова €${C.risk_eur} на сделка.</div>`;
 }
 const pip = v => (v>0?'+':'') + v.toFixed(1) + ' п.';
-function euNews(n){ return n.map(e=>`${esc(e.name)}${e.actual!==undefined?`: <b>${esc(e.actual||'-')}</b> срещу ${esc(e.forecast||'-')}`:` (прогноза ${esc(e.forecast||'-')}, предишна ${esc(e.previous||'-')})`}${e.src==='BLS'?' <span class="muted small">BLS</span>':''}`).join('<br>'); }
+function euNews(n){ return n.map(e=>`${esc(e.name)}${e.actual!==undefined?`: <b>${esc(e.actual||'-')}</b> срещу ${esc(e.forecast||'-')}`:` (прогноза ${esc(e.forecast||'-')}, предишна ${esc(e.previous||'-')})`}${e.src&&e.src!=='Forex Factory'?' <span class="muted small">'+esc(e.src)+'</span>':''}`).join('<br>'); }
 function renderEu(){
-  const C = D.eu, B = C.bt, V = B ? B.variants : [], S = C.stats, v0 = V[0] ? V[0].stats : null, v2 = V[3] ? V[3].stats : null;
+  const C = D.eu, B = C.bt, V = B ? B.variants : [], S = C.stats, v0 = V[0] ? V[0].stats : null, v2f = V.find(v=>v.params && v.params.lat===2), v2 = v2f ? v2f.stats : null, v5f = V.find(v=>v.params && v.params.lat===5);
   const nowS = Date.now()/1000, nx = (C.upcoming||[]).find(u=>u.t > nowS);
   const k = [['Баланс (демо)', eur(C.balance,false)], ['P&L на живо', `<span class="${cls(S.pnl)}">${eur(S.pnl)}</span> <span class="small muted">${S.n} сделки</span>`],
     ['Следваща новина', nx ? `<span class="small">${fmtT(nx.t)}</span><div class="small muted">${nx.news.map(e=>esc(e.name)).slice(0,2).join(', ')}</div>` : '<span class="small muted">няма в следващите 2 седмици</span>'],
@@ -1124,11 +1124,11 @@ function renderEu(){
   kpiRow(k);
   const P = C.params;
   $('#euNote').innerHTML = `Отделна демо сметка €${C.start_balance.toLocaleString('bg-BG')}, риск <b>${C.risk_pct}%</b> (€${C.risk_eur}) на сделка. ` +
-    `<b>1. Кога стреля:</b> само на силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане), инфлацията (CPI) и цените на производител (PPI). Около 3-4 пъти в месеца. ` +
+    `<b>1. Кога стреля:</b> на силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане), инфлацията (CPI) и цените на производител (PPI), плюс седмичните молби за помощ при безработица (Unemployment Claims, в четвъртък), когато излизат сами. Около 4-5 пъти в месеца. Другите новини за USD и EUR са тествани (таблицата долу): дават много сделки, но почти без печалба и с по-голяма просадка. ` +
     `<b>2. Посока:</b> фактът срещу прогнозата. Долар по-силен от очакваното = продава EUR/USD, по-слаб = купува. ` +
     `<b>3. Вход:</b> ${P.lat} секунда след новината, на истинската цена на брокера (ask при покупка, bid при продажба), затова спредът при новини е вътре в резултата. ` +
-    `<b>4. Стоп и трейлинг тейк профит:</b> стоп ${P.sl} пипа. При +${P.be} пипа стопът отива на входа, после се плъзга на ${P.trail} пипа зад най-добрата цена. Изход най-късно след ${P.hold/60} мин. ` +
-    `<b>Важно:</b> GitHub пуска бота на всеки 5 мин, а снайперът трябва да влезе за 1 секунда. Затова след всяка новина ботът взима факта от API на BLS и тиковете на EUR/USD от Dukascopy и записва сделката така, както би я направил снайпер, влязъл 1 сек след новината. На живо това изисква платен новинарски фийд и сървър до брокера. Ако влезе 2 секунди по-късно, бектестът вече е на загуба.`;
+    `<b>4. Стоп и трейлинг тейк профит:</b> стоп ${P.sl} пипа. При +${Math.min(P.be,P.trail)} пипа стопът отива на входа, после се плъзга на ${P.trail} пипа зад най-добрата цена. Изход най-късно след ${P.hold/60} мин. ` +
+    `<b>Важно:</b> GitHub пуска бота на всеки 5 мин, а снайперът трябва да влезе за 1 секунда. Затова след всяка новина ботът взима факта от API на BLS (молбите - от FRED) и тиковете на EUR/USD от Dukascopy и записва сделката така, както би я направил снайпер, влязъл 1 сек след новината. На живо това изисква платен новинарски фийд и сървър до брокера.` + (v2 && v5f ? ` Скоростта е всичко: ако влезе 2 секунди по-късно, бектестът пада до ${eur(v2.pnl)}, а при 5 секунди е ${eur(v5f.stats.pnl)}.` : '');
   $('#euNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(C.started)} · проверява на всеки 5 мин` + (C.px ? ` · EUR/USD сега <b>${C.px.toFixed(5)}</b>` : '') +
     (nx ? `<div class="why">Следваща новина: ${fmtT(nx.t)} · ${nx.news.map(e=>esc(e.name)+(e.forecast?' (прогноза '+esc(e.forecast)+')':'')).join(', ')}</div>` : '');
   $('#euNextT').innerHTML = '<tr><th>Час</th><th>Новини (прогноза)</th></tr>' + ((C.upcoming||[]).length ? C.upcoming.map(u=>`<tr><td style="white-space:nowrap">${fmtT(u.t)}</td><td class="small">${euNews(u.news)}</td></tr>`).join('') : '<tr><td colspan="2" class="muted">Няма новини на BLS в следващите 2 седмици.</td></tr>');
@@ -1139,7 +1139,7 @@ function renderEu(){
       `<td class="num ${x?cls(x.pnl):''}">${x?eur(x.pnl):''}</td></tr>`; }).join('') : '<tr><td colspan="4" class="muted">Още няма новини след старта. Първата е в таблицата вляво.</td></tr>');
   $('#euBtT').innerHTML = '<tr><th>Вариант</th><th class="num">Сделки</th><th class="num">Печеливши</th><th class="num">P&L (риск €' + C.risk_eur + ')</th><th class="num">Макс. просадка</th><th class="num">PF</th></tr>' +
     V.map(v=>`<tr><td>${esc(v.name)}</td><td class="num">${v.stats.n}</td><td class="num">${v.stats.winrate}%</td><td class="num ${cls(v.stats.pnl)}">${eur(v.stats.pnl)}</td><td class="num">${eur(-v.stats.dd)}</td><td class="num">${v.stats.pf ?? '-'}</td></tr>`).join('') +
-    (B ? `<tr><td colspan="6" class="note">${B.events} червени новини за долара от ${fmtD(B.from)} до ${fmtD(B.to)}, за които Dukascopy върна тиковете (част от часовете не дойдоха). Пробата е малка, затова резултатът е ориентир, не гаранция. Спредът при новините е средно 1.4 пипа срещу 0.3 нормално.</td></tr>` : '');
+    (B ? `<tr><td colspan="6" class="note">${B.events} новини за USD и EUR от ${fmtD(B.from)} до ${fmtD(B.to)}, за които Dukascopy върна тиковете (част от часовете не дойдоха). Пробата е малка, затова резултатът е ориентир, не гаранция. Спредът при новините е средно 1.4 пипа срещу 0.3 нормално.</td></tr>` : '');
   const bt = V[0] ? V[0].trades.slice().reverse() : [];
   $('#euTrT').innerHTML = '<tr><th>Новина</th><th>Посока</th><th class="num">Вход → изход</th><th>Изход</th><th class="num">P&L</th></tr>' +
     bt.map(x=>`<tr><td style="white-space:nowrap">${fmtT(x.t)}<div class="why">${(x.news||[]).map(esc).join(', ')}</div></td><td class="side-${x.side}">${x.side==='BUY'?'▲ BUY':'▼ SELL'}<div class="why">${x.lots} лота · спред ${x.spread} п.</div></td>` +

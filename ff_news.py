@@ -45,7 +45,7 @@ def load():
 def save(cal):
     by = {}
     for e in cal["events"]:
-        if e["impact"] not in KEEP:
+        if e["impact"] not in KEEP and e["name"] != "Unemployment Claims":    # молбите трябват на EUR/USD снайпера (FF ги вече дава с ниско значение)
             continue
         k = (e["t"], e["cur"], e["name"])
         if k not in by or e.get("actual"):                  # записът с actual печели
