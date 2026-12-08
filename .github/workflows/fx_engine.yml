@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         sym: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, XAUUSD, XAGUSD, NAS100, MACRO]
     steps:

@@ -28,14 +28,18 @@ UA = {"User-Agent": "fx-research-engine (paper only)"}
 BASE = "https://datafeed.dukascopy.com/datafeed/"
 
 
-def _get(url, tries=5):
+PAUSE = float(os.environ.get("FX_PAUSE", "0.25"))   # пауза между заявките (Dukascopy връща 503 при натиск)
+
+
+def _get(url, tries=6):
     for k in range(tries):
         try:
+            time.sleep(PAUSE)
             return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read()
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return b""
-            time.sleep(2 * (k + 1) ** 1.5)
+            time.sleep((20 if e.code in (429, 503) else 2) * (k + 1))
         except Exception:
             time.sleep(2 * (k + 1) ** 1.5)
     return None
@@ -170,7 +174,7 @@ def prices(since="2016-01", recent_days=None, only=None):
         return j, day_minutes_to_hours(sym, a)
 
     fails, done, t0 = 0, 0, time.time()
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(int(os.environ.get("FX_THREADS", "3"))) as ex:
         for (kind, sym, a), r in ex.map(run, jobs):
             done += 1
             if done % 25 == 0:
