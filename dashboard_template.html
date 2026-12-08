@@ -2,7 +2,6 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="60">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gold News Bot - Dashboard (ДЕМО)</title>
 <style>
@@ -51,6 +50,16 @@
   .ck{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px} .ck b{width:16px;flex:none;text-align:center}
   @media (min-width:1001px){#euSec .grid2{grid-template-columns:1fr 1fr}}
   #euSec .grid2>*{min-width:0}
+  .rpbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+  .rpbar label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;max-width:100%;min-width:0}
+  .rpbar select{max-width:100%;min-width:0;text-overflow:ellipsis}
+  #rpVar{max-width:min(520px,calc(100vw - 140px))}
+  .rpbar input,.rpbar select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;font-size:13px}
+  .rpbar button{background:var(--surface);color:var(--text);border:1px solid var(--line);padding:6px 11px;border-radius:8px;cursor:pointer;font-size:13px}
+  .rpper{display:flex;flex-wrap:wrap;gap:6px}
+  .rpbar button.on{border-color:var(--price);color:#fff}
+  .rpbar button.rpgo{border-color:var(--price);background:#16263a;font-weight:600}
+  #rpT tr.cur td{background:#1d2a3a}
   @media (max-width:1000px){.grid2{grid-template-columns:1fr}}
   .note{font-size:12px;color:var(--muted)}
   .st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;border:1px solid var(--line)}
@@ -232,6 +241,26 @@
   </div>
   <div id="euSec" style="display:none">
     <div class="card"><h2>EUR/USD снайпер на новини - как работи</h2><div class="note" id="euNote"></div><div class="now" id="euNow" style="margin-top:8px"></div></div>
+    <div class="card" id="rpCard"><h2>Реплей: как би търгувал снайперът в миналото</h2>
+      <div class="rpbar">
+        <span class="rpper"><button data-rp="1">Последния ден</button><button data-rp="7">Последната седмица</button><button data-rp="30">Последния месец</button><button data-rp="90">Последните 3 месеца</button><button data-rp="365">Последната година</button><button data-rp="all">Всичко</button></span>
+      </div>
+      <div class="rpbar">
+        <label>От <input type="date" id="rpFrom"></label><label>До <input type="date" id="rpTo"></label>
+        <label>Вариант <select id="rpVar"></select></label>
+        <label>Начален депозит € <input type="number" id="rpDep" min="10" step="10" style="width:90px"></label>
+        <label>Риск <select id="rpRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option></select></label>
+        <label><select id="rpMode"><option value="fix">от вложените пари (сумата на риска не расте)</option><option value="cmp">от текущата сметка (расте с печалбата)</option></select></label>
+      </div>
+      <div class="rpbar"><button id="rpPlay" class="rpgo">▶ Пусни реплея</button><label>Скорост <select id="rpSpeed"><option value="1">1×</option><option value="3">3×</option><option value="10">10×</option></select></label><span class="small muted" id="rpStatus"></span></div>
+      <div class="kpis" id="rpK" style="margin-top:12px"></div>
+      <div class="grid2">
+        <div><div class="small muted" style="margin-bottom:4px">Сметката сделка по сделка</div><svg id="rpEq" style="width:100%;height:260px;display:block"></svg></div>
+        <div><div class="small muted" style="margin-bottom:4px" id="rpPathH">Цената по време на сделката (пипове от входа)</div><svg id="rpPath" style="width:100%;height:260px;display:block"></svg></div>
+      </div>
+      <div class="note" id="rpNote" style="margin:8px 0"></div>
+      <div class="scroll" style="max-height:360px"><table id="rpT"></table></div>
+    </div>
     <div class="grid2">
       <div class="card"><h2 id="euPathH">Последната новина секунда по секунда</h2>
         <svg id="euPath" style="width:100%;height:320px;display:block"></svg>
@@ -413,7 +442,9 @@ else $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО н
   (D.cfg.entry_delay_min ? ` · влиза ${D.cfg.entry_delay_min} мин след новината` : '') +
   ` · до ${D.cfg.hold_hours} ч · праг ${D.cfg.threshold}` + ((D.cfg.filters||[]).length ? ` · индикатори: ${D.cfg.filters.map(f=>({rsi:'RSI',rsi_mr:'RSI (връщане)',trend:'EMA50 тренд',bb:'Bollinger'}[f]||f)).join(', ')}` : '');
 if (D.live_px) $('#px').innerHTML = `Злато сега: <b>${D.live_px.toFixed(2)}</b>`;
-$('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута';
+$('#gen').textContent = 'Обновено ' + new Date(D.generated*1000).toLocaleTimeString('bg-BG') + ' · страницата се презарежда всяка минута (освен докато гледаш реплея)';
+let RPHOLD = 0;
+setInterval(()=>{ if (Date.now() - RPHOLD > 10*60*1000) location.reload(); }, 60000);
 
 document.querySelectorAll('.tabs button').forEach(b=>{
   if (ONLY && !(ONLY.includes(b.dataset.tab) || (NEWS && ['paper','bt'].includes(b.dataset.tab)))) { b.style.display='none'; return; }
@@ -1144,7 +1175,7 @@ function renderEu(){
   $('#euTrT').innerHTML = '<tr><th>Новина</th><th>Посока</th><th class="num">Вход → изход</th><th>Изход</th><th class="num">P&L</th></tr>' +
     bt.map(x=>`<tr><td style="white-space:nowrap">${fmtT(x.t)}<div class="why">${(x.news||[]).map(esc).join(', ')}</div></td><td class="side-${x.side}">${x.side==='BUY'?'▲ BUY':'▼ SELL'}<div class="why">${x.lots} лота · спред ${x.spread} п.</div></td>` +
       `<td class="num">${x.entry.toFixed(5)} → ${x.exit.toFixed(5)}</td><td>${esc(x.reason)}<div class="why">${pip(x.pips)} за ${Math.max(0,x.exit_t-x.entry_t)} сек · ${x.r>0?'+':''}${x.r}R</div></td><td class="num ${cls(x.pnl)}">${eur(x.pnl)}</td></tr>`).join('');
-  drawEuPath(); drawEuChart();
+  drawEuPath(); drawEuChart(); rpInit();
 }
 function drawEuPath(){
   const C = D.eu, live = (C.history||[]).find(r=>r.trade && r.path && r.path.length), L = live ? {trade:live.trade, path:live.path} : (C.bt && C.bt.last);
@@ -1180,6 +1211,138 @@ function drawEuChart(){
   [...new Set(ev)].forEach(t=>{ s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="#e76624" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${X(t)+3}" y="${m.t+10}" fill="#e76624" font-size="10">BLS</text>`; });
   s+=`<line x1="${X(D.generated)}" x2="${X(D.generated)}" y1="${m.t}" y2="${H-m.b}" stroke="#555"/><text x="${X(D.generated)-4}" y="${m.t+10}" fill="#9c9c9c" font-size="10" text-anchor="end">сега</text>`;
   svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
+}
+// ---------------------------------------------------------------- реплей на EUR/USD снайпера
+const RP = Object.assign({per:'30', from:'', to:'', v:0, dep:10000, risk:1, mode:'fix', speed:1}, JSON.parse(localStorage.getItem('euRp')||'{}'));
+let rpAnim = null, rpInited = false;
+function rpSave(){ RPHOLD = Date.now(); localStorage.setItem('euRp', JSON.stringify(RP)); }
+function rpDay(t){ const d=new Date(t*1000); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function rpInit(){
+  const C = D.eu, V = (C.bt && C.bt.variants) || [];
+  if (!rpInited) {
+    rpInited = true;
+    document.querySelectorAll('#rpCard [data-rp]').forEach(b=>b.onclick=()=>{ RP.per=b.dataset.rp; RP.from=''; RP.to=''; rpStop(); rpSave(); rpRun(); });
+    $('#rpFrom').onchange = $('#rpTo').onchange = ()=>{ RP.per='custom'; RP.from=$('#rpFrom').value; RP.to=$('#rpTo').value; rpStop(); rpSave(); rpRun(); };
+    $('#rpVar').onchange = ()=>{ RP.v=+$('#rpVar').value; rpStop(); rpSave(); rpRun(); };
+    $('#rpDep').onchange = ()=>{ RP.dep=Math.max(10, +$('#rpDep').value||10000); rpStop(); rpSave(); rpRun(); };
+    $('#rpRisk').onchange = ()=>{ RP.risk=+$('#rpRisk').value; rpStop(); rpSave(); rpRun(); };
+    $('#rpMode').onchange = ()=>{ RP.mode=$('#rpMode').value; rpStop(); rpSave(); rpRun(); };
+    $('#rpSpeed').onchange = ()=>{ RP.speed=+$('#rpSpeed').value; rpSave(); };
+    $('#rpPlay').onclick = ()=>{ RPHOLD = Date.now(); if (rpAnim) rpStop(); else rpPlay(); };
+  }
+  $('#rpVar').innerHTML = V.map((v,i)=>`<option value="${i}">${i===0?'Сегашният: ':''}${esc(v.name)}</option>`).join('');
+  if (RP.v >= V.length) RP.v = 0;
+  $('#rpVar').value = RP.v; $('#rpDep').value = RP.dep; $('#rpRisk').value = RP.risk; $('#rpMode').value = RP.mode; $('#rpSpeed').value = RP.speed;
+  if (!rpAnim) rpRun();
+}
+function rpData(){
+  const C = D.eu, V = (C.bt && C.bt.variants) || [], v = V[RP.v] || {rp:[], params:C.params};
+  let tr = (v.rp||[]).slice();
+  if (RP.v === 0) {                                   // сделките на живо след старта на демото
+    const seen = new Set(tr.map(x=>x.t));
+    (C.trades||[]).forEach(x=>{ if (!seen.has(x.t)) tr.push({t:x.t, e:x.entry_t, x:x.exit_t, s:x.side==='BUY'?1:-1, r:x.r, p:x.pips, why:x.reason, en:x.entry, ex:x.exit, sp:x.spread, n:(x.news||[]).join(', '), live:1}); });
+  }
+  tr.sort((a,b)=>a.e-b.e);
+  const now = Date.now()/1000;
+  let a = 0, b = now + 86400;
+  if (RP.per === 'custom') { if (RP.from) a = new Date(RP.from+'T00:00:00').getTime()/1000; if (RP.to) b = new Date(RP.to+'T23:59:59').getTime()/1000; }
+  else if (RP.per !== 'all') a = now - (+RP.per)*86400;
+  const inP = tr.filter(x=>x.e>=a && x.e<=b);
+  let bal = RP.dep, peak = bal, dd = 0, ddp = 0, rows = [];
+  for (const x of inP) {
+    if (bal <= 0) break;
+    const risk = (RP.mode==='fix' ? RP.dep : bal) * RP.risk/100, pnl = Math.max(-bal, x.r*risk);
+    bal += pnl; peak = Math.max(peak, bal); dd = Math.max(dd, peak-bal); ddp = Math.max(ddp, peak>0 ? 100*(peak-bal)/peak : 0);
+    rows.push(Object.assign({risk, pnl, bal}, x));
+  }
+  return {v, a, b, all:tr, rows, bal, dd, ddp};
+}
+function rpKpis(R, upto){
+  const rows = R.rows.slice(0, upto), n = rows.length, w = rows.filter(r=>r.pnl>0).length, bal = n ? rows[n-1].bal : RP.dep, pnl = bal - RP.dep;
+  const span = Math.max(1, ((RP.per==='all'||RP.per==='custom') && n ? (rows[n-1].e - rows[0].e)/86400 : (RP.per==='all'||RP.per==='custom' ? 1 : +RP.per)));
+  const k = [['Сделки', `${n} <span class="small muted">~${(n/span*30.4).toFixed(1)} на месец</span>`], ['Печеливши', n ? `${Math.round(100*w/n)}%` : '-'],
+    ['Сметката', `${eur(RP.dep,false)} <span class="small muted">→</span> ${eur(bal,false)}`],
+    ['Печалба', `<span class="${cls(pnl)}">${eur(pnl)}</span> <span class="small muted">${(100*pnl/RP.dep>0?'+':'')}${(100*pnl/RP.dep).toFixed(1)}%</span>`],
+    ['Най-голяма просадка', `${eur(-R.dd)} <span class="small muted">${R.ddp.toFixed(1)}%</span>`]];
+  $('#rpK').innerHTML = k.map(([l,v])=>`<div class="kpi"><div class="muted small">${l}</div><div class="v" style="font-size:18px">${v}</div></div>`).join('');
+}
+function rpRun(){
+  const C = D.eu, R = rpData();
+  document.querySelectorAll('#rpCard [data-rp]').forEach(b=>b.classList.toggle('on', b.dataset.rp===RP.per));
+  $('#rpFrom').value = RP.per==='custom' ? RP.from : rpDay(R.a || (R.all[0]||{e:Date.now()/1000}).e); $('#rpTo').value = RP.per==='custom' ? RP.to : rpDay(Math.min(R.b, Date.now()/1000));
+  rpKpis(R, R.rows.length); rpEq(R, R.rows.length); rpTable(R, -1);
+  const last = R.rows.length ? R.rows[R.rows.length-1] : null;
+  if (last) rpPath(last, 1); else { $('#rpPath').innerHTML=''; $('#rpPathH').textContent='Цената по време на сделката (пипове от входа)'; }
+  const sl = (R.v.params||C.params).sl, minEur = 0.01*sl*10/1.16, r0 = RP.dep*RP.risk/100;
+  const before = R.all.filter(x=>x.e<R.a).pop(), after = R.all.find(x=>x.e>R.b), nx = (C.upcoming||[]).find(u=>u.t>Date.now()/1000);
+  $('#rpNote').innerHTML = (R.rows.length ? '' : `<b>В този период снайперът не е стрелял:</b> търгува само силните новини (около 4-5 пъти в месеца). ${before?'Последната сделка преди това е на '+fmtT(before.e)+'. ':''}${nx?'Следващата новина е на '+fmtT(nx.t)+'. ':''}`) +
+    `Рискът на сделка е ${RP.risk}% ${RP.mode==='fix'?`от вложените €${RP.dep.toLocaleString('bg-BG')}, т.е. винаги ${eur(r0,false)}`:'от текущата сметка, т.е. расте с печалбата и пада със загубата'}. ` +
+    (r0 < minEur ? `<b>Внимание:</b> най-малкият лот при брокерите е 0.01, а с ${sl} пипа стоп той рискува около ${eur(minEur,false)}. С депозит €${RP.dep} рискът реално ще е по-голям от ${RP.risk}%. ` : '') +
+    `Сделките до ${fmtD(C.bt.to)} са от бектеста на истинските цени на брокера (вход 1 сек след новината), след това са сделките на живо в демото. Миналите резултати не гарантират бъдещите.`;
+}
+function rpTable(R, cur){
+  $('#rpT').innerHTML = '<tr><th>Новина</th><th>Посока</th><th class="num">Вход → изход</th><th>Изход</th><th class="num">Риск</th><th class="num">P&L</th><th class="num">Сметката</th></tr>' +
+    R.rows.map((x,i)=>`<tr class="${i===cur?'cur':''}" id="rpRow${i}"><td style="white-space:nowrap">${fmtT(x.t)}${x.live?' <span class="badge">на живо</span>':''}<div class="why">${esc(x.n)}</div></td><td class="side-${x.s>0?'BUY':'SELL'}">${x.s>0?'▲ BUY':'▼ SELL'}</td>` +
+      `<td class="num">${x.en.toFixed(5)} → ${x.ex.toFixed(5)}</td><td>${esc(x.why)}<div class="why">${x.p>0?'+':''}${x.p} п. за ${Math.max(0,x.x-x.e)} сек · ${x.r>0?'+':''}${x.r}R</div></td>` +
+      `<td class="num">${eur(x.risk,false)}</td><td class="num ${cls(x.pnl)}">${eur(x.pnl)}</td><td class="num">${eur(x.bal,false)}</td></tr>`).join('') ||
+    '<tr><td colspan="7" class="muted">Няма сделки в избрания период.</td></tr>';
+}
+function rpEq(R, upto){
+  const svg = $('#rpEq'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:70,r:12,t:12,b:26};
+  if (Wd < 150) return;
+  const rows = R.rows, pts = [[rows.length ? rows[0].e - 3600 : R.a, RP.dep]].concat(rows.slice(0, upto).map(x=>[x.x, x.bal]));
+  const T0 = rows.length ? rows[0].e - 3600 : R.a, T1 = rows.length ? rows[rows.length-1].x + 3600 : R.b;
+  let lo = Math.min(RP.dep, ...rows.map(x=>x.bal)), hi = Math.max(RP.dep, ...rows.map(x=>x.bal)); if (hi-lo < RP.dep*0.01) { hi += RP.dep*0.01; lo -= RP.dep*0.01; } const pad=(hi-lo)*.08; lo-=pad; hi+=pad;
+  const X = t => m.l + (t-T0)/((T1-T0)||1)*(Wd-m.l-m.r), Y = v => m.t + (1-(v-lo)/(hi-lo))*(H-m.t-m.b);
+  let s = '';
+  for (let g=0; g<=4; g++){ const v=lo+(hi-lo)*g/4; s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2a2a"/><text x="${m.l-6}" y="${Y(v)+4}" fill="#9c9c9c" font-size="11" text-anchor="end">€${Math.round(v).toLocaleString('bg-BG')}</text>`; }
+  const days = (T1-T0)/86400, step = days > 200 ? 'm' : days > 20 ? 'w' : 'd'; let lx = -99;
+  for (let t = Math.ceil(T0/86400)*86400; t < T1; t += 86400) { const d = new Date(t*1000);
+    if ((step==='m' && d.getDate()!==1) || (step==='w' && d.getDay()!==1)) continue; if (X(t)-lx < 60) continue; lx = X(t);
+    s += `<text x="${X(t)}" y="${H-8}" fill="#9c9c9c" font-size="11" text-anchor="middle">${d.toLocaleDateString('bg-BG',step==='m'?{month:'short',year:'2-digit'}:{day:'2-digit',month:'2-digit'})}</text>`; }
+  s += `<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(RP.dep)}" y2="${Y(RP.dep)}" stroke="#555" stroke-dasharray="3 3"/>`;
+  let d = `M${X(pts[0][0]).toFixed(1)} ${Y(pts[0][1]).toFixed(1)}`; for (let i=1;i<pts.length;i++) d += ` H${X(pts[i][0]).toFixed(1)} V${Y(pts[i][1]).toFixed(1)}`;
+  s += `<path d="${d}" fill="none" stroke="#5f9fe0" stroke-width="2"/>`;
+  rows.slice(0, upto).forEach(x=>{ s += `<circle cx="${X(x.x)}" cy="${Y(x.bal)}" r="4" fill="${x.pnl>0?'var(--buy)':'var(--sell)'}" stroke="#191919" stroke-width="2"><title>${fmtT(x.t)} · ${esc(x.n)} · ${eur(x.pnl)} · сметката ${eur(x.bal,false)}</title></circle>`; });
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
+}
+function rpPath(x, frac){
+  const svg = $('#rpPath'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:44,r:12,t:24,b:26};
+  const P = (D.eu.bt.paths||{})[String(x.t)];
+  $('#rpPathH').textContent = `Цената по време на сделката (пипове от входа): ${fmtT(x.t)}`;
+  if (!P || RP.v !== 0 || Wd < 150) { svg.innerHTML = `<text x="10" y="30" fill="#9c9c9c" font-size="12">${RP.v!==0?'Анимацията на цената е за сегашния вариант.':'Няма секундни цени за тази сделка.'}</text>`; return; }
+  const sl = (D.eu.params||{}).sl || 5, T0 = P[0][0], T1 = P[P.length-1][0], tEnd = T0 + (T1-T0)*frac;
+  let lo = Math.min(-sl-1, ...P.map(p=>p[1]*x.s)), hi = Math.max(3, ...P.map(p=>p[1]*x.s)); const pad=(hi-lo)*.08; lo-=pad; hi+=pad;
+  const X = t => m.l + (t-T0)/((T1-T0)||1)*(Wd-m.l-m.r), Y = v => m.t + (1-(v-lo)/(hi-lo))*(H-m.t-m.b);
+  let s = '';
+  for (let g=0; g<=4; g++){ const v=lo+(hi-lo)*g/4; s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2a2a"/><text x="${m.l-6}" y="${Y(v)+4}" fill="#9c9c9c" font-size="11" text-anchor="end">${v>0?'+':''}${v.toFixed(0)}</text>`; }
+  [0,30,60,120,300].forEach(dt=>{ if (dt<T0||dt>T1) return; s+=`<text x="${X(dt)}" y="${H-8}" fill="#9c9c9c" font-size="11" text-anchor="middle">${dt<60?'+'+dt+' сек':'+'+dt/60+' мин'}</text>`; });
+  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H-m.b}" stroke="#e76624" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+  s += `<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(-sl)}" y2="${Y(-sl)}" stroke="#eb6263" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${Wd-m.r}" y="${Y(-sl)-4}" fill="#eb6263" font-size="11" text-anchor="end">стоп -${sl} п.</text>`;
+  const vis = P.filter(p=>p[0]<=tEnd);
+  if (vis.length) s += `<path d="M${vis.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]*x.s).toFixed(1)).join(' L')}" fill="none" stroke="#5f9fe0" stroke-width="2"/>`;
+  const xe = X(x.e - x.t);
+  s += `<path d="M${xe} ${Y(0)-1} l6 10 l-12 0Z" fill="var(--buy)" stroke="#191919" stroke-width="1.5"><title>вход ${x.en.toFixed(5)}</title></path>`;
+  if (frac >= 1 || tEnd >= x.x - x.t) s += `<circle cx="${X(Math.min(x.x - x.t, T1))}" cy="${Y(x.p)}" r="4.5" fill="#191919" stroke="#efefef" stroke-width="2"><title>изход ${x.ex.toFixed(5)}</title></circle>` +
+    `<text x="${Wd-m.r}" y="14" fill="#efefef" font-size="12" text-anchor="end">${x.s>0?'купува':'продава'} · ${esc(x.why)} · ${x.p>0?'+':''}${x.p} п. · ${eur(x.pnl)}</text>`;
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
+}
+function rpStop(){ if (rpAnim) { cancelAnimationFrame(rpAnim.raf); rpAnim = null; } $('#rpPlay').textContent = '▶ Пусни реплея'; $('#rpStatus').textContent = ''; }
+function rpPlay(){
+  const R = rpData(); if (!R.rows.length) { rpRun(); return; }
+  rpAnim = {i:0, t0:performance.now(), R};
+  $('#rpPlay').textContent = '■ Спри';
+  const step = now => {
+    if (!rpAnim) return;
+    RPHOLD = Date.now();
+    const A = rpAnim, dur = 2200 / RP.speed, f = Math.min(1, (now - A.t0)/dur), x = A.R.rows[A.i];
+    if (f === 0 || A.drawn !== A.i) { rpKpis(A.R, A.i); rpEq(A.R, A.i); rpTable(A.R, A.i); A.drawn = A.i; const row = $('#rpRow'+A.i); if (row) row.scrollIntoView({block:'nearest'}); }
+    rpPath(x, f);
+    $('#rpStatus').textContent = `Сделка ${A.i+1} от ${A.R.rows.length}`;
+    if (f >= 1) { rpKpis(A.R, A.i+1); rpEq(A.R, A.i+1); A.i++; A.t0 = now + 500/RP.speed; if (A.i >= A.R.rows.length) { rpStop(); rpRun(); $('#rpStatus').textContent = 'Реплеят свърши'; return; } }
+    A.raf = requestAnimationFrame(step);
+  };
+  rpAnim.raf = requestAnimationFrame(step);
 }
 function drawHt(){
   const C = D.ht, svg = $('#htChart'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:58,r:64,t:14,b:28}, STEP = 900;

@@ -275,10 +275,28 @@ def backtest(events):
                 x["news"] = [u["name"] for u in used]
                 tr.append(x)
         st = gb.stats(tr, START)
-        var.append({"name": name, "params": P, "stats": st, "trades": tr if P is LIVE else []})
+        var.append({"name": name, "params": P, "stats": st, "trades": tr if P is LIVE else [], "rp": [rp(x) for x in tr]})
     last = var[0]["trades"][-1] if var[0]["trades"] else None
     return {"from": min(D), "to": max(D), "events": len(D), "variants": var,
+            "paths": {str(x["t"]): rpath(D[x["t"]], x) for x in var[0]["trades"]},
             "last": {"trade": last, "path": path(D[last["t"]], last["t"])} if last else None}
+
+
+def rp(x):
+    """Сделката накратко за реплея в таблото (резултатът е в R, таблото го смята за избрания депозит и риск)."""
+    return {"t": x["t"], "e": x["entry_t"], "x": x["exit_t"], "s": 1 if x["side"] == "BUY" else -1, "r": x["r"], "p": x["pips"],
+            "why": x["reason"], "en": x["entry"], "ex": x["exit"], "sp": x["spread"], "n": ", ".join(x.get("news", []))}
+
+
+def rpath(sec, x):
+    """Цената около сделката за анимацията на реплея: [секунди от новината, пипове от входа], от -30 сек до изхода + 60 сек."""
+    out, last = [], None
+    for s in sec:
+        if x["t"] - 30 <= s[0] <= x["exit_t"] + 60:
+            if s[0] - (last or 0) >= (1 if s[0] < x["t"] + 120 else 5):
+                out.append([s[0] - x["t"], round(((s[7] + s[8]) / 2 - x["entry"]) / PIP, 1)])
+                last = s[0]
+    return out
 
 
 # ------------------------------------------------------------------ демо на живо
