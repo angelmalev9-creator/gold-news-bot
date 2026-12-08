@@ -277,7 +277,7 @@
       <div class="card"><h2>Новините след старта на демото</h2><div class="scroll"><table id="euHistT"></table></div></div>
     </div>
     <div class="card"><h2>Бектест на тиковете на брокера (Dukascopy, истински bid/ask)</h2><div style="overflow:auto"><table id="euBtT"></table></div></div>
-    <div class="card"><h2>Тествани идеи: FVG, ICT, нива и тренд (1-мин цени на EUR/USD за годината)</h2><div style="overflow:auto"><table id="euIdT"></table></div></div>
+    <div class="card"><h2>Тествани идеи: FVG, ICT, нива, тренд, лихви, позиции (COT) и размер на изненадата</h2><div style="overflow:auto"><table id="euIdT"></table></div></div>
     <div class="card"><h2>Сделки от бектеста (снайперът)</h2><div class="scroll"><table id="euTrT"></table></div></div>
   </div>
   <div id="htSec" style="display:none">
@@ -1178,7 +1178,7 @@ function renderEu(){
       `<td class="num">${x.entry.toFixed(5)} → ${x.exit.toFixed(5)}</td><td>${esc(x.reason)}<div class="why">${pip(x.pips)} за ${Math.max(0,x.exit_t-x.entry_t)} сек · ${x.r>0?'+':''}${x.r}R</div></td><td class="num ${cls(x.pnl)}">${eur(x.pnl)}</td></tr>`).join('');
   $('#euIdT').innerHTML = '<tr><th>Идея</th><th class="num">Сделки</th><th class="num">Печеливши</th><th class="num">P&L (риск €100)</th><th class="num">Макс. просадка</th></tr>' +
     (C.tested||[]).map(([n,k,w,p,dd])=>`<tr><td>${esc(n)}</td><td class="num">${k}</td><td class="num">${w}%</td><td class="num ${cls(p)}">${eur(p)}</td><td class="num">${dd?eur(-dd):'-'}</td></tr>`).join('') +
-    '<tr><td colspan="5" class="note">Филтрите гледат само цените преди новината. Вдигат процента печеливши, но махат и печеливши сделки, затова печалбата пада. Самостоятелните ICT системи без новини губят и на EUR/USD (разходи 0.6 пипа на сделка). Затова снайперът остава без тях.</td></tr>';
+    '<tr><td colspan="5" class="note">Всички филтри гледат само данните преди новината. Вдигат процента печеливши, но махат и печеливши сделки, затова печалбата пада. Лихвите и позициите на спекулантите също не помагат: сделките срещу тях са печеливши почти колкото другите. Най-силният знак е размерът на изненадата: при голяма изненада ходът е средно 13 пипа, при малка 2. Трейлинг стопът вече оставя големите да вървят, а и малките са на печалба, затова снайперът влиза на всички. Самостоятелните ICT системи без новини губят и на EUR/USD (разходи 0.6 пипа на сделка).</td></tr>';
   drawEuPath(); drawEuChart(); rpInit();
 }
 function drawEuPath(){
