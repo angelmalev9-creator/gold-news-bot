@@ -42,6 +42,13 @@
   #tip{position:fixed;pointer-events:none;background:#000d;border:1px solid #444;border-radius:8px;padding:8px 10px;
        font-size:12px;max-width:380px;display:none;z-index:9}
   .grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px}
+  @media (max-width:1100px){.grid3{grid-template-columns:1fr}}
+  .tmbar{display:flex;gap:2px;height:22px;border-radius:4px;overflow:hidden;margin:8px 0 4px;position:relative}
+  .tmbar div{height:100%}
+  .tmrow{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .ck{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px} .ck b{width:16px;flex:none;text-align:center}
   @media (max-width:1000px){.grid2{grid-template-columns:1fr}}
   .note{font-size:12px;color:var(--muted)}
   .st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;border:1px solid var(--line)}
@@ -68,7 +75,7 @@
     <button data-tab="mm">Million Moves 1ч (демо + бектест)</button>
     <button data-tab="ro">Отварянето 18:00 NY (демо + бектест)</button>
     <button data-tab="cz">Зони 30м + 5м, Claudia (демо + бектест)</button>
-    <button data-tab="ht">HalfTrend + новини + HVN + поглъщане</button>
+    <button data-tab="ht">HalfTrend + новини + HVN + Time Machine</button>
     <button data-tab="ofb">Order flow с истински обем (Binance)</button>
     <button data-tab="oa">Order flow (Chris Creamer) 5м (демо + бектест за година)</button>
     <button data-tab="pa">Price action: CHoCH + FVG 1м (демо + бектест)</button>
@@ -221,7 +228,7 @@
     </div>
   </div>
   <div id="htSec" style="display:none">
-    <div class="card"><h2>HalfTrend (BigBeluga) на 15 мин + новините от Forex Factory + HVN + тежко поглъщане - как работи</h2><div class="note" id="htNote"></div><div class="now" id="htNow" style="margin-top:8px"></div></div>
+    <div class="card"><h2>HalfTrend (BigBeluga) на 15 мин + новините от Forex Factory + HVN + Time Machine + риск мениджър - как работи</h2><div class="note" id="htNote"></div><div class="now" id="htNow" style="margin-top:8px"></div></div>
     <div class="card">
       <h2>Злато (15-мин свещи, последните ~3 търговски дни): HalfTrend, HVN, поглъщания, новини</h2>
       <svg id="htChart" style="width:100%;height:500px;display:block"></svg>
@@ -235,7 +242,13 @@
         <span><svg width="14" height="12"><path d="M7 1 L13 11 L1 11Z" fill="var(--buy)"/></svg> / <svg width="14" height="12"><path d="M7 11 L13 1 L1 1Z" fill="var(--sell)"/></svg> сделка · бледи = бектест преди старта на демото</span>
       </div>
     </div>
+    <div class="grid3">
+      <div class="card"><h2>Time Machine: 10 000 повторения преди вход</h2><div id="htTm"></div></div>
+      <div class="card"><h2>Риск мениджър сега</h2><div id="htRisk"></div></div>
+      <div class="card"><h2>Бюджет: колко голяма сделка позволява сметката</h2><div id="htBudget"></div></div>
+    </div>
     <div class="card"><h2>Бектест за последната година (Binance XAUUSDT, всички сделки с обем)</h2><div style="overflow:auto"><table id="htYearT"></table></div></div>
+    <div class="card"><h2>Същите правила на 3 години Dukascopy (спот, без обем и без новини, затова само тези варианти)</h2><div style="overflow:auto"><table id="htDkT"></table></div></div>
     <div class="grid2" style="grid-template-columns:1fr 2fr">
       <div class="card"><h2>По месеци (всичко заедно)</h2><div class="scroll"><table id="htMonthsT"></table></div></div>
       <div class="card"><h2>Новини от Forex Factory (силните и всички за USD)</h2><div class="scroll"><table id="htNewsT"></table></div></div>
@@ -369,7 +382,7 @@ if (['sb','mm','ro','tp','cz','pm','ga','pa','oa','ofb','ht'].includes(tab) && !
 const ONLY = D.only || null, NEWS = !ONLY || ONLY.includes('news');
 if (ONLY) { const ok = ONLY.map(k=>k==='news'?'paper':k); if (!ok.includes(tab) && !(NEWS && tab==='bt')) tab = ok[0]; }
 
-const SNAME = {ht:'HalfTrend (BigBeluga) 15 мин + новини Forex Factory + HVN + тежко поглъщане', ofb:'Chris Creamer с истински order flow (Binance)', oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
+const SNAME = {ht:'HalfTrend (BigBeluga) 15 мин + новини Forex Factory + HVN + Time Machine + риск мениджър', ofb:'Chris Creamer с истински order flow (Binance)', oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
 if (!NEWS) $('#mode').textContent = ONLY.length === 1 ? `Стратегия: ${SNAME[ONLY[0]]||ONLY[0]} · демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')}` : `Стратегии: ${ONLY.map(k=>SNAME[k]||k).join(', ')} · отделна демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')} на всяка`;
 else $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -987,6 +1000,7 @@ function renderHt(){
   const k = [['Баланс (на живо)', eur(C.balance,false) + (o?` <span class="small ${cls(o.float||0)}">${eur(o.float||0)} плаващо</span>`:'')],
     ['P&L на живо', `<span class="${cls(S.pnl)}">${eur(S.pnl)}</span> <span class="small muted">${S.n} сделки</span>`],
     ['HalfTrend сега', C.dir>0 ? '<span class="pos">зелен · нагоре</span>' : '<span class="neg">червен · надолу</span>'],
+    ['Time Machine (последен сигнал)', C.tm_last ? `<span class="${cls(C.tm_last.exp_r)}">${C.tm_last.exp_r>0?'+':''}${C.tm_last.exp_r.toFixed(2)}R</span> <span class="small muted">цел първо ${(C.tm_last.p_target*100).toFixed(0)}%</span>` : '<span class="small muted">-</span>'],
     ['Следваща червена новина (USD)', nx ? `<span class="small">${fmtT(nx.t)}</span><div class="small muted">${esc(nx.name)}</div>` : '<span class="small muted">няма тази седмица</span>']];
   if (mm) k.push(['Последния месец', `<span class="${cls(mm.pnl)}">${eur(mm.pnl)}</span> <span class="small muted">${mm.n} сд.</span>`]);
   if (y1) k.push(['Последната година', `<span class="${cls(y1.pnl)}">${eur(y1.pnl)}</span> <span class="small muted">${y1.n} сд. · ${y1.winrate}%</span>`],
@@ -996,7 +1010,9 @@ function renderHt(){
     `<b>1. HalfTrend от TikTok видеото</b> (BigBeluga, 20 / 2 / 3, 15 мин): сигнал, когато етикетът LONG или SHORT се появи на затворена свещ. Стоп 1.5 x ATR(100), TP1/TP2/TP3 на 1/2/3 пъти това. Изход на TP2. Пропуска, ако връх или дъно е на пътя до целта. ` +
     `<b>2. Новини от Forex Factory:</b> ботът чете календара им (силните новини за долара, червените). Не влиза 30 мин преди и 30 мин след такава новина. ` +
     `<b>3. HVN профил:</b> профил на обема за последните 24 часа. HVN са цените, където е търгувано най-много (поне 1.5 пъти над средното). Там цената често спира, затова ботът пропуска сигнала, ако HVN е между входа и целта. ` +
-    `<b>4. Тежко поглъщане:</b> 5-мин свещ с поне 2 пъти по-голям обем от обичайния и дълъг фитил срещу сделката (за покупка долен фитил поне половината от свещта). Продавачите натискат с голям обем, но цената се връща, значи купувачите ги поемат. Ботът влиза само ако в последните 2 часа преди сигнала има такава свещ. ` +
+    `<b>4. Time Machine</b> (от видеото за day-trader-skill, написан наново за златото): преди всеки вход ботът пуска сделката 10 000 пъти. Всяко повторение сглобява следващите 24 часа от случайни 5-мин свещи на златото от последните 60 дни, взети от същото време на деня. Брои колко пъти първо идва целта и колко пъти първо стопът. Влиза само ако средният резултат е над нулата. ` +
+    `<b>5. Риск мениджър:</b> до €100 загуба на сделка, до 3 сделки на ден, спира за деня след -€200, не влиза 21:00-23:00 UTC (паузата на борсата) и в петък след 19:00 UTC. ` +
+    `<b>Тежкото поглъщане</b> (2.5 пъти обичайния обем и дълъг фитил) остава само като ромб в графиката: като условие за вход оставяше 6 сделки за година. ` +
     `<b>Данни:</b> на живо обемът е от фючърса GC=F (CME, Yahoo). Годишният тест е на всички сделки на Binance XAUUSDT, защото само там има обем за цяла година назад.`;
   const lvl = x => x ? `вход ${x.entry} · стоп ${x.sl} · TP2 ${x.tps[1]}` : '';
   $('#htNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(C.started)} · проверява на всеки 5 мин. ` +
@@ -1004,10 +1020,12 @@ function renderHt(){
     (ls ? `<div class="why">Последен сигнал: <span class="side-${ls.side>0?'BUY':'SELL'}">${ls.side>0?'LONG':'SHORT'}</span> в ${fmtT(ls.t)} · ${lvl(ls)} · ${ls.skip && ls.skip.length ? 'пропуснат: ' + ls.skip.map(esc).join(', ') : 'взет'}</div>` : '') +
     (C.hvn_now && C.hvn_now.length ? `<div class="why">HVN сега: ${C.hvn_now.join(' · ')}</div>` : '');
   const why = YV[0] && YV[0].why ? Object.entries(YV[0].why).map(([k,v])=>`${esc(k)}: ${v}`).join(' · ') : '';
-  const d3 = Y && Y.dk3 ? Y.dk3.periods : null;
-  varTable('#htYearT', YV, `Сигнали за годината (всичко заедно): ${why}. Един сигнал може да е пропуснат по няколко причини.` +
-    (d3 ? ` За сравнение, само видеото на данните на Dukascopy (спот, без обем): година ${eur(d3['Последната година'].pnl)}, 3 години ${eur(d3['Последните 3 години'].pnl)}. Разликата между двата източника за едни и същи правила показва колко е крехък резултатът.` : ''));
+  varTable('#htYearT', YV, `Сигнали за годината (всичко заедно): ${why}. Един сигнал може да е пропуснат по няколко причини. ` +
+    `Само видеото на Binance губи, а на Dukascopy (таблицата по-долу) печели за същата година. Правилата са едни и същи, разликата е само в данните, затова резултатът е крехък.`);
   varTable('#htMonthT', BV, '');
+  const DK = Y && Y.dk3 && Y.dk3.variants ? Y.dk3.variants : [];
+  varTable('#htDkT', DK, DK.length ? `Тук Time Machine е по-слаб, отколкото на Binance: подобрява резултата, но не го прави ясно печеливш. Данни от ${fmtD(Y.dk3.from)} до ${fmtD(Y.dk3.to)}` : '');
+  htTm(C); htRisk(C); htBudget(C);
   const mo = YV[0] ? YV[0].months : {};
   $('#htMonthsT').innerHTML = '<tr><th>Месец</th><th class="num">P&L (риск €100)</th><th class="num">На €100</th></tr>' +
     (Object.keys(mo).length ? Object.entries(mo).reverse().map(([m,v])=>`<tr><td>${m.slice(5)}.${m.slice(0,4)}</td><td class="num ${cls(v)}">${eur(v)}</td><td class="num ${cls(v)}">${eur(v/100)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Няма сделки.</td></tr>') +
@@ -1025,6 +1043,50 @@ function renderHt(){
   const bt = YV[0] ? YV[0].trades.slice().sort((a,b)=>b.entry_t-a.entry_t) : [];
   $('#htBtT').innerHTML = hdr + (bt.length ? bt.map(row).join('') : '<tr><td colspan="5" class="muted">-</td></tr>');
   drawHt();
+}
+function tmBar(r, label){
+  const pt=r.p_target*100, ps=r.p_stop*100, po=r.p_open*100, be=r.breakeven*100;
+  return `<div class="small">${label}</div>
+    <div class="tmbar" title="Нужно за нула: цел първо в ${be.toFixed(0)}% от повторенията">
+      <div style="width:${pt}%;background:var(--buy)"></div><div style="width:${ps}%;background:var(--sell)"></div>${po>=.5?`<div style="width:${po}%;background:#555"></div>`:''}
+      <span style="position:absolute;left:${be}%;top:-3px;bottom:-3px;border-left:2px dashed #efefef"></span></div>
+    <div class="tmrow"><span><i class="sw" style="background:var(--buy)"></i>цел първо <b>${pt.toFixed(1)}%</b></span><span><i class="sw" style="background:var(--sell)"></i>стоп първо <b>${ps.toFixed(1)}%</b></span><span class="muted"><i class="sw" style="background:#555"></i>нищо за ${r.horizon_h} ч ${po.toFixed(1)}%</span></div>
+    <div style="margin-top:6px">Очакван резултат <b class="${cls(r.exp_r)}">${r.exp_r>0?'+':''}${r.exp_r.toFixed(2)}R</b> <span class="muted small">(≈ ${eur(r.exp_r*D.cfg.risk_eur)} при риск €${D.cfg.risk_eur})</span> ·
+      нужно за нула: цел първо в ${be.toFixed(0)}% <span class="muted small">(пунктирът)</span></div>
+    <div class="why">${r.replays.toLocaleString('bg-BG')} повторения · ${r.exp_r>0?'✓ над нулата: ботът би влязъл':'✗ под нулата: ботът пропуска'}</div>`;
+}
+function htTm(C){
+  const ls = C.last_sig, r = C.tm_last, o = C.open;
+  let h = '';
+  if (ls) h += `<div class="small">Последен сигнал: <span class="side-${ls.side>0?'BUY':'SELL'}">${ls.side>0?'LONG':'SHORT'}</span> в ${fmtT(ls.t)} · вход ${ls.entry} · стоп ${ls.sl} · цел ${ls.tps[C.params.tp-1]}` +
+    `<div class="why">${ls.skip && ls.skip.length ? 'пропуснат: ' + ls.skip.map(esc).join(', ') : 'взет'}</div></div>`;
+  h += r ? tmBar(r, '') : '<div class="muted small" style="margin-top:8px">Няма изчисление: нужни са поне 20 дни свещи преди сигнала.</div>';
+  if (C.tm_open) h += '<hr style="border-color:#333">' + tmBar(C.tm_open, `Отворената <span class="side-${o.side}">${o.side}</span> от сегашната цена ${C.px}`);
+  h += '<div class="note" style="margin-top:8px">Симулация от собствените 5-мин свещи на златото за последните 60 дни, в същото време на деня. Ако в една свещ са и стопът, и целта, се брои стопът. Не е прогноза: новина може да направи това, което последните 60 дни не са правили.</div>';
+  $('#htTm').innerHTML = h;
+}
+function htRisk(C){
+  const R = C.risk_now || {}, P = C.params, nowD = new Date((R.t || D.generated)*1000), hh = nowD.getUTCHours(), wd = nowD.getUTCDay();
+  const ok = (b, t, d) => `<div class="ck"><b class="${b?'pos':'neg'}">${b?'✓':'✗'}</b><div>${t}${d?`<div class="why">${d}</div>`:''}</div></div>`;
+  const inWin = P.no_entry.some(([a,b])=>hh>=a && hh<b), fri = (wd===5 && hh>=P.fri_stop) || wd===0 || wd===6;
+  $('#htRisk').innerHTML =
+    ok(true, `Най-много €${C.risk_eur} загуба на сделка`, `1% от демо сметката €${D.cfg.start_balance.toLocaleString('bg-BG')}. Размерът се смята така, че стопът да е точно толкова.`) +
+    ok(R.today_n < P.max_day, `Сделки днес: ${R.today_n ?? 0} от ${P.max_day}`) +
+    ok((R.today_pnl ?? 0) - C.risk_eur >= -P.max_daily_loss - 1e-6, `Днес: ${eur(R.today_pnl ?? 0)} · спира след ${eur(-P.max_daily_loss)}`, 'Ако още една пълна загуба мине лимита, не влиза до утре.') +
+    ok(!inWin, `Час за вход: сега ${String(hh).padStart(2,'0')}:${String(nowD.getUTCMinutes()).padStart(2,'0')} UTC`, `Без вход ${P.no_entry.map(([a,b])=>a+':00-'+b+':00').join(', ')} UTC (паузата на борсата и тънкият пазар преди нея).`) +
+    ok(!fri, 'Не и в петък вечер и уикенда', `Петък след ${P.fri_stop}:00 UTC позицията би висяла през уикенда.`) +
+    `<div style="margin-top:8px">${R.verdict ? `<span class="neg">✗</span> Сега не би влязъл: ${esc(R.verdict.replace(/^риск: /,''))}` : '<span class="pos">✓</span> Може да влезе при следващия сигнал, ако Time Machine е над нулата.'}</div>`;
+}
+function htBudget(C){
+  const ref = C.open || (C.last_sig ? {entry:C.last_sig.entry, sl:C.last_sig.sl} : null);
+  if (!ref) { $('#htBudget').innerHTML = '<div class="muted small">Няма сигнал.</div>'; return; }
+  const dist = Math.abs(ref.entry - ref.sl), per = (dist + C.cost) / C.fx;            // € загуба на 1 унция (0.01 лот) при стоп
+  const rows = [100, 500, 1000, 5000, 10000].map(a=>{ const risk = a*0.01, oz = Math.floor(risk/per*100)/100, lot = Math.floor(oz)/100;
+    return `<tr><td class="num">${eur(a,false)}</td><td class="num">${eur(risk,false)}</td><td class="num">${lot>=0.01?lot.toFixed(2):'-'}</td>` +
+      `<td class="small">${lot>=0.01?'<span class="pos">✓</span> може':`<span class="neg">✗</span> 0.01 лот рискува ${eur(per,false)} = ${(per/a*100).toFixed(1)}% от сметката`}</td></tr>`; }).join('');
+  $('#htBudget').innerHTML = `<div class="small">По стопа на ${C.open?'отворената сделка':'последния сигнал'}: $${dist.toFixed(2)} на унция + $${C.cost.toFixed(2)} разходи. 0.01 лот = 1 унция злато = ${eur(per,false)} загуба при стоп.</div>` +
+    `<table style="margin-top:6px"><tr><th class="num">Сметка</th><th class="num">1% риск</th><th class="num">Лот</th><th>Може ли</th></tr>${rows}</table>` +
+    `<div class="note" style="margin-top:6px">За 1% риск на сделка трябва сметка поне ${eur(per*100,false)}. С по-малка сметка най-малкият лот вече е голям риск. Демото е €${D.cfg.start_balance.toLocaleString('bg-BG')}, затова €${C.risk_eur} на сделка.</div>`;
 }
 function drawHt(){
   const C = D.ht, svg = $('#htChart'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:58,r:64,t:14,b:28}, STEP = 900;
@@ -1063,7 +1125,7 @@ function drawHt(){
   (C.marks||[]).forEach(mk=>{ const i=Math.floor(idx(mk.t)); if (i<0||i>=bars.length) return; const b=bars[i], xc=Math.max(m.l+22, x(i+.5)), up=mk.side>0;
     const yy = up ? y(b[3])+8 : y(b[2])-22, c = up ? '#0aac23' : '#eb6263';
     s+=`<g><rect x="${xc-21}" y="${yy}" width="42" height="14" rx="3" ${mk.skip&&mk.skip.length?`fill="#191919" stroke="#9c9c9c"`:`fill="${c}"`}/><text x="${xc}" y="${yy+11}" font-size="10" text-anchor="middle" fill="${mk.skip&&mk.skip.length?'#9c9c9c':'#fff'}">${up?'LONG':'SHORT'}</text>` +
-      `<title>${up?'LONG':'SHORT'} ${fmtT(mk.t)} · вход ${mk.entry} · стоп ${mk.sl} · TP2 ${mk.tps[1]}${mk.skip&&mk.skip.length?`\nпропуснат: ${mk.skip.join(', ')}`:'\nвзет'}</title></g>`; });
+      `<title>${up?'LONG':'SHORT'} ${fmtT(mk.t)} · вход ${mk.entry} · стоп ${mk.sl} · TP2 ${mk.tps[1]}${mk.skip&&mk.skip.length?`\nпропуснат: ${mk.skip.join(', ')}`:'\nвзет'}${mk.tm?`\nTime Machine: цел първо ${(mk.tm.p_target*100).toFixed(0)}%, стоп първо ${(mk.tm.p_stop*100).toFixed(0)}%, ${mk.tm.exp_r>0?'+':''}${mk.tm.exp_r.toFixed(2)}R`:''}</title></g>`; });
   const all = (C.recent||[]).map(t=>({...t, live:t.entry_t>=C.started}));
   all.filter(t=>t.entry_t>=T[0]).forEach(t=>{ const xi=x(idx(t.entry_t)), yi=y(t.entry), xo=x(Math.min(idx(t.exit_t),T.length)), yo=y(t.exit), op=t.live?1:.5;
     s+=`<line x1="${xi}" y1="${yi}" x2="${xo}" y2="${yo}" stroke="${t.pnl>=0?'#0aac23':'#eb6263'}" stroke-width="1.5" stroke-dasharray="3 3" opacity="${op}"/>`;
@@ -1454,7 +1516,7 @@ function highlight(k, scroll){
   if (scroll) { const r=document.querySelector(`#tradesT tr[data-i="${k}"]`); if(r) r.scrollIntoView({block:'center',behavior:'smooth'}); }
 }
 
-const FOOT = {ht:'HalfTrend: 15-мин свещи, всяка сделка рискува около €' + D.cfg.risk_eur + '. Новини: календарът на Forex Factory.', pm:'PMax: 5-мин бари, всяка сделка рискува около €' + D.cfg.risk_eur + '.',
+const FOOT = {ht:'HalfTrend: 15-мин свещи, всяка сделка рискува около €' + D.cfg.risk_eur + '. Новини: календарът на Forex Factory. Time Machine: симулация от собствените свещи на златото за последните 60 дни, не прогноза.', pm:'PMax: 5-мин бари, всяка сделка рискува около €' + D.cfg.risk_eur + '.',
   oa:'Order flow (Chris Creamer): 5-мин бари, по €' + D.cfg.risk_eur + ' риск.', ofb:'Order flow с Binance: 5-мин свещи с delta, по €' + D.cfg.risk_eur + ' риск.',
   pa:'Price action: 1-мин бари, по €' + D.cfg.risk_eur + ' риск на сделка.', ga:'Златният алгоритъм: дневни бари, без ливъридж, по 1/3 от сметката на стратегия.'};
 if (!NEWS) $('#foot').textContent = 'Цени: Yahoo Finance GC=F (фючърс на злато, почти 1:1 със спот XAUUSD). ' + ONLY.map(k=>FOOT[k]||'').join(' ') + ' Това е демо: миналите резултати не гарантират нищо.';

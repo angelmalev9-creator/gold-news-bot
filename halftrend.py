@@ -17,6 +17,12 @@ Channel Deviation 2, Base Risk 3). Във видеото е на 15-мин гр�
   - той затваря на втората цел (риск 1:2);
   - ако между входа и целта има връх (за покупка) или дъно (за продажба), от което цената вече е била
     отблъсната, сигналът се пропуска.
+
+Добавено от видеото за day-trader-skill (Jake Schincariol), написано наново за златото:
+  - Time Machine (timemachine.py): преди вход сделката се пуска 10 000 пъти върху продължения, сглобени от
+    5-мин свещите на последните 60 дни в същото време на деня. Влиза само ако средният резултат е над 0 R;
+  - риск мениджър: до 3 сделки на ден, спира за деня след -€200, без вход 21-23 UTC (паузата на борсата)
+    и в петък след 19 UTC.
 """
 import bisect
 import json
@@ -28,23 +34,26 @@ import gold_bot as gb
 
 STATE = os.path.join(gb.DATA, "ht_state.json")
 REPORT = os.path.join(gb.DATA, "ht_report.json")          # последните ~60 дни (Yahoo GC=F)
-YEAR = os.path.join(gb.DATA, "ht_year.json")              # последните 3 години (Dukascopy XAUUSD)
+YEAR = os.path.join(gb.DATA, "ht_year.json")              # годината на Binance + 3 години Dukascopy (пуска се ръчно)
+TMC = os.path.join(gb.DATA, "ht_tm.json")                 # кеш на Time Machine по сигнал (за да не се смята на всеки 5 мин)
 RISK = 100.0                                              # € риск на сделка (1% от €10 000)
 COST = 0.40                                               # $ на унция спред + комисионна
 
 VIDEO = dict(tf=15, amp=20, dev=2.0, base=3.0, tp=2, swing=True, piv=5, look=96, flip_exit=True,
              news=False, news_min=30,                                   # без вход +-30 мин около червени новини за USD
              hvn=None, hvn_k=1.5, bin=1.0, prof_h=24,                   # HVN: "block" = на пътя до целта, "support" = между стопа и входа
-             absorb=False, abs_k=2.5, abs_wick=0.5, abs_look=120, abs_delta=False)
-LIVE = dict(VIDEO, news=True, hvn="block", absorb=True)
-SHOW = [("Всичко заедно: HalfTrend + новините от Forex Factory + HVN + тежко поглъщане", LIVE),
+             absorb=False, abs_k=2.5, abs_wick=0.5, abs_look=120, abs_delta=False,
+             tm=False, tm_n=2000,                                       # Time Machine: влиза само ако очакваният резултат е > 0
+             risk=False, max_day=3, max_daily_loss=200.0, no_entry=((21, 23),), fri_stop=19)
+LIVE = dict(VIDEO, news=True, hvn="block", tm=True, tm_n=10000, risk=True)
+SHOW = [("Всичко заедно: HalfTrend + новини от Forex Factory + HVN + Time Machine + риск мениджър", LIVE),
         ("Само видеото (HalfTrend, връх/дъно на пътя, цел TP2)", VIDEO),
-        ("Видеото + без вход 30 мин преди и след червена новина за долара", dict(VIDEO, news=True)),
-        ("Видеото + пропуска сигнала, ако HVN е на пътя до целта", dict(VIDEO, hvn="block")),
-        ("Видеото + влиза само след тежко поглъщане в последните 2 часа", dict(VIDEO, absorb=True)),
-        ("Всичко заедно, но HVN като опора зад входа (между стопа и входа)", dict(LIVE, hvn="support")),
-        ("Всичко заедно, поглъщането с истинската delta (купувачи/продавачи)", dict(LIVE, abs_delta=True)),
-        ("Всичко заедно, цел TP3", dict(LIVE, tp=3))]
+        ("Видеото + Time Machine (10 000 повторения, влиза само при очакван плюс)", dict(VIDEO, tm=True, tm_n=10000)),
+        ("Видеото + риск мениджър (до 3 сделки и до -€200 на ден, без вход 21-23 UTC и в петък вечер)", dict(VIDEO, risk=True)),
+        ("Всичко заедно без Time Machine (новини + HVN + риск)", dict(LIVE, tm=False)),
+        ("Всичко заедно + тежко поглъщане (предишната версия + Time Machine)", dict(LIVE, absorb=True)),
+        ("Предишната версия: новини + HVN + тежко поглъщане", dict(VIDEO, news=True, hvn="block", absorb=True)),
+        ("Всичко заедно, цел TP3 (не е от видеото)", dict(LIVE, tp=3))]
 
 
 # ------------------------------------------------------------------ свещи
@@ -261,7 +270,44 @@ def signals(bars, P, red=None, vol=None):
     return out, line, trend
 
 
-def simulate(bars, sigs, P, fx, last_t=None):
+def risk_check(P, t, trades):
+    """Риск мениджърът (по идеята на day-trader-skill): часове за вход, сделки на ден, дневен лимит на загубата.
+    trades: вече затворените сделки (една позиция наведнъж, затова всички са приключили преди t)."""
+    g = time.gmtime(t)
+    for a, b in P["no_entry"]:
+        if a <= g.tm_hour < b:
+            return f"риск: без вход {a}:00-{b}:00 UTC (паузата на борсата)"
+    if g.tm_wday == 4 and g.tm_hour >= P["fri_stop"]:
+        return f"риск: без вход в петък след {P['fri_stop']}:00 UTC"
+    if g.tm_wday >= 5:
+        return "риск: уикенд"
+    d0 = t - t % 86400
+    today = [x for x in trades if x["entry_t"] >= d0]
+    if len(today) >= P["max_day"]:
+        return f"риск: вече {len(today)} сделки днес"
+    day = sum(x["pnl"] for x in trades if x["exit_t"] >= d0)
+    if day - RISK < -P["max_daily_loss"] - 1e-6:
+        return f"риск: днес {day:+.0f} €, още една загуба минава дневния лимит €{P['max_daily_loss']:.0f}"
+    return None
+
+
+def tm_for(b5, T5, t, price, side, sl, tp, n, cache=None):
+    """Time Machine за един вход (кешира се по време и посока, за да не се смята наново на всеки 5 мин)."""
+    import timemachine as TM
+    key = f"{t}:{side}:{n}:{price:.2f}:{sl:.2f}:{tp:.2f}"
+    if cache is not None and key in cache:
+        return cache[key]
+    r = None
+    if b5 is not None:
+        a = bisect.bisect_left(T5, t - 60 * 86400)
+        if a < len(T5) and t - T5[a] >= 20 * 86400:
+            r = TM.replay(TM.pool_before(b5, T5, t), t, price, side, sl, tp, replays=n)
+    if cache is not None and r is not None:
+        cache[key] = r
+    return r
+
+
+def simulate(bars, sigs, P, fx, b5=None, T5=None, cache=None):
     """Една позиция наведнъж. Вход на отварянето на следващата свещ (ботът вижда затворената свещ),
     стоп и цели където ги е сложил индикаторът. Ако в една свещ са и стопът, и целта, се брои стопът."""
     trades, busy = [], -1
@@ -274,6 +320,20 @@ def simulate(bars, sigs, P, fx, last_t=None):
         sl, tp = s["sl"], s["tps"][P["tp"] - 1]
         if (entry - sl) * side <= 0 or (tp - entry) * side <= 0:
             continue                                       # цената отвори зад стопа или целта
+        if P["risk"]:
+            r = risk_check(P, bars[i]["t"], trades)
+            if r:
+                s["skip"].append(r)
+                continue
+        if P["tm"]:
+            r = tm_for(b5, T5, bars[i]["t"], entry, side, sl, tp, P["tm_n"], cache)
+            s["tm"] = r
+            if r is None:
+                s["skip"].append("Time Machine: няма 20 дни данни")
+                continue
+            if r["exp_r"] <= 0:
+                s["skip"].append(f"Time Machine против: цел първо {r['p_target'] * 100:.0f}%, стоп първо {r['p_stop'] * 100:.0f}%, очаквано {r['exp_r']:+.2f}R")
+                continue
         dist = (entry - sl) * side
         oz = RISK * fx / (dist + COST)
         nxt = flips[bisect.bisect_right(flips, s["i"])] if bisect.bisect_right(flips, s["i"]) < len(flips) else None
@@ -304,10 +364,11 @@ def simulate(bars, sigs, P, fx, last_t=None):
     return trades
 
 
-def run(bars5, P, fx, red=None, vol=None):
+def run(bars5, P, fx, red=None, vol=None, cache=None):
     bars = resample(bars5, P["tf"])
     sigs, line, trend = signals(bars, P, red, vol)
-    return simulate(bars, sigs, P, fx), sigs, bars, line, trend
+    T5 = vol.T if vol is not None else [b["t"] for b in bars5]
+    return simulate(bars, sigs, P, fx, bars5, T5, cache), sigs, bars, line, trend
 
 
 def periods(tr, t1, start, spans):
@@ -327,23 +388,32 @@ def months(tr):
 
 
 SKIP_CAT = {"връх": "връх/дъно на пътя", "дъно": "връх/дъно на пътя", "червена": "червена новина", "HVN": "HVN на пътя",
-            "няма HVN": "няма HVN опора", "няма тежко": "няма поглъщане", "няма данни": "няма данни за обема"}
+            "няма HVN": "няма HVN опора", "няма тежко": "няма поглъщане", "няма данни": "няма данни за обема",
+            "Time Machine против:": "Time Machine против", "Time Machine:": "Time Machine: под 20 дни данни", "риск:": "риск мениджър"}
 
 
-def report(bars5, fx, src, spans, red=None, show=None):
+def skip_cat(r):
+    for k in sorted(SKIP_CAT, key=len, reverse=True):
+        if r.startswith(k):
+            return SKIP_CAT[k]
+    return r
+
+
+def report(bars5, fx, src, spans, red=None, show=None, cache=None):
     t1 = bars5[-1]["t"] + 300
+    cache = {} if cache is None else cache                 # вариантите имат едни и същи сигнали, Time Machine се смята веднъж
     vol = Vol(bars5) if any("v" in b for b in bars5[:50]) else None
     var = []
     for name, P in (show or SHOW):
         if P["abs_delta"] and not any("d" in b for b in bars5[:50]):
             continue                                       # delta има само в данните на Binance
-        tr, sigs, bars, _, _ = run(bars5, P, fx, red, vol)
+        tr, sigs, bars, _, _ = run(bars5, P, fx, red, vol, cache)
         tr = [t for t in tr if not t["open"]]
         why = {}
         for x in sigs:
             if bars[x["i"]]["t"] >= t1 - spans[-1][1] * 86400:
                 for r in (x["skip"] or ["взет"]):
-                    r = SKIP_CAT.get(r.split(" ")[0] + (" " + r.split(" ")[1] if r.startswith("няма") else ""), r)
+                    r = skip_cat(r)
                     why[r] = why.get(r, 0) + 1
         per = periods(tr, t1, 10000.0, spans)
         var.append({"name": name, "params": P, "periods": per, "months": months(tr) if P is (show or SHOW)[0][1] else {},
@@ -373,8 +443,9 @@ def year_report(binance_dir, fx=1.0):
     red = ff_news.red_usd(ff_news.load()["events"])
     rep = report(bars, fx, "Binance XAUUSDT (всички сделки, с обем и delta)", YEAR_SPANS, red)
     dk = m5_cache.load(int(time.time()) - 1100 * 86400)
-    d3 = report(dk, fx, "Dukascopy XAUUSD", LONG, None, [SHOW[1]])
-    rep["dk3"] = {"from": d3["from"], "to": d3["to"], "periods": d3["variants"][0]["periods"]}
+    d3 = report(dk, fx, "Dukascopy XAUUSD", LONG, None, [SHOW[1], SHOW[2], ("Видеото + Time Machine + риск мениджър", dict(VIDEO, tm=True, tm_n=10000, risk=True))])
+    rep["dk3"] = {"from": d3["from"], "to": d3["to"], "periods": d3["variants"][0]["periods"],
+                  "variants": [{"name": v["name"], "periods": v["periods"], "why": v["why"]} for v in d3["variants"]]}
     with open(YEAR, "w", encoding="utf-8") as f:
         json.dump(rep, f, ensure_ascii=False)
     return rep
@@ -401,7 +472,12 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
     cal = ff_news.refresh()
     red = ff_news.red_usd(cal["events"])
     vol = Vol(bars5)
-    allt, sigs, bars, line, trend = run(bars5, LIVE, fx, red, vol)
+    cache = {}
+    if os.path.exists(TMC):
+        with open(TMC, encoding="utf-8") as f:
+            cache = json.load(f)
+    n0 = len(cache)
+    allt, sigs, bars, line, trend = run(bars5, LIVE, fx, red, vol, cache)
     live = [t for t in allt if t["entry_t"] >= st["started"]]
     done = [t for t in live if not t["open"]]
     opn = next((t for t in live if t["open"]), None)
@@ -413,7 +489,7 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
         with open(REPORT, encoding="utf-8") as f:
             rep = json.load(f)
     if not rep or now - rep.get("generated", 0) > 3600:
-        rep = report(bars5, fx, "Yahoo GC=F (фючърс, обемът е на CME)", SHORT, red)
+        rep = report(bars5, fx, "Yahoo GC=F (фючърс, обемът е на CME)", SHORT, red, None, cache)
         with open(REPORT, "w", encoding="utf-8") as f:
             json.dump(rep, f, ensure_ascii=False)
     yr = None
@@ -426,7 +502,7 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
     def sig(x):
         return {"t": T[x["i"]], "side": x["side"], "entry": round(x["entry"], 2), "sl": round(x["sl"], 2),
                 "tps": [round(v, 2) for v in x["tps"]], "block": round(x["block"], 2) if x.get("block") is not None else None,
-                "skip": x["skip"], "hvn": x.get("hvn"), "abs_t": x.get("abs_t")}
+                "skip": x["skip"], "hvn": x.get("hvn"), "abs_t": x.get("abs_t"), "tm": x.get("tm")}
     marks = [sig(x) for x in sigs if x["i"] >= k0]
     last = sigs[-1] if sigs else None
     t_end = bars[-1]["t"] + tf if bars else now
@@ -437,12 +513,32 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
             if vol.absorb(bars5[k]["t"] + 1, sd, dict(LIVE, abs_look=0.02)) == bars5[k]["t"]:
                 absorbs.append({"t": bars5[k]["t"], "side": sd, "p": bars5[k]["l"] if sd > 0 else bars5[k]["h"],
                                 "v": round(bars5[k]["v"] / vol.mv[k], 1)})
+    # Time Machine за последния сигнал (и когато е пропуснат по друга причина) и за отворената сделка от сегашната цена
+    tm_last = last.get("tm") if last else None
+    if last and tm_last is None:
+        tm_last = tm_for(bars5, vol.T, T[last["i"]] + tf, last["entry"], last["side"], last["sl"],
+                         last["tps"][LIVE["tp"] - 1], LIVE["tm_n"], cache)
+    tm_open = None
+    if opn and px:
+        side = 1 if opn["side"] == "BUY" else -1
+        if (px - opn["sl"]) * side > 0 and (opn["tp"] - px) * side > 0:
+            tm_open = tm_for(bars5, vol.T, now - now % 300, px, side, opn["sl"], opn["tp"], LIVE["tm_n"])
+    old = now - 70 * 86400
+    cache = {k: v for k, v in cache.items() if int(k.split(":")[0]) >= old}
+    if len(cache) != n0 or not os.path.exists(TMC):
+        with open(TMC, "w", encoding="utf-8") as f:
+            json.dump(cache, f, separators=(",", ":"))
+    d0 = now - now % 86400
+    closed = [t for t in allt if not t["open"]]
+    risk_now = {"t": now, "verdict": risk_check(LIVE, now, closed), "today_n": sum(1 for t in allt if t["entry_t"] >= d0),
+                "today_pnl": round(sum(t["pnl"] for t in closed if t["exit_t"] >= d0), 2)}
     news = [e for e in cal["events"] if now - 2 * 86400 <= e["t"] <= now + 8 * 86400 and (e["impact"] == "high" or e["cur"] == "USD")]
     return {"params": LIVE, "started": st["started"], "trades": done, "open": opn, "px": round(px, 2) if px else None,
             "stats": gb.stats(done, cfg["start_balance"]),
             "balance": round(cfg["start_balance"] + sum(t["pnl"] for t in done), 2), "bt": rep, "year": yr,
             "dir": (1 if trend[-1] == 0 else -1) if trend else 0,
-            "last_sig": sig(last) if last else None,
+            "last_sig": sig(last) if last else None, "tm_last": tm_last, "tm_open": tm_open, "risk_now": risk_now,
+            "fx": round(fx, 4), "cost": COST, "risk_eur": RISK,
             "hvn_now": vol.hvns(t_end, LIVE), "absorbs": absorbs, "news": news,
             "red": [t for t in red if cut <= t <= now + 8 * 86400], "ff_updated": cal.get("updated"),
             "recent": [t for t in allt if t["entry_t"] >= cut],
