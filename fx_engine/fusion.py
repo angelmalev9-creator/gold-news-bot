@@ -47,7 +47,7 @@ def fit(pooled, per_sym, lookahead_ok, t0, t1, exclude=("random",), gate=True):
         if best is None or len(bw) < 120:
             continue
         t = _t(bw["pnl"])
-        cost = bw["cost"].sum()
+        cost = float(bw["cost"].sum())
         be = float(bw["gross"].sum() / cost) if cost > 0 else 9.0
         reason = None
         if m in exclude:
@@ -61,7 +61,7 @@ def fit(pooled, per_sym, lookahead_ok, t0, t1, exclude=("random",), gate=True):
         if reason:
             model["rejected"].append({"module": m, "tf": tf, "param": best, "sr": round(best_sr, 2), "t": round(t, 2), "why": reason})
             continue
-        trades = bw["ntr"].sum()
+        trades = float(bw["ntr"].sum())
         conf = min(1.0, trades / 300.0)
         wr = [round(max(0.0, _sr(bw[f"r{r}"])) * conf, 4) if gate else 1.0 for r in range(4)]
         syms = {}

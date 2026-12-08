@@ -43,7 +43,7 @@ def daily_frame(idx, res, reg):
 
 def pool(frames):
     """Средно за инструментите (всеки 1/N от капитала) по общия календар от дни."""
-    df = pd.concat(frames, axis=1, keys=range(len(frames))).fillna(0.0)
+    df = pd.concat(frames, axis=1, keys=range(len(frames)), sort=True).fillna(0.0)
     return df.T.groupby(level=1).mean().T
 
 
@@ -258,7 +258,7 @@ def main():
     # ------------------------------------------------ 5. модел за paper
     model_now = F.fit(pooled, per_sym, la_ok, last - pd.DateOffset(years=C.WF_TRAIN_YEARS), last + pd.Timedelta("1h"))
     with open(os.path.join(C.OUT, "model.json"), "w") as f:
-        json.dump(model_now, f, ensure_ascii=False, indent=1)
+        json.dump(model_now, f, ensure_ascii=False, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
 
     info = {}
     for s in syms:
