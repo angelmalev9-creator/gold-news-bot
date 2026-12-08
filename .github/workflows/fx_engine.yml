@@ -56,7 +56,7 @@ jobs:
         run: |
           git config user.name "fx-engine"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fx 2>/dev/null || true
+          git add -A data/fx 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -qm "fx-engine data: ${{ matrix.sym }}"
           B=${{ github.ref_name }}
@@ -76,11 +76,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r fx_engine/requirements.txt
+      # последните дни се пазят в кеша на Actions, а не в git (иначе всеки час би трупал мегабайти в репото)
+      - uses: actions/cache@v4
+        with:
+          path: data/fx/recent
+          key: fx-recent-${{ github.run_id }}
+          restore-keys: fx-recent-
       - name: Data
         run: |
           git pull -q origin ${{ github.ref_name }} || true
-          if [ "${{ needs.fetch.result }}" = "skipped" ]; then python -m fx_engine.download recent; fi
-          ls -la data/fx
+          python -m fx_engine.download recent
+          ls -la data/fx data/fx/recent
       - name: Research (full)
         if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
         run: python -m fx_engine.research
@@ -93,7 +99,7 @@ jobs:
         run: |
           git config user.name "fx-engine"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fx data/fx_engine engine.html 2>/dev/null || true
+          git add -A data/fx data/fx_engine engine.html 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -qm "fx-engine: $(date -u +'%Y-%m-%d %H:%M') UTC"
           B=${{ github.ref_name }}

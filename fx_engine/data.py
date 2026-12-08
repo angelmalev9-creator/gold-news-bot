@@ -8,9 +8,14 @@ import pandas as pd
 from . import config as C
 
 
+def available():
+    return [s for s in C.SYMBOLS if os.path.isdir(os.path.join(C.DATA, s)) or os.path.exists(os.path.join(C.DATA, f"{s}_H1.csv.gz"))]
+
+
 def load_h1(sym):
-    p = os.path.join(C.DATA, f"{sym}_H1.csv.gz")
-    df = pd.read_csv(p)
+    from .download import read
+    rows = read(sym)
+    df = pd.DataFrame(sorted(rows.values()), columns=["t", "bo", "bh", "bl", "bc", "ao", "ac", "v"])
     df["time"] = pd.to_datetime(df["t"], unit="s", utc=True)
     df = df.set_index("time").sort_index()
     df = df[~df.index.duplicated()]
@@ -58,7 +63,7 @@ def to_h1(sig, tf, h1_index):
 
 
 def load_all():
-    return {s: load_h1(s) for s in C.SYMBOLS if os.path.exists(os.path.join(C.DATA, f"{s}_H1.csv.gz"))}
+    return {s: load_h1(s) for s in available()}
 
 
 # ------------------------------------------------------------------ макро

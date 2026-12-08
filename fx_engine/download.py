@@ -5,7 +5,7 @@
   python -m fx_engine.download macro                      # лихви (FRED/OECD), реални лихви, COT позиции (CFTC)
   python -m fx_engine.download recent                     # само последните дни (за paper стъпката на всеки час)
 
-Цени: data/fx/{SYM}_H1.csv.gz, ред = t,bo,bh,bl,bc,ao,ac,v (t = unix начало на часа, UTC; v = тиков обем).
+Цени: data/fx/{SYM}/{ГГГГ}.csv.gz (+ data/fx/recent/{SYM}.csv.gz), ред = t,bo,bh,bl,bc,ao,ac,v (t = unix начало на часа, UTC; v = тиков обем).
 Месечните файлове BID/ASK_candles_hour_1 се теглят веднъж; текущият месец се сглобява от 1-мин свещи.
 """
 import csv
@@ -110,30 +110,66 @@ def _merge(bid, ask):
     return rows
 
 
-def path(sym):
+def _legacy(sym):
     return os.path.join(C.DATA, f"{sym}_H1.csv.gz")
 
 
-def read(sym):
-    p = path(sym)
+def _year_path(sym, y):
+    return os.path.join(C.DATA, sym, f"{y}.csv.gz")
+
+
+def _recent_path(sym):
+    return os.path.join(C.DATA, "recent", f"{sym}.csv.gz")
+
+
+def _read_file(p):
     if not os.path.exists(p):
         return {}
     with gzip.open(p, "rt") as f:
         r = csv.reader(f)
-        next(r)
+        next(r, None)
         return {int(x[0]): (int(x[0]), *(float(v) if v not in ("", "nan") else float("nan") for v in x[1:])) for x in r}
 
 
-def write(sym, rows):
-    os.makedirs(C.DATA, exist_ok=True)
-    s = C.SYMBOLS[sym]
-    nd = 3 if s["scale"] == 1e3 else 5
-    with gzip.open(path(sym), "wt", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["t", "bo", "bh", "bl", "bc", "ao", "ac", "v"])
-        for t in sorted(rows):
-            x = rows[t]
-            w.writerow([x[0]] + ["" if v != v else round(v, nd) for v in x[1:7]] + [x[7]])
+def read(sym):
+    """История (data/fx/SYM/ГГГГ.csv.gz, в git) + последните дни (data/fx/recent/SYM.csv.gz, само в кеша на Actions)."""
+    rows = _read_file(_legacy(sym))
+    d = os.path.join(C.DATA, sym)
+    if os.path.isdir(d):
+        for fn in sorted(os.listdir(d)):
+            if fn.endswith(".csv.gz"):
+                rows.update(_read_file(os.path.join(d, fn)))
+    rows.update(_read_file(_recent_path(sym)))
+    return rows
+
+
+def _write_file(p, sym, rows, keys):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    nd = 3 if C.SYMBOLS[sym]["scale"] == 1e3 else 5
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(["t", "bo", "bh", "bl", "bc", "ao", "ac", "v"])
+    for t in keys:
+        x = rows[t]
+        w.writerow([x[0]] + ["" if v != v else round(v, nd) for v in x[1:7]] + [x[7]])
+    with open(p, "wb") as f:                      # mtime=0: еднакво съдържание -> еднакви байтове (git не вижда промяна)
+        with gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as g:
+            g.write(buf.getvalue().encode())
+
+
+def write(sym, rows, recent=False):
+    ts = sorted(rows)
+    if recent:
+        cut = time.time() - 40 * 86400
+        _write_file(_recent_path(sym), sym, rows, [t for t in ts if t >= cut])
+        return
+    by_year = {}
+    for t in ts:
+        by_year.setdefault(datetime.fromtimestamp(t, timezone.utc).year, []).append(t)
+    for y, keys in by_year.items():
+        _write_file(_year_path(sym, y), sym, rows, keys)
+    if os.path.exists(_legacy(sym)):
+        os.remove(_legacy(sym))
 
 
 def prices(since="2016-01", recent_days=None, only=None):
@@ -155,7 +191,12 @@ def prices(since="2016-01", recent_days=None, only=None):
                 m += 1
                 if m == 13:
                     y, m = y + 1, 1
-        n = recent_days or (today.day - 1 + 1)
+        if recent_days:
+            last = max(have[sym]) if have[sym] else 0
+            gap = (today - datetime.fromtimestamp(last, timezone.utc).date()).days if last else recent_days
+            n = max(1, min(recent_days, gap))
+        else:
+            n = today.day
         for i in range(n + 1):
             d = today - timedelta(days=i)
             if d.weekday() != 5:
@@ -193,12 +234,12 @@ def prices(since="2016-01", recent_days=None, only=None):
             have[sym].update(_merge(*r))
             if done % 15 == 0:                     # междинен запис (ако job-ът бъде прекъснат)
                 for s_ in symbols:
-                    write(s_, have[s_])
+                    write(s_, have[s_], recent=recent_days is not None)
     for sym, rows in have.items():
         # махаме незавършения текущ час (свещта още се образува)
         now_h = int(time.time()) // 3600 * 3600
         rows.pop(now_h, None)
-        write(sym, rows)
+        write(sym, rows, recent=recent_days is not None)
         ts = sorted(rows)
         if ts:
             last = rows[ts[-1]]
@@ -269,6 +310,6 @@ if __name__ == "__main__":
     if cmd == "prices":
         prices(only=sys.argv[2] if len(sys.argv) > 2 else None)
     elif cmd == "recent":
-        prices(recent_days=4)
+        prices(recent_days=10)
     elif cmd == "macro":
         macro()
