@@ -1,6 +1,6 @@
 name: sniper-ticks-us
 
-# Тиковете на USD/JPY, златото и S&P 500 (Dukascopy) около американските новини на снайпера.
+# Тиковете (Dukascopy) около американските новини на снайпера. USD/JPY, злато и S&P 500 вече са свалени; сега сребро и Nasdaq.
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sym: [USDJPY, XAUUSD, USA500IDXUSD]
+        sym: [XAGUSD, USATECHIDXUSD]
         shard: [0, 1]
     steps:
       - uses: actions/checkout@v4
