@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
+from .data import session_day
 from .indicators import adx, atr, ema, efficiency_ratio, hold, rsi, sma, state_machine, swings
 
 NAN = np.nan
@@ -214,7 +215,7 @@ def liquidity(df, ctx, kind="pdhl", rr=2.0):
         lo = l.rolling(20).min().shift(1)
         sess = pd.Series(True, index=df.index)
     else:
-        day = df.index.floor("1D")
+        day = session_day(df.index)          # търговският ден (17:00 Ню Йорк), както при брокерите
         if kind == "pdhl":
             dh = h.groupby(day).max()
             dl = l.groupby(day).min()
@@ -371,7 +372,15 @@ def correlation(df, ctx, z_in=2.0, form=250):
     y = sgn * np.log(o.close.reindex(df.index).ffill().values)
     z = np.full(n, NAN)
     step = max(5, form // 5)
-    for st in range(form, n, step):
+    # преоценка в блокове по АБСОЛЮТНО време (а не от началото на данните): иначе paper ботът, който вижда
+    # само последните ~3 години, би преоценявал в други моменти от бектеста (техническият одит го хвана)
+    hrs = {"H1": 1, "H4": 4, "D1": 24}.get(ctx.get("tf"), 1)
+    blk = (df.index.values.astype("datetime64[h]").astype(np.int64) // (step * hrs))
+    starts = np.flatnonzero(np.r_[True, blk[1:] != blk[:-1]])
+    bounds = list(starts) + [n]
+    for bi, st in enumerate(starts):
+        if st < form:
+            continue
         xs, ys = x[st - form:st], y[st - form:st]
         ok = ~np.isnan(ys)
         if ok.sum() < form * 0.9:
@@ -382,7 +391,7 @@ def correlation(df, ctx, z_in=2.0, form=250):
         r = xs - a0 - b * ys
         if _adf_t(r) > -2.9 or r.std() == 0:
             continue
-        end = min(n, st + step)
+        end = bounds[bi + 1]
         z[st:end] = (x[st:end] - a0 - b * y[st:end] - r.mean()) / r.std()
     zz = pd.Series(z)
     return state_machine((zz < -z_in).values, (zz > z_in).values,
@@ -393,8 +402,11 @@ def correlation(df, ctx, z_in=2.0, form=250):
 def random_entries(df, ctx, n=12, p=0.02, seed=7):
     """Контролна група: случайни входове. Трябва да губи ~разходите. Ако системата 'хареса' този модул,
     значи валидацията е сбъркана."""
-    rng = np.random.default_rng(seed + sum(map(ord, ctx["sym"])))
-    e = rng.random(len(df))
+    # случайно число, вързано за ВРЕМЕТО на бара (а не за поредния му номер), за да е еднакво в бектеста и paper
+    t = df.index.values.astype("datetime64[h]").astype(np.uint64)
+    x = (t * np.uint64(2654435761) + np.uint64(seed * 7919 + sum(map(ord, ctx["sym"])) * 104729)) % np.uint64(4294967291)
+    x = (x ^ (x >> np.uint64(13))) * np.uint64(1274126177) % np.uint64(4294967291)
+    e = x.astype(float) / 4294967291.0
     d = np.where(e < p / 2, 1, np.where(e > 1 - p / 2, -1, 0))
     return hold(d, n)
 
@@ -437,9 +449,12 @@ METHOD = {
                          "SMC входовете в 'order block' не са включени (нямат еднозначна дефиниция)."),
     "support_resistance": ("средна", "Зоните са клъстери от реални върхове/дъна; отскокът изисква отхвърляне. Хоризонталните "
                            "нива на ръчния анализ (кръгли числа, стари максимуми от години) не са включени."),
-    "breakout": ("висока", "Системи 1 и 2 на Костенурките (20/10, 55/20, стоп 2N) на дневни бари; без пирамидиране "
-                 "(добавяне към печеливша позиция) и без правилото за пропускане след печеливш пробив."),
-    "momentum": ("висока", "TSMOM: 12/6/3-месечна доходност, месечно ребалансиране, размер по волатилност - като в статията."),
+    "breakout": ("средна", "Каналите и стопът 2N на Системи 1 и 2 (20/10, 55/20) са като в оригинала, но входът е при "
+                 "ЗАТВАРЯНЕ над канала (оригиналът е стоп поръчка вътре в деня), няма пирамидиране до 4 единици, няма "
+                 "правилото за пропускане на сигнал след печеливш пробив (Система 1) и размерът е по волатилност, не 1% риск "
+                 "на N. Техническият одит понижи оценката от 'висока' на 'средна'."),
+    "momentum": ("висока", "TSMOM: 12/6/3-месечна доходност, месечно ребалансиране, размер по волатилност - като в статията. "
+                 "До версия 3 'дневните' свещи включваха неделните стъбла (313 на година), така че 252 бара бяха ~9.7 месеца."),
     "trend": ("висока", "Класическо пресичане на EMA с ADX филтър."),
     "mean_reversion": ("висока", "RSI(2) по Connors (SMA200 филтър, изход над SMA5) и Bollinger. Оригиналът е за акции/индекси."),
     "volume": ("ниска", "Wyckoff е цял метод (фази на натрупване/разпределение); тук е само кулминацията и 'усилие = резултат'. "

@@ -38,6 +38,36 @@ def lookahead_check(fn, df, ctx, params, cuts=8, seed=1):
     return {"checked": len(idx), "mismatch": bad, "ok": bad == 0}
 
 
+def live_parity(fn, params, h1all, sym, tf, macro, cotd, cal, cuts=5, window=26000, seed=3):
+    """Цялата верига както в paper.py: H1 история САМО до момента t (последните `window` бара) ->
+    свещи H4/D1 -> модул -> позиция. Решението на ПОСЛЕДНИЯ бар трябва да е същото като решението
+    на бектеста за същия бар (с всички данни). Ловува грешки, които lookahead_check не вижда:
+    недовършени свещи, преобразуване на интервалите, логиката на стоп/цел в края на данните."""
+    from . import data as D
+    from . import streams as ST
+    full_tf = {o: D.resample(h, tf) for o, h in h1all.items()}
+    cx = {"sym": sym, "tf": tf, "macro": macro, "cot": cotd, "calendar": cal,
+          "other": {o: v for o, v in full_tf.items() if o != sym}}
+    h1 = h1all[sym]
+    full = np.sign(ST.compute(fn, params, full_tf[sym], cx, h1, tf)[0])
+    rng = np.random.default_rng(seed)
+    n = len(h1)
+    lo = min(n - 2, window + 500)
+    idx = sorted(set(rng.integers(lo, n - 1, size=cuts).tolist())) if n - 1 > lo else []
+    bad, det = 0, []
+    for c in idx:
+        t_end = h1.index[c - 1]
+        part = {o: h[(h.index <= t_end)].iloc[-window:] for o, h in h1all.items()}
+        ptf = {o: D.resample(h, tf) for o, h in part.items()}
+        c2 = dict(cx)
+        c2["other"] = {o: v for o, v in ptf.items() if o != sym}
+        live = np.sign(ST.compute(fn, params, ptf[sym], c2, part[sym], tf)[0])[-1]
+        if live != full[c - 1]:
+            bad += 1
+            det.append([str(t_end)[:16], int(live), int(full[c - 1])])
+    return {"checked": len(idx), "mismatch": bad, "examples": det[:3]}
+
+
 def deflated_sharpe(daily, n_trials, sr_var_trials):
     """Вероятност истинският Sharpe да е > 0, след корекция за n_trials опита (дневни стойности)."""
     d = np.asarray(daily, dtype=float)
@@ -77,6 +107,15 @@ def verdict(m):
     notes = []
     sev = 0
     is_, oos = m["is"], m["oos"]
+    lp = m.get("live_parity") or {}
+    if lp.get("checked"):
+        rate = lp["mismatch"] / lp["checked"]
+        if rate > 0.1:
+            notes.append(("critical", f"ГРЕШКА: решението на живо (paper) се различава от бектеста в {lp['mismatch']} от {lp['checked']} проверки"))
+            sev += 100
+        elif lp["mismatch"]:
+            notes.append(("medium", f"Решението на живо се различава от бектеста в {lp['mismatch']} от {lp['checked']} проверки (напр. гап при входа)"))
+            sev += 10
     if not m["lookahead"]["ok"]:
         notes.append(("critical", f"ПОГЛЕД В БЪДЕЩЕТО: {m['lookahead']['mismatch']} от {m['lookahead']['checked']} проверки дават друг сигнал при съкратени данни"))
         sev += 100

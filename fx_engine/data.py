@@ -36,28 +36,73 @@ def load_h1(sym):
     return out[~bad]
 
 
+SESSION_TZ = "America/New_York"   # форекс денят свършва в 17:00 Ню Йорк (22:00 UTC зимно / 21:00 UTC лятно време)
+
+
+def _session_clock(idx):
+    """Стенно време, изместено така, че 17:00 Ню Йорк = 00:00 (без UTC отместване, без проблеми с DST)."""
+    return (idx.tz_convert(SESSION_TZ) + pd.Timedelta(hours=7)).tz_localize(None)
+
+
+def session_day(idx):
+    """Търговският ден на всеки бар (етикет = датата в 00:00 UTC). Неделя 22:00 UTC -> понеделник.
+    Версия 2 ползваше календарни UTC дни: неделните 2 часа ставаха отделна "дневна свещ" (569 такива)."""
+    return pd.DatetimeIndex(_session_clock(idx).normalize()).tz_localize("UTC")
+
+
 def resample(h1, tf):
+    """H1 -> H4/D1 по търговски сесии (както при брокерите със сървър GMT+2/+3): D1 = 17:00-17:00 Ню Йорк,
+    H4 = 4-часови блокове от началото на сесията. Колоната t_last = последният H1 бар в свещта: решението
+    на свещта се знае при неговото затваряне (виж to_h1)."""
     if tf == "H1":
         return h1
-    rule = C.TIMEFRAMES[tf]
-    agg = h1.resample(rule, label="left", closed="left").agg(
-        {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum", "spread": "mean"})
+    clk = _session_clock(h1.index)
+    if tf == "D1":
+        key = pd.DatetimeIndex(clk.normalize()).tz_localize("UTC")
+    else:
+        hours = int(pd.Timedelta(C.TIMEFRAMES[tf]) / pd.Timedelta("1h"))
+        key = pd.DatetimeIndex(clk.floor(f"{hours}h"))
+    x = h1.assign(_t=h1.index)
+    g = x.groupby(key.values)
+    agg = g.agg(open=("open", "first"), high=("high", "max"), low=("low", "min"), close=("close", "last"),
+                volume=("volume", "sum"), spread=("spread", "mean"), t_first=("_t", "first"), t_last=("_t", "last"))
+    if tf == "D1":
+        agg.index = pd.DatetimeIndex(agg.index).tz_localize("UTC") if pd.DatetimeIndex(agg.index).tz is None else agg.index
+    else:
+        agg.index = pd.DatetimeIndex(agg["t_first"])          # етикет = началото на свещта (UTC)
+    agg.index.name = "time"
+    # последната свещ още се образува (напр. D1 в 15:00 UTC) -> не съществува за решенията. Без това paper
+    # ботът би търгувал по половин дневна свещ, а бектестът - по цялата (несъответствие и поглед напред).
+    span = pd.Timedelta("24h") if tf == "D1" else pd.Timedelta(C.TIMEFRAMES[tf])
+    last_key = pd.Timestamp(clk.normalize()[-1]) if tf == "D1" else pd.Timestamp(clk.floor(f"{int(span / pd.Timedelta('1h'))}h")[-1])
+    if pd.Timestamp(clk[-1]) + pd.Timedelta("1h") < last_key + span:
+        agg = agg.iloc[:-1]
     agg = agg.dropna(subset=["open"])
     agg = agg[agg.volume > 0]
-    return agg
+    return agg.drop(columns=["t_first"])
 
 
 def tf_delta(tf):
     return pd.Timedelta(C.TIMEFRAMES[tf])
 
 
-def to_h1(sig, tf, h1_index):
-    """Сигнал на по-голям интервал -> H1 решетка. Решението на бар, отворен в T, се знае едва
-    при затварянето му (T + интервала), затова го местим дотам (без поглед в бъдещето)."""
+def last_h1(tf_index, tf, t_last=None):
+    """H1 барът, при чието затваряне се знае решението на свещта от интервал tf."""
+    if tf == "H1":
+        return tf_index
+    if t_last is not None:
+        t = pd.DatetimeIndex(t_last)
+        return t.tz_localize("UTC") if t.tz is None else t
+    return tf_index + tf_delta(tf) - pd.Timedelta("1h")
+
+
+def to_h1(sig, tf, h1_index, t_last=None):
+    """Сигнал на по-голям интервал -> H1 решетка. Решението на свещта се знае едва при затварянето на
+    последния ѝ H1 бар (t_last), затова го местим дотам (без поглед в бъдещето)."""
     if tf == "H1":
         return sig.reindex(h1_index).fillna(0.0)
     s = sig.copy()
-    s.index = s.index + tf_delta(tf) - pd.Timedelta("1h")   # последният H1 бар в по-големия бар
+    s.index = last_h1(sig.index, tf, t_last)
     s = s[~s.index.duplicated(keep="last")]
     return s.reindex(h1_index, method="ffill").fillna(0.0)
 

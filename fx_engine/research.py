@@ -23,11 +23,22 @@ from . import fusion as F
 from . import regime as R
 from . import skeptic as S
 from . import streams as ST
+from . import versions as V
 from .modules import METHOD, MODULES, pkey
 
 T0 = time.time()
 PAPER_BARS = 26000      # толкова H1 бара ползва paper стъпката (виж paper.py)
 ACCOUNT = 10000.0       # виртуален баланс в долари (за таблото)
+LIVE_CUTS = int(os.environ.get("FX_LIVE_CUTS", "6"))   # проверки "paper = бектест" на модул и инструмент
+VERSION = os.environ.get("FX_VERSION", "v3")
+
+
+def _git_sha():
+    try:
+        import subprocess
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=C.ROOT).stdout.strip() or None
+    except Exception:
+        return None
 
 
 def log(*a):
@@ -35,7 +46,7 @@ def log(*a):
 
 
 def daily_frame(idx, res, reg):
-    day = idx.floor("1D")
+    day = D.session_day(idx)
     pos = np.sign(res["pos"])
     starts = np.r_[pos[0] != 0, (np.diff(pos) != 0) & (pos[1:] != 0)]
     if res.get("new") is not None:
@@ -175,6 +186,14 @@ def main():
                 full = tgts[sym][(m, tf, pk)]
                 agree.append(float((np.sign(tg_s[-500:]) == full[-500:]).mean()))
             paper_cons = round(float(np.mean(agree)), 3) if agree else None
+            # решението на ПОСЛЕДНИЯ бар при история само до момента (както paper) срещу бектеста
+            lp = {"checked": 0, "mismatch": 0, "examples": []}
+            for sym in [s for s in ("EURUSD", "XAUUSD") if s in syms]:
+                r_ = S.live_parity(fn, p, h1, sym, tf, macro, cotd, cal, cuts=LIVE_CUTS, window=PAPER_BARS)
+                lp = {"checked": lp["checked"] + r_["checked"], "mismatch": lp["mismatch"] + r_["mismatch"],
+                      "examples": (lp["examples"] + r_["examples"])[:3]}
+            if lp["checked"] and lp["mismatch"] / lp["checked"] > 0.1:
+                la_ok[(m, tf)] = False                 # грешка в имплементацията -> не влиза в двигателя
             sym_oos = {s: smet[(m, tf, pk, s)]["oos"] for s in syms}
             pos_ret = {s: v["ret_pa"] for s, v in sym_oos.items() if v and v["ret_pa"] > 0}
             yr = doos["pnl"].groupby(doos.index.year).sum()
@@ -183,7 +202,7 @@ def main():
             null_pct = round(float((np.array(null_g) < oos_m["sharpe_gross"]).mean()), 2)
             rec = {"module": m, "family": fam, "tf": tf, "param": pk, "doc": (fn.__doc__ or "").strip(),
                    "fidelity": METHOD.get(m, ("-", ""))[0], "fidelity_note": METHOD.get(m, ("-", ""))[1],
-                   "paper_consistency": paper_cons, "regime_stable": reg_stable, "null_pct": null_pct,
+                   "paper_consistency": paper_cons, "live_parity": lp, "regime_stable": reg_stable, "null_pct": null_pct,
                    "is": is_m, "oos": oos_m, "breakeven_cost": be, "delay_sharpe": delay_sr, "lookahead": la,
                    "n_trials": n_trials, "dsr": S.deflated_sharpe(doos["pnl"].values, n_trials, sr_var),
                    "boot_p": S.bootstrap_p(doos["pnl"].values),
@@ -281,8 +300,8 @@ def main():
         size = np.minimum(C.TARGET_VOL / np.maximum(vols[sym], 1e-6), C.MAX_LEVER)
         size = np.r_[size[0], size[:-1]]
         dt = np.r_[np.diff(x.index.values.astype("datetime64[s]").astype(np.int64)) / 3600.0, 1.0]
-        pnl = size * ret - size * C.FINANCING_PA * dt / bt.HOURS_PA
-        bh.append(pd.Series(pnl, index=x.index).groupby(x.index.floor("1D")).sum().to_frame("pnl"))
+        pnl = size * ret - size * bt.swap_pa(sym, x.index)[0] * dt / bt.HOURS_PA
+        bh.append(pd.Series(pnl, index=x.index).groupby(D.session_day(x.index)).sum().to_frame("pnl"))
     wf_daily["buyhold"] = pool(bh)
 
     def wfstats(d):
@@ -326,7 +345,7 @@ def main():
         "| купи-и-дръж:", combined["buyhold"]["wf"]["sharpe"])
 
     # ------------------------------------------------ корелации
-    closes = pd.DataFrame({s: h1[s].close.resample("1D").last() for s in syms}).pct_change(fill_method=None)
+    closes = pd.DataFrame({s: h1[s].close.groupby(D.session_day(h1[s].index)).last() for s in syms}).pct_change(fill_method=None)
     corr_i = closes[closes.index >= is_end].corr().round(2)
     top = sorted(modules_out, key=lambda r: -r["oos"]["sharpe"])[:12]
     mc = pd.DataFrame({f"{r['module']} {r['tf']}": pooled[(r["module"], r["tf"], r["param"])]["pnl"].astype(float) for r in top})
@@ -346,7 +365,9 @@ def main():
                    "regime_share": R.describe(x, reg[s])["share"]}
     report = {"generated": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M UTC"), "runtime_s": round(time.time() - T0),
               "periods": {"start": C.START, "is_end": C.IS_END, "wf_start": C.WF_START, "last": str(last)},
-              "costs": {"financing_pa": C.FINANCING_PA, "target_vol": C.TARGET_VOL, "delay_bars": 1},
+              "costs": {"financing_pa": C.FINANCING_PA, "swap_model": C.SWAP_MODEL, "swap_markup": C.SWAP_MARKUP,
+                        "target_vol": C.TARGET_VOL, "delay_bars": 1, "extra": C.EXTRA, "min_spread": C.MIN_SPREAD},
+              "version": VERSION, "criteria": V.CRITERIA.get(VERSION), "code": _git_sha(),
               "instruments": info, "modules": modules_out, "per_module_wf": per_module_wf, "combined": combined,
               "wf_history": history, "model_now": model_now, "n_trials": n_trials,
               "corr_instruments": {"cols": list(corr_i.columns), "rows": corr_i.values.tolist()},
@@ -355,6 +376,8 @@ def main():
               "module_curves_oos": {f"{r['module']} {r['tf']}": curve(pooled[(r["module"], r["tf"], r["param"])]["pnl"][lambda d: d.index >= is_end], "ME") for r in modules_out}}
     with open(os.path.join(C.OUT, "report.json"), "w") as f:
         json.dump(report, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if hasattr(o, "item") else str(o))
+    if os.environ.get("FX_RECORD", "1") == "1":
+        V.record(json.loads(json.dumps(report, default=lambda o: o.item() if hasattr(o, "item") else str(o))), VERSION)
     log("готово ->", os.path.join(C.OUT, "report.json"))
 
 

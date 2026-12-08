@@ -18,6 +18,40 @@ from . import config as C
 from . import data as D
 
 
+def crosscheck(sym, x, ref, max_shift=30):
+    """Сверка с Yahoo по ТОЧНОТО време на цената. Yahoo дава дневна цена с времеви печат (за FX ~00:00 Лондон,
+    за фючърсите/индекса - друго време); ние взимаме нашата цена в края на H1 бара в този момент + k часа и
+    търсим k с най-висока корелация на дневните движения.
+    Версия 2 сравняваше календарни дни (UTC) и получаваше корелация ~0.58 за FX - грешка в проверката,
+    не в данните (при правилно подравняване е ~0.97-0.99, виж TECH_AUDIT.md)."""
+    end = pd.Series(x.close.values, index=x.index + pd.Timedelta("1h"))
+    rs = pd.Series({pd.Timestamp(t, unit="s", tz="UTC"): c for t, c in ref}).sort_index()
+    rs = rs[~rs.index.duplicated(keep="last")]
+    rs = rs[rs.index >= pd.Timestamp(C.START, tz="UTC")]
+    if len(rs) < 100:
+        return None
+    lr = np.log(rs).diff()
+    best = None
+    for k in range(-max_shift, max_shift + 1):
+        ours = end.reindex(rs.index + pd.Timedelta(hours=k), method="ffill", tolerance=pd.Timedelta("3h"))
+        o = pd.Series(ours.values, index=rs.index)
+        j = pd.concat([np.log(o).diff(), lr], axis=1, keys=["o", "r"]).dropna()
+        if len(j) < 100:
+            continue
+        c = float(j["o"].corr(j["r"]))
+        if best is None or c > best[0]:
+            lvl = (o / rs - 1).abs().dropna()
+            best = (c, k, len(j), lvl)
+    if best is None:
+        return None
+    c, k, n, lvl = best
+    futures = sym in ("XAUUSD", "XAGUSD")
+    return {"days": int(n), "ret_corr": round(c, 4), "shift_h": int(k),
+            "median_diff_pct": None if futures else round(float(lvl.median() * 100), 3),
+            "days_diff_gt_2pct": None if futures else int((lvl > 0.02).sum()),
+            "source": "Yahoo Finance (фючърс)" if futures else "Yahoo Finance"}
+
+
 def check(sym, x, ref):
     out = {"name": C.SYMBOLS[sym]["name"]}
     idx = x.index
@@ -46,22 +80,7 @@ def check(sym, x, ref):
     out["integrity"] = {"high_lt_low": bad_hl, "close_outside": bad_c, "spikes": int(len(spikes)), "big_moves": big,
                         "spike_list": [[str(t)[:13], round(float(v) * 100, 2)] for t, v in r[spikes.index].sort_values().tail(5).items()]}
     if ref is not None and len(ref):
-        rs = pd.Series({pd.Timestamp(t, unit="s", tz="UTC").floor("1D"): c for t, c in ref})
-        rs = rs[~rs.index.duplicated(keep="last")]
-        ours = x.close.groupby(idx.floor("1D")).last()
-        j = pd.concat([ours, rs], axis=1, keys=["ours", "ref"]).dropna()
-        j = j[j.index >= pd.Timestamp(C.START, tz="UTC")]
-        if len(j) > 100:
-            # Yahoo отчита деня по Лондон/Ню Йорк, ние по UTC: сравняваме и със съседния ден, взимаме по-доброто
-            d0 = j.pct_change().dropna()
-            c0 = float(d0["ours"].corr(d0["ref"]))
-            c1 = float(j["ours"].pct_change().shift(-1).corr(j["ref"].pct_change()))
-            lvl = (j["ours"] / j["ref"] - 1).abs()
-            futures = sym in ("XAUUSD", "XAGUSD")
-            out["crosscheck"] = {"days": int(len(j)), "ret_corr": round(max(c0, c1), 3),
-                                 "median_diff_pct": None if futures else round(float(lvl.median() * 100), 3),
-                                 "days_diff_gt_2pct": None if futures else int((lvl > 0.02).sum()),
-                                 "source": "Yahoo Finance (фючърс)" if futures else "Yahoo Finance"}
+        out["crosscheck"] = crosscheck(sym, x, ref)
     probs = []
     if out["missing_months"]:
         probs.append(f"липсват {len(out['missing_months'])} месеца")
@@ -70,7 +89,7 @@ def check(sym, x, ref):
     if bad_hl or bad_c:
         probs.append("счупени свещи")
     cc = out.get("crosscheck")
-    if cc and cc["ret_corr"] < 0.9:
+    if cc and cc["ret_corr"] < 0.95:
         probs.append(f"слаба корелация с независимия източник ({cc['ret_corr']})")
     if cc and cc.get("days_diff_gt_2pct"):
         probs.append(f"{cc['days_diff_gt_2pct']} дни с разлика > 2% спрямо Yahoo")

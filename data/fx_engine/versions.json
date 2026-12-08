@@ -1,0 +1,740 @@
+[
+ {
+  "version": "v1",
+  "generated": "2026-12-08 21:02 UTC",
+  "code": "9defcbf",
+  "criteria": {
+   "gate_t": "t >= 1.0 (без поправка за многото кандидати)",
+   "dsr_min": 0.95,
+   "boot_p_max": 0.05,
+   "breakeven_cost_min": 1.25,
+   "sym_sharpe_min": -0.3,
+   "null_pct_min": null,
+   "costs": "реален спред (под. медиана за часа) + EXTRA на страна, плосък суап 2%/г.",
+   "bars": "календарни UTC дни (неделни стъбла)"
+  },
+  "headline": {
+   "modules": 31,
+   "pass": 0,
+   "doubtful": 3,
+   "rejected": 28,
+   "errors": 0,
+   "gross_positive": 16,
+   "null_gross_p95": null,
+   "fused": {
+    "sharpe": -1.335,
+    "ret_pa": -0.0246,
+    "trades": 417,
+    "usd_end": 8048.0,
+    "holdout_sharpe": -1.781
+   },
+   "loose": null,
+   "equal": {
+    "sharpe": -0.571,
+    "ret_pa": -0.0239,
+    "trades": 218,
+    "usd_end": 8105.0,
+    "holdout_sharpe": -0.553
+   },
+   "best": {
+    "sharpe": -0.209,
+    "ret_pa": -0.0068,
+    "trades": 81,
+    "usd_end": 9462.0,
+    "holdout_sharpe": -0.296
+   },
+   "buyhold": {
+    "sharpe": 0.342,
+    "ret_pa": 0.0171,
+    "trades": null,
+    "usd_end": 11356.0,
+    "holdout_sharpe": 0.372
+   },
+   "data_last": "2026-12-07 23:00:00+00:00"
+  },
+  "modules": [
+   {
+    "m": "price_action",
+    "tf": "H1",
+    "param": "pattern=pin,n=6",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -3.158,
+    "oos_gross": -0.503,
+    "is_sharpe": -4.275,
+    "trades": 5620
+   },
+   {
+    "m": "price_action",
+    "tf": "H4",
+    "param": "pattern=pin,n=6",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.318,
+    "oos_gross": 0.515,
+    "is_sharpe": -0.471,
+    "trades": 1511
+   },
+   {
+    "m": "price_action",
+    "tf": "D1",
+    "param": "pattern=pin,n=6",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.608,
+    "oos_gross": -0.307,
+    "is_sharpe": 0.128,
+    "trades": 264
+   },
+   {
+    "m": "market_structure",
+    "tf": "H1",
+    "param": "k=5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.708,
+    "oos_gross": -0.536,
+    "is_sharpe": -2.108,
+    "trades": 5774
+   },
+   {
+    "m": "market_structure",
+    "tf": "H4",
+    "param": "k=3",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.06,
+    "oos_gross": -0.39,
+    "is_sharpe": -0.351,
+    "trades": 2255
+   },
+   {
+    "m": "market_structure",
+    "tf": "D1",
+    "param": "k=5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.146,
+    "oos_gross": 0.213,
+    "is_sharpe": -0.761,
+    "trades": 260
+   },
+   {
+    "m": "support_resistance",
+    "tf": "H1",
+    "param": "n=24",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -9.23,
+    "oos_gross": -0.205,
+    "is_sharpe": -13.631,
+    "trades": 53816
+   },
+   {
+    "m": "support_resistance",
+    "tf": "H4",
+    "param": "n=24",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -3.049,
+    "oos_gross": -0.256,
+    "is_sharpe": -4.953,
+    "trades": 14033
+   },
+   {
+    "m": "support_resistance",
+    "tf": "D1",
+    "param": "n=24",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.531,
+    "oos_gross": -0.53,
+    "is_sharpe": -1.24,
+    "trades": 2833
+   },
+   {
+    "m": "breakout",
+    "tf": "H1",
+    "param": "n=100",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.693,
+    "oos_gross": -0.15,
+    "is_sharpe": -0.634,
+    "trades": 1720
+   },
+   {
+    "m": "breakout",
+    "tf": "H4",
+    "param": "n=20",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.759,
+    "oos_gross": -0.207,
+    "is_sharpe": -0.373,
+    "trades": 1856
+   },
+   {
+    "m": "breakout",
+    "tf": "D1",
+    "param": "n=55",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.304,
+    "oos_gross": -0.033,
+    "is_sharpe": -0.526,
+    "trades": 175
+   },
+   {
+    "m": "momentum",
+    "tf": "H1",
+    "param": "lb=120",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.96,
+    "oos_gross": 0.549,
+    "is_sharpe": -2.499,
+    "trades": 8721
+   },
+   {
+    "m": "momentum",
+    "tf": "H4",
+    "param": "lb=120",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.432,
+    "oos_gross": 0.188,
+    "is_sharpe": -0.825,
+    "trades": 2381
+   },
+   {
+    "m": "momentum",
+    "tf": "D1",
+    "param": "lb=60",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.18,
+    "oos_gross": 0.208,
+    "is_sharpe": -0.581,
+    "trades": 644
+   },
+   {
+    "m": "trend",
+    "tf": "H1",
+    "param": "fast=50,slow=200",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.287,
+    "oos_gross": 0.227,
+    "is_sharpe": -0.651,
+    "trades": 1396
+   },
+   {
+    "m": "trend",
+    "tf": "H4",
+    "param": "fast=20,slow=50",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.326,
+    "oos_gross": 0.118,
+    "is_sharpe": -0.677,
+    "trades": 1031
+   },
+   {
+    "m": "trend",
+    "tf": "D1",
+    "param": "fast=50,slow=200",
+    "status": "СЪМНИТЕЛЕН",
+    "oos_sharpe": 0.046,
+    "oos_gross": 0.312,
+    "is_sharpe": -0.512,
+    "trades": 84
+   },
+   {
+    "m": "mean_reversion",
+    "tf": "H1",
+    "param": "kind=bb,z=2.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.695,
+    "oos_gross": -0.221,
+    "is_sharpe": -2.383,
+    "trades": 5624
+   },
+   {
+    "m": "mean_reversion",
+    "tf": "H4",
+    "param": "kind=bb,z=2.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.36,
+    "oos_gross": 0.139,
+    "is_sharpe": -1.17,
+    "trades": 1242
+   },
+   {
+    "m": "mean_reversion",
+    "tf": "D1",
+    "param": "kind=bb,z=2.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.054,
+    "oos_gross": 0.183,
+    "is_sharpe": -0.154,
+    "trades": 215
+   },
+   {
+    "m": "volume",
+    "tf": "H1",
+    "param": "mode=follow,n=12",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.195,
+    "oos_gross": 0.666,
+    "is_sharpe": -1.834,
+    "trades": 6142
+   },
+   {
+    "m": "volume",
+    "tf": "H4",
+    "param": "mode=follow,n=12",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.982,
+    "oos_gross": -0.332,
+    "is_sharpe": -0.392,
+    "trades": 1789
+   },
+   {
+    "m": "liquidity",
+    "tf": "H1",
+    "param": "n=12,lb=24",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -2.218,
+    "oos_gross": -0.157,
+    "is_sharpe": -3.07,
+    "trades": 9039
+   },
+   {
+    "m": "liquidity",
+    "tf": "H4",
+    "param": "n=6,lb=72",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.609,
+    "oos_gross": 0.117,
+    "is_sharpe": -0.917,
+    "trades": 1888
+   },
+   {
+    "m": "fundamental",
+    "tf": "D1",
+    "param": "kind=change,lb=1",
+    "status": "СЪМНИТЕЛЕН",
+    "oos_sharpe": 0.028,
+    "oos_gross": 0.431,
+    "is_sharpe": -0.337,
+    "trades": 591
+   },
+   {
+    "m": "cot",
+    "tf": "D1",
+    "param": "kind=contrarian,zmax=1.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.222,
+    "oos_gross": 0.033,
+    "is_sharpe": -0.083,
+    "trades": 74
+   },
+   {
+    "m": "news",
+    "tf": "H1",
+    "param": "mode=follow,n=4",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.388,
+    "oos_gross": -0.01,
+    "is_sharpe": 0.0,
+    "trades": 641
+   },
+   {
+    "m": "correlation",
+    "tf": "H1",
+    "param": "z_in=2.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.567,
+    "oos_gross": 0.057,
+    "is_sharpe": -0.142,
+    "trades": 789
+   },
+   {
+    "m": "correlation",
+    "tf": "H4",
+    "param": "z_in=2.5",
+    "status": "СЪМНИТЕЛЕН",
+    "oos_sharpe": 0.087,
+    "oos_gross": 0.5,
+    "is_sharpe": 0.038,
+    "trades": 195
+   },
+   {
+    "m": "correlation",
+    "tf": "D1",
+    "param": "z_in=2.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.687,
+    "oos_gross": -0.384,
+    "is_sharpe": -0.014,
+    "trades": 48
+   },
+   {
+    "m": "random",
+    "tf": "H1",
+    "param": "n=12",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.271,
+    "oos_gross": 0.925,
+    "is_sharpe": -3.396,
+    "trades": 4273
+   }
+  ]
+ },
+ {
+  "version": "v2",
+  "generated": "2026-12-08 21:04 UTC",
+  "code": "436bb47",
+  "criteria": {
+   "gate_t": "t >= праг на Бонферони (alpha 10%, ~2.7 за 29 кандидата)",
+   "dsr_min": 0.95,
+   "boot_p_max": 0.05,
+   "breakeven_cost_min": 1.25,
+   "sym_sharpe_min": -0.3,
+   "null_pct_min": 0.95,
+   "costs": "реален спред (под. медиана за часа) + EXTRA на страна, плосък суап 2%/г.",
+   "bars": "календарни UTC дни (неделни стъбла)"
+  },
+  "headline": {
+   "modules": 29,
+   "pass": 0,
+   "doubtful": 3,
+   "rejected": 26,
+   "errors": 0,
+   "gross_positive": 18,
+   "null_gross_p95": 0.606,
+   "fused": {
+    "sharpe": 0.0,
+    "ret_pa": 0.0,
+    "trades": 0,
+    "usd_end": 10000.0,
+    "holdout_sharpe": 0.0
+   },
+   "loose": {
+    "sharpe": -1.033,
+    "ret_pa": -0.012,
+    "trades": 153,
+    "usd_end": 9047.0,
+    "holdout_sharpe": -1.225
+   },
+   "equal": {
+    "sharpe": -0.37,
+    "ret_pa": -0.0134,
+    "trades": 108,
+    "usd_end": 8934.0,
+    "holdout_sharpe": -0.14
+   },
+   "best": {
+    "sharpe": -0.449,
+    "ret_pa": -0.015,
+    "trades": 55,
+    "usd_end": 8812.0,
+    "holdout_sharpe": -0.497
+   },
+   "buyhold": {
+    "sharpe": 0.342,
+    "ret_pa": 0.0171,
+    "trades": null,
+    "usd_end": 11356.0,
+    "holdout_sharpe": 0.372
+   },
+   "data_last": "2026-12-07 23:00:00+00:00"
+  },
+  "modules": [
+   {
+    "m": "price_action",
+    "tf": "H1",
+    "param": "pattern=engulf,context=trend",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.078,
+    "oos_gross": -0.076,
+    "is_sharpe": -1.461,
+    "trades": 860
+   },
+   {
+    "m": "price_action",
+    "tf": "H4",
+    "param": "pattern=engulf,context=trend",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.55,
+    "oos_gross": -0.27,
+    "is_sharpe": -0.201,
+    "trades": 192
+   },
+   {
+    "m": "price_action",
+    "tf": "D1",
+    "param": "pattern=pin,context=trend",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.164,
+    "oos_gross": 0.045,
+    "is_sharpe": 0.186,
+    "trades": 84
+   },
+   {
+    "m": "market_structure",
+    "tf": "H1",
+    "param": "k=5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.756,
+    "oos_gross": -0.107,
+    "is_sharpe": -2.503,
+    "trades": 7380
+   },
+   {
+    "m": "market_structure",
+    "tf": "H4",
+    "param": "k=3",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.674,
+    "oos_gross": 0.114,
+    "is_sharpe": -1.083,
+    "trades": 2831
+   },
+   {
+    "m": "market_structure",
+    "tf": "D1",
+    "param": "k=5",
+    "status": "СЪМНИТЕЛЕН",
+    "oos_sharpe": 0.052,
+    "oos_gross": 0.387,
+    "is_sharpe": -0.183,
+    "trades": 347
+   },
+   {
+    "m": "support_resistance",
+    "tf": "H1",
+    "param": "k=5,rr=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -4.552,
+    "oos_gross": -0.362,
+    "is_sharpe": -6.631,
+    "trades": 11719
+   },
+   {
+    "m": "support_resistance",
+    "tf": "H4",
+    "param": "k=5,rr=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.109,
+    "oos_gross": 0.257,
+    "is_sharpe": -2.285,
+    "trades": 3213
+   },
+   {
+    "m": "support_resistance",
+    "tf": "D1",
+    "param": "k=5,rr=2.0",
+    "status": "СЪМНИТЕЛЕН",
+    "oos_sharpe": 0.089,
+    "oos_gross": 0.635,
+    "is_sharpe": -0.323,
+    "trades": 595
+   },
+   {
+    "m": "breakout",
+    "tf": "H1",
+    "param": "n=100,x=50",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.579,
+    "oos_gross": 0.099,
+    "is_sharpe": -0.711,
+    "trades": 2438
+   },
+   {
+    "m": "breakout",
+    "tf": "H4",
+    "param": "n=100,x=50",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.071,
+    "oos_gross": 0.265,
+    "is_sharpe": -0.47,
+    "trades": 636
+   },
+   {
+    "m": "breakout",
+    "tf": "D1",
+    "param": "n=55,x=20",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.154,
+    "oos_gross": 0.085,
+    "is_sharpe": -0.466,
+    "trades": 212
+   },
+   {
+    "m": "momentum",
+    "tf": "D1",
+    "param": "lb=126",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.194,
+    "oos_gross": 0.095,
+    "is_sharpe": -0.122,
+    "trades": 110
+   },
+   {
+    "m": "trend",
+    "tf": "H1",
+    "param": "fast=50,slow=200",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.287,
+    "oos_gross": 0.227,
+    "is_sharpe": -0.651,
+    "trades": 1396
+   },
+   {
+    "m": "trend",
+    "tf": "H4",
+    "param": "fast=20,slow=50",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.326,
+    "oos_gross": 0.118,
+    "is_sharpe": -0.677,
+    "trades": 1031
+   },
+   {
+    "m": "trend",
+    "tf": "D1",
+    "param": "fast=50,slow=200",
+    "status": "СЪМНИТЕЛЕН",
+    "oos_sharpe": 0.046,
+    "oos_gross": 0.312,
+    "is_sharpe": -0.512,
+    "trades": 84
+   },
+   {
+    "m": "mean_reversion",
+    "tf": "H1",
+    "param": "kind=bb,z=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -2.131,
+    "oos_gross": -0.231,
+    "is_sharpe": -3.092,
+    "trades": 9076
+   },
+   {
+    "m": "mean_reversion",
+    "tf": "H4",
+    "param": "kind=bb,z=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.34,
+    "oos_gross": 0.284,
+    "is_sharpe": -1.248,
+    "trades": 2253
+   },
+   {
+    "m": "mean_reversion",
+    "tf": "D1",
+    "param": "kind=bb,z=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.166,
+    "oos_gross": 0.16,
+    "is_sharpe": -0.215,
+    "trades": 449
+   },
+   {
+    "m": "volume",
+    "tf": "H1",
+    "param": "mode=climax,rr=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.599,
+    "oos_gross": 0.429,
+    "is_sharpe": -0.779,
+    "trades": 1261
+   },
+   {
+    "m": "volume",
+    "tf": "H4",
+    "param": "mode=effort,rr=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.534,
+    "oos_gross": 0.156,
+    "is_sharpe": -0.057,
+    "trades": 1587
+   },
+   {
+    "m": "liquidity",
+    "tf": "H1",
+    "param": "kind=pdhl,rr=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -3.305,
+    "oos_gross": -0.314,
+    "is_sharpe": -4.775,
+    "trades": 7780
+   },
+   {
+    "m": "liquidity",
+    "tf": "H4",
+    "param": "kind=pdhl,rr=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.596,
+    "oos_gross": 0.372,
+    "is_sharpe": -2.541,
+    "trades": 5962
+   },
+   {
+    "m": "fundamental",
+    "tf": "D1",
+    "param": "kind=change,lb=3",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.453,
+    "oos_gross": -0.124,
+    "is_sharpe": -0.201,
+    "trades": 276
+   },
+   {
+    "m": "cot",
+    "tf": "D1",
+    "param": "kind=spec,hi=80",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.491,
+    "oos_gross": -0.169,
+    "is_sharpe": 0.025,
+    "trades": 115
+   },
+   {
+    "m": "news",
+    "tf": "H1",
+    "param": "mode=follow,n=4",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.434,
+    "oos_gross": -0.154,
+    "is_sharpe": 0.0,
+    "trades": 405
+   },
+   {
+    "m": "correlation",
+    "tf": "H1",
+    "param": "z_in=2.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.764,
+    "oos_gross": -0.223,
+    "is_sharpe": -1.383,
+    "trades": 472
+   },
+   {
+    "m": "correlation",
+    "tf": "H4",
+    "param": "z_in=2.5",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.023,
+    "oos_gross": 0.264,
+    "is_sharpe": 0.187,
+    "trades": 124
+   },
+   {
+    "m": "correlation",
+    "tf": "D1",
+    "param": "z_in=2.0",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -0.424,
+    "oos_gross": -0.219,
+    "is_sharpe": -0.287,
+    "trades": 29
+   },
+   {
+    "m": "random",
+    "tf": "H1",
+    "param": "n=12",
+    "status": "ОТХВЪРЛЕН",
+    "oos_sharpe": -1.271,
+    "oos_gross": 0.925,
+    "is_sharpe": -3.396,
+    "trades": 4273
+   }
+  ]
+ }
+]

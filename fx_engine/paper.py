@@ -124,7 +124,9 @@ def main():
         if cur:                                    # затваряне
             px = bid - C.EXTRA[sym] if cur["dir"] > 0 else ask + C.EXTRA[sym]
             hours = (after.index[0] - pd.Timestamp(cur["t"])).total_seconds() / 3600
-            fin = cur["size"] * C.FINANCING_PA * hours / bt.HOURS_PA   # суап, както в бектеста
+            idx = pd.DatetimeIndex([pd.Timestamp(cur["t"]), after.index[0]])
+            rate = bt.swap_pa(sym, idx)[0 if cur["dir"] > 0 else 1].mean()   # суап, както в бектеста
+            fin = cur["size"] * rate * hours / bt.HOURS_PA
             ret = cur["dir"] * (px / cur["px"] - 1) * cur["size"] - fin
             pnl = ret * cur["notional_eq"]
             state["equity"] += pnl

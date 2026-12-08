@@ -3,7 +3,8 @@
   - решение при затварянето на бар t -> сделка на ОТВАРЯНЕТО на бар t+delay (delay=1 по подразбиране);
   - купува се на ask (bid + реалния спред на Dukascopy в този час, но не по-малко от MIN_SPREAD),
     продава се на bid; отгоре: комисионна + приплъзване (config.EXTRA) за всяка страна;
-  - финансиране/суап: FINANCING_PA годишно за времето в позиция (вкл. уикенди);
+  - финансиране/суап (версия 3): лихвената разлика на централните банки + надценка на брокера (swap_pa);
+    дълга и къса позиция плащат/получават различно, както при реален брокер (версия 2: плоски 2%);
   - размер: при входа = TARGET_VOL / (годишна волатилност до момента), таван MAX_LEVER, и се пази
     до изхода (без постоянно преоразмеряване, което би трупало разходи).
 """
@@ -13,6 +14,45 @@ import pandas as pd
 from . import config as C
 
 HOURS_PA = 365 * 24
+_RATES = {}
+
+
+def _rate_series(cur):
+    """Годишна лихва (дроб) за валута: BIS политика, резервно OECD 3м; за злато/сребро/Nasdaq - BASE_YIELD."""
+    if cur in C.BASE_YIELD:
+        return None
+    if "macro" not in _RATES:
+        from .data import load_macro
+        _RATES["macro"] = load_macro()
+    m = _RATES["macro"]
+    for k in (f"policy_{cur}", f"rate3m_{cur}"):
+        s = m.get(k)
+        if s is not None and len(s) > 5:
+            s = s[~s.index.duplicated(keep="last")].sort_index()
+            return s / 100.0
+    return None
+
+
+def swap_pa(sym, index):
+    """(long_pa, short_pa): годишна цена на задържане за дълга / къса позиция (отрицателна = получава)."""
+    n = len(index)
+    if C.SWAP_MODEL == "flat":
+        return np.full(n, C.FINANCING_PA), np.full(n, C.FINANCING_PA)
+    s = C.SYMBOLS[sym]
+    mk = C.SWAP_MARKUP[sym]
+
+    def at(cur):
+        if cur in C.BASE_YIELD:
+            return np.full(n, C.BASE_YIELD[cur])
+        r = _rate_series(cur)
+        if r is None:
+            return None
+        return r.reindex(index, method="ffill").bfill().fillna(r.iloc[0]).values
+
+    rb, rq = at(s["base"]), at(s["quote"])
+    if rb is None or rq is None:                  # няма лихви -> консервативно плоско
+        return np.full(n, C.FINANCING_PA), np.full(n, C.FINANCING_PA)
+    return (rq - rb) + mk, (rb - rq) + mk
 
 
 def vol_ann(h1):
@@ -59,7 +99,8 @@ def run(h1, target, sym, delay=1, cost_mult=1.0, vol=None, exit_px=None, new=Non
     unit_cost = (h1.spread.values / 2 + C.EXTRA[sym]) / o
     cost = trade * unit_cost * cost_mult
     dt = np.r_[np.diff(h1.index.values.astype("datetime64[s]").astype(np.int64)) / 3600.0, 1.0]
-    fin = np.abs(pos) * C.FINANCING_PA * dt / HOURS_PA
+    sl, ss = swap_pa(sym, h1.index)
+    fin = np.where(pos > 0, pos * sl, np.where(pos < 0, -pos * ss, 0.0)) * dt / HOURS_PA
     pnl = gross - cost - fin
     return {"pos": pos, "pnl": pnl, "gross": gross, "cost": cost + fin, "new": again}
 
@@ -82,9 +123,11 @@ def trades(h1, pos, pnl, again=None):
 
 
 def daily(index, pnl):
+    """Дневна сума по търговски дни (17:00 Ню Йорк). Версия 2 ползваше календарни UTC дни: неделните
+    2 часа бяха отделен "ден" (~313 дни/г.), което сваляше Sharpe с ~10% и надуваше броя наблюдения."""
+    from .data import session_day
     s = pd.Series(pnl, index=index)
-    d = s.groupby(s.index.floor("1D")).sum()
-    return d
+    return s.groupby(session_day(s.index)).sum()
 
 
 def metrics(index, res, mask=None, with_trades=True):
