@@ -7,6 +7,8 @@ EUR/USD снайпер на новини (демо, без истински па
     инфлацията (CPI) и цените на производител (PPI), плюс седмичните молби за помощ при безработица
     (Unemployment Claims, в четвъртък), когато излизат сами. Тестът на 219 новини за USD и EUR показа,
     че другите новини дават много сделки, но почти без печалба;
+  - на AUD/USD: инфлацията (CPI) и работните места на Австралия, фактът от официалното API на ABS.
+    От новините на Англия, Канада, Австралия и Нова Зеландия само тези печелеха ясно в теста;
   - посоката: фактът срещу прогнозата от Forex Factory. По-силен долар от очакваното -> продава EUR/USD,
     по-слаб -> купува (безработицата е наобратно: по-висока = по-слаб долар). NFP, CPI m/m и Core CPI m/m тежат двойно;
   - вход 1 секунда след новината на истинската цена на брокера (купува на ask, продава на bid);
@@ -20,6 +22,7 @@ EUR/USD снайпер на новини (демо, без истински па
 новинарски фийд и сървър до брокера.
 """
 import bisect
+import calendar
 import gzip
 import json
 import lzma
@@ -39,11 +42,13 @@ START = 10000.0
 RISK_PCT = 1.0
 RISK = START * RISK_PCT / 100                                        # €100
 PIP = 0.0001
-LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live")
-SHOW = [("Снайперът: BLS + молбите за помощ при безработица, вход 1 сек, стоп 5 пипа, трейлинг 3 пипа, до 5 мин", LIVE),
-        ("Само новините на BLS (без молбите)", dict(LIVE, news="bls")),
+AU_TICKS = os.path.join(gb.DATA, "snipe", "audusd_news.json.gz")
+LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live", au=True)
+SHOW = [("Снайперът: EUR/USD (BLS + молбите) и AUD/USD (инфлация и работни места на Австралия), вход 1 сек, стоп 5, трейлинг 3, до 5 мин", LIVE),
+        ("Само EUR/USD (бекъпът v1)", dict(LIVE, au=False)),
+        ("Само новините на BLS", dict(LIVE, news="bls", au=False)),
         ("Старите настройки: трейлинг 5 пипа, до 15 мин", dict(LIVE, trail=5, hold=900)),
-        ("Всички новини за USD и EUR (червени и средни)", dict(LIVE, news="all")),
+        ("Всички новини за USD и EUR (червени и средни), без Австралия", dict(LIVE, news="all", au=False)),
         ("Вход 2 сек след новината", dict(LIVE, lat=2)),
         ("Вход 5 сек след новината", dict(LIVE, lat=5))]
 
@@ -75,7 +80,12 @@ CLAIMS = "Unemployment Claims"
 TRADE = set(BLS) | {CLAIMS}                                          # новините, на които стреля на живо
 BLS_URL = "https://api.bls.gov/publicAPI/v1/timeseries/data/"
 FRED_CLAIMS = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA&cosd={d}"
-DUKA = "https://datafeed.dukascopy.com/datafeed/EURUSD/{y}/{m:02d}/{d:02d}/{h:02d}h_ticks.bi5"
+DUKA = "https://datafeed.dukascopy.com/datafeed/{s}/{y}/{m:02d}/{d:02d}/{h:02d}h_ticks.bi5"
+AU = ("CPI m/m", "CPI y/y", "Trimmed Mean CPI m/m", "Employment Change", "Unemployment Rate")
+AU_HEAVY = ("Employment Change", "CPI m/m", "CPI y/y")
+ABS_CPI = "https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/all?startPeriod={p}&format=csvfilewithlabels"
+ABS_LF = "https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M3+M13.3.1599.20.AUS.M?startPeriod={p}&format=csvfilewithlabels"
+PAIR = {"EURUSD": "EUR/USD", "AUDUSD": "AUD/USD"}
 UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)"}
 
 
@@ -173,10 +183,88 @@ def fred_claims(t):
     return f"{round(float(v) / 1000):d}K" if v not in (None, "", ".") else None
 
 
+def au_groups(events):
+    g = {}
+    for e in events:
+        if e["cur"] == "AUD" and e["name"] in AU and e["impact"] in ("high", "medium"):
+            g.setdefault(e["t"], []).append(e)
+    return g
+
+
+def au_surprise(group):
+    """Посока на австралийския долар: +1 по-силен от прогнозата (купува AUD/USD), -1 по-слаб."""
+    sc, used = 0, []
+    for e in group:
+        a, f = num(e.get("actual")), num(e.get("forecast"))
+        if a is None or f is None or a == f:
+            continue
+        s = -1 if "Unemployment" in e["name"] else 1
+        s *= 1 if a > f else -1
+        sc += s * (2 if e["name"] in AU_HEAVY else 1)
+        used.append({"name": e["name"], "actual": e["actual"], "forecast": e["forecast"], "aud": s})
+    return (1 if sc > 0 else -1 if sc < 0 else 0), used
+
+
+def markets(events, P):
+    """[(двойка, час на новината, новините)] за варианта P."""
+    out = [("EURUSD", T, v) for T, v in groups(events, P["news"]).items()]
+    if P.get("au"):
+        out += [("AUDUSD", T, v) for T, v in au_groups(events).items()]
+    return sorted(out, key=lambda x: x[1])
+
+
+def side_of(pair, group):
+    if pair == "AUDUSD":
+        return au_surprise(group)
+    d, used = surprise(group)
+    return -d, used
+
+
+def abs_actuals(group, t):
+    """Фактът от официалното API на ABS (Австралия). Месецът на данните: последният месец, свършил поне 8 дни преди новината."""
+    import csv, io
+    g = time.gmtime(t)
+    y, m = g.tm_year, g.tm_mon
+    while True:
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+        end = calendar.timegm((y + (m == 12), m % 12 + 1, 1, 0, 0, 0, 0, 0, 0))
+        if t - end >= 8 * 86400:
+            break
+    ref = f"{y}-{m:02d}"
+    py, pm = (y, m - 2) if m > 2 else (y - 1, m + 10)
+    start = f"{py}-{pm:02d}"
+    names = {e["name"] for e in group}
+    out = {}
+
+    def rows(url):
+        raw = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read().decode()
+        return list(csv.DictReader(io.StringIO(raw)))
+    if names & {"CPI m/m", "CPI y/y", "Trimmed Mean CPI m/m"}:
+        v = {(r["MEASURE"], r["INDEX"], r["TSEST"]): float(r["OBS_VALUE"]) for r in rows(ABS_CPI.format(p=start))
+             if r.get("REGION") == "50" and r.get("FREQ") == "M" and r.get("TIME_PERIOD") == ref and r.get("OBS_VALUE")}
+        for n, k in (("CPI m/m", ("2", "10001", "10")), ("CPI y/y", ("3", "10001", "10")), ("Trimmed Mean CPI m/m", ("2", "999902", "20"))):
+            if n in names:
+                if k not in v:
+                    return None
+                out[n] = f"{v[k]:.1f}%"
+    if names & {"Employment Change", "Unemployment Rate"}:
+        v = {(r["MEASURE"], r["TIME_PERIOD"]): float(r["OBS_VALUE"]) for r in rows(ABS_LF.format(p=start)) if r.get("OBS_VALUE")}
+        prev = f"{y}-{m - 1:02d}" if m > 1 else f"{y - 1}-12"
+        if ("M3", ref) not in v or ("M13", ref) not in v:
+            return None
+        if "Unemployment Rate" in names:
+            out["Unemployment Rate"] = f"{v[('M13', ref)]:.1f}%"
+        if "Employment Change" in names and ("M3", prev) in v:
+            out["Employment Change"] = f"{v[('M3', ref)] - v[('M3', prev)]:.1f}K"
+    return out
+
+
 # ------------------------------------------------------------------ тиковете
-def duka_hour(h0):
+def duka_hour(h0, sym="EURUSD"):
     g = time.gmtime(h0)
-    url = DUKA.format(y=g.tm_year, m=g.tm_mon - 1, d=g.tm_mday, h=g.tm_hour)
+    url = DUKA.format(s=sym, y=g.tm_year, m=g.tm_mon - 1, d=g.tm_mday, h=g.tm_hour)
     try:
         raw = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40).read()
     except Exception as e:
@@ -208,10 +296,10 @@ def seconds(ticks, a, b):
     return sec
 
 
-def window(t):
+def window(t, sym="EURUSD"):
     ticks = []
     for h0 in sorted({(t - 600) // 3600 * 3600, t // 3600 * 3600, (t + 1200) // 3600 * 3600}):
-        ticks += duka_hour(h0)
+        ticks += duka_hour(h0, sym)
     return seconds(ticks, t - 600, t + 1200)
 
 
@@ -271,34 +359,38 @@ def path(sec, T):
 
 # ------------------------------------------------------------------ бектест
 def backtest(events):
-    with gzip.open(TICKS, "rt") as f:
-        D = {int(k): v for k, v in json.load(f).items() if v}
+    DD = {}
+    for pair, fn in (("EURUSD", TICKS), ("AUDUSD", AU_TICKS)):
+        with gzip.open(fn, "rt") as f:
+            DD[pair] = {int(k): v for k, v in json.load(f).items() if v}
     var = []
     for name, P in SHOW:
-        G = groups(events, P["news"])
         tr = []
-        for T in sorted(D):
-            if T not in G:
+        for pair, T, group in markets(events, P):
+            if T not in DD[pair]:
                 continue
-            d, used = surprise(G[T])
-            if not d:
+            side, used = side_of(pair, group)
+            if not side:
                 continue
-            x = trade(D[T], T, -d, P)
+            x = trade(DD[pair][T], T, side, P)
             if x:
                 x["news"] = [u["name"] for u in used]
+                x["pair"] = pair
                 tr.append(x)
         st = gb.stats(tr, START)
         var.append({"name": name, "params": P, "stats": st, "trades": tr if P is LIVE else [], "rp": [rp(x) for x in tr]})
     last = var[0]["trades"][-1] if var[0]["trades"] else None
-    return {"from": min(D), "to": max(D), "events": len(D), "variants": var,
-            "paths": {str(x["t"]): rpath(D[x["t"]], x) for x in var[0]["trades"]},
-            "last": {"trade": last, "path": path(D[last["t"]], last["t"])} if last else None}
+    D = DD["EURUSD"]
+    return {"from": min(D), "to": max(D), "events": len(D), "events_au": len(DD["AUDUSD"]), "variants": var,
+            "paths": {str(x["t"]): rpath(DD[x["pair"]][x["t"]], x) for x in var[0]["trades"]},
+            "last": {"trade": last, "path": path(DD[last["pair"]][last["t"]], last["t"])} if last else None}
 
 
 def rp(x):
     """Сделката накратко за реплея в таблото (резултатът е в R, таблото го смята за избрания депозит и риск)."""
     return {"t": x["t"], "e": x["entry_t"], "x": x["exit_t"], "s": 1 if x["side"] == "BUY" else -1, "r": x["r"], "p": x["pips"],
-            "why": x["reason"], "en": x["entry"], "ex": x["exit"], "sp": x["spread"], "n": ", ".join(x.get("news", []))}
+            "why": x["reason"], "en": x["entry"], "ex": x["exit"], "sp": x["spread"], "n": ", ".join(x.get("news", [])),
+            "pa": PAIR.get(x.get("pair", "EURUSD"))}
 
 
 def rpath(sec, x):
@@ -332,49 +424,53 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
         with open(STATE, encoding="utf-8") as f:
             st = json.load(f)
     cal = ff_news.refresh()
-    G = groups(cal["events"], "live")
+    MK = markets(cal["events"], LIVE)
     changed = not os.path.exists(STATE)
-    for T in sorted(G):
-        k = str(T)
+    for pair, T, grp in MK:
+        k = str(T) if pair == "EURUSD" else f"{pair}:{T}"
         if T < st["started"] or now < T + 1260 or (k in st["done"] and st["done"][k].get("final")):
             continue
         rec = st["done"].get(k, {"t": T, "tries": 0})
         rec["tries"] = rec.get("tries", 0) + 1
+        rec["pair"] = pair
         try:
-            group = [dict(e) for e in G[T]]
+            group = [dict(e) for e in grp]
             if not all(e.get("actual") for e in group):
                 act = rec.get("act")                       # пазим факта, за да не питаме BLS отново (лимит 25/ден)
-                if act is None:
+                if act is None and pair == "AUDUSD":
+                    act = abs_actuals(group, T)
+                elif act is None:
                     act = bls_actuals(group, T) if is_bls(group) else {}
                     if act is not None and any(e["name"] == CLAIMS for e in group):
                         c = fred_claims(T)
                         act = None if c is None else dict(act, **{CLAIMS: c})
                 if act is None:
-                    rec["note"] = "още няма новите данни (BLS/FRED)"
+                    rec["note"] = "още няма новите данни (" + ("ABS" if pair == "AUDUSD" else "BLS/FRED") + ")"
                     raise RuntimeError("no actual yet")
                 rec["act"] = act
                 for e in group:
                     if e["name"] in act and not e.get("actual"):
-                        e["actual"], e["src"] = act[e["name"]], ("FRED" if e["name"] == CLAIMS else "BLS")
+                        e["actual"], e["src"] = act[e["name"]], ("ABS" if pair == "AUDUSD" else "FRED" if e["name"] == CLAIMS else "BLS")
             rec["news"] = [{"name": e["name"], "actual": e.get("actual", ""), "forecast": e.get("forecast", ""),
                             "previous": e.get("previous", ""), "src": e.get("src", "Forex Factory")} for e in group]
-            d, used = surprise(group)
-            rec["usd"] = d
+            d, used = side_of(pair, group)
+            rec["side"] = d
             if not d:
                 rec.update(final=True, note="няма изненада спрямо прогнозата, не влиза")
             else:
-                sec = window(T)
+                sec = window(T, pair)
                 if not sec or sec[-1][0] < T + 900:
                     rec["note"] = "чака тиковете от Dukascopy (идват след края на часа)"
                     raise RuntimeError("no ticks yet")
-                x = trade(sec, T, -d, LIVE)
+                x = trade(sec, T, d, LIVE)
                 rec["path"] = path(sec, T)
                 if x:
+                    x["news"], x["pair"] = [u["name"] for u in used], pair
                     rec.update(final=True, trade=x, note="")
                 else:
                     rec.update(final=True, note="няма цена в първите 30 сек")
         except Exception as e:
-            print("EUR/USD снайпер:", time.strftime("%d.%m %H:%M", time.gmtime(T)), e)
+            print("снайпер", pair, time.strftime("%d.%m %H:%M", time.gmtime(T)), e)
             if now - T > 3 * 86400:
                 rec.update(final=True, note=rec.get("note") or f"няма данни ({str(e)[:60]})")
         st["done"][k] = rec
@@ -388,8 +484,8 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
         bars = yahoo_eurusd()
     except Exception as e:
         print("EUR/USD цена: грешка", e)
-    upcoming = [{"t": T, "news": [{"name": e["name"], "forecast": e.get("forecast", ""), "previous": e.get("previous", "")} for e in G[T]]}
-                for T in sorted(G) if T > now - 1260 and T <= now + 14 * 86400]
+    upcoming = [{"t": T, "pair": PAIR[pair], "news": [{"name": e["name"], "forecast": e.get("forecast", ""), "previous": e.get("previous", "")} for e in grp]}
+                for pair, T, grp in MK if T > now - 1260 and T <= now + 14 * 86400]
     bt = None
     try:
         bt = backtest(cal["events"])
