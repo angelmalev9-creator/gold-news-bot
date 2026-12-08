@@ -16,7 +16,7 @@ def hour(sym, h0):
     url = URL.format(s=sym, y=g.tm_year, m=g.tm_mon - 1, d=g.tm_mday, h=g.tm_hour)
     for k in range(4):
         try:
-            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read()
+            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read()
             break
         except Exception as e:
             if "404" in str(e):
@@ -62,10 +62,14 @@ if __name__ == "__main__":
     ev = ff_news.load()["events"]
     times = sorted({e["t"] for e in ev if e["cur"] == "USD" and e["impact"] == "high" and e.get("actual") and e["t"] >= 1765497600})
     res = {}
-    with ThreadPoolExecutor(4) as ex:
-        for t, sec in zip(times, ex.map(lambda t: event(sym, t), times)):
+    t0 = time.time()
+    deadline = t0 + 25 * 60                         # запазва каквото е свалило до 25 мин
+    with ThreadPoolExecutor(8) as ex:
+        for n, (t, sec) in enumerate(zip(times, ex.map(lambda t: event(sym, t) if time.time() < deadline else None, times))):
             if sec:
                 res[str(t)] = [[s[0]] + [round(v, 6) for v in s[1:]] for s in sec]
+            if n % 10 == 0:
+                print(sym, n, "/", len(times), round(time.time() - t0), "s", flush=True)
     os.makedirs("data/snipe", exist_ok=True)
     with gzip.open(f"data/snipe/duka_{sym}.json.gz", "wt") as f:
         json.dump(res, f, separators=(",", ":"))
