@@ -6,7 +6,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6 # retry
     steps:
       - run: |
           for u in EURUSD/2020/00/BID_candles_hour_1.bi5 EURUSD/2020/00/02/BID_candles_min_1.bi5 USATECHIDXUSD/2020/00/BID_candles_hour_1.bi5 EURUSD/2020/BID_candles_day_1.bi5; do
