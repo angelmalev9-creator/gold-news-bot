@@ -57,16 +57,22 @@ def _candles(raw, t0, scale):
     return out
 
 
-def month_hours(sym, y, m):
+ASK_MONTHS = 14   # ask свещи само за последните ~14 месеца (спредът по час от денонощието се мери от тях);
+                  # за по-старите месеци спредът се попълва с медианата за същия час (data.py) - половин брой заявки
+
+
+def month_hours(sym, y, m, with_ask=True):
     """{t: (o,h,l,c,v)} за bid и ask от месечните часови файлове; None при мрежова грешка."""
     s = C.SYMBOLS[sym]
     t0 = int(datetime(y, m, 1, tzinfo=timezone.utc).timestamp())
     res = []
-    for side in ("BID", "ASK"):
+    for side in (("BID", "ASK") if with_ask else ("BID",)):
         raw = _get(f"{BASE}{s['duka']}/{y}/{m - 1:02d}/{side}_candles_hour_1.bi5")
         if raw is None:
             return None
         res.append({c[0]: c[1:] for c in _candles(raw, t0, s["scale"])})
+    if not with_ask:
+        res.append({})
     return res
 
 
@@ -95,10 +101,11 @@ def day_minutes_to_hours(sym, d):
 
 def _merge(bid, ask):
     rows = {}
+    nan = float("nan")
     for t, (o, h, l, c, v) in bid.items():
-        if v <= 0 or t not in ask:
+        if v <= 0:
             continue
-        ao, _, _, ac, _ = ask[t]
+        ao, _, _, ac, _ = ask.get(t, (nan, 0, 0, nan, 0))
         rows[t] = (t, o, h, l, c, ao, ac, round(v, 2))
     return rows
 
@@ -114,7 +121,7 @@ def read(sym):
     with gzip.open(p, "rt") as f:
         r = csv.reader(f)
         next(r)
-        return {int(x[0]): (int(x[0]), *map(float, x[1:])) for x in r}
+        return {int(x[0]): (int(x[0]), *(float(v) if v not in ("", "nan") else float("nan") for v in x[1:])) for x in r}
 
 
 def write(sym, rows):
@@ -126,7 +133,7 @@ def write(sym, rows):
         w.writerow(["t", "bo", "bh", "bl", "bc", "ao", "ac", "v"])
         for t in sorted(rows):
             x = rows[t]
-            w.writerow([x[0]] + [round(v, nd) for v in x[1:7]] + [x[7]])
+            w.writerow([x[0]] + ["" if v != v else round(v, nd) for v in x[1:7]] + [x[7]])
 
 
 def prices(since="2016-01", recent_days=None, only=None):
@@ -158,7 +165,8 @@ def prices(since="2016-01", recent_days=None, only=None):
     def run(j):
         kind, sym, a = j
         if kind == "M":
-            r = month_hours(sym, *a)
+            age = (today.year - a[0]) * 12 + today.month - a[1]
+            r = month_hours(sym, *a, with_ask=age <= ASK_MONTHS)
             if r is not None and not r[0] and (today - date(*a, 1)).days < 40:
                 d0 = date(*a, 1)                           # месечният файл още липсва -> от минутни
                 bid, ask = {}, {}
@@ -174,7 +182,7 @@ def prices(since="2016-01", recent_days=None, only=None):
         return j, day_minutes_to_hours(sym, a)
 
     fails, done, t0 = 0, 0, time.time()
-    with ThreadPoolExecutor(int(os.environ.get("FX_THREADS", "3"))) as ex:
+    with ThreadPoolExecutor(int(os.environ.get("FX_THREADS", "4"))) as ex:
         for (kind, sym, a), r in ex.map(run, jobs):
             done += 1
             if done % 25 == 0:
@@ -183,7 +191,7 @@ def prices(since="2016-01", recent_days=None, only=None):
                 fails += 1
                 continue
             have[sym].update(_merge(*r))
-            if done % 60 == 0:                     # междинен запис (ако job-ът бъде прекъснат)
+            if done % 15 == 0:                     # междинен запис (ако job-ът бъде прекъснат)
                 for s_ in symbols:
                     write(s_, have[s_])
     for sym, rows in have.items():

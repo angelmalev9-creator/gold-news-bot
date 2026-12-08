@@ -18,8 +18,13 @@ def load_h1(sym):
     out = pd.DataFrame(index=df.index)
     # Сигналите се смятат върху bid графиката (както я показват повечето брокери).
     out["open"], out["high"], out["low"], out["close"] = df.bo, df.bh, df.bl, df.bc
-    out["ask_open"] = df.ao
-    out["spread"] = (df.ao - df.bo).clip(lower=C.MIN_SPREAD[sym])
+    sp = df.ao - df.bo
+    # ask свещите са свалени само за последните ~14 месеца: за по-старите часове ползваме медианния
+    # спред за същия час от денонощието (UTC) - вкл. скъпия час около полунощ в Ню Йорк
+    by_hour = sp.groupby(df.index.hour).median()
+    fill = pd.Series(df.index.hour, index=df.index).map(by_hour)
+    sp = sp.fillna(fill).fillna(C.MIN_SPREAD[sym])
+    out["spread"] = sp.clip(lower=C.MIN_SPREAD[sym])
     out["volume"] = df.v
     # махаме очевидно счупени свещи (нулеви/отрицателни цени, гигантски скокове)
     bad = (out[["open", "high", "low", "close"]] <= 0).any(axis=1)

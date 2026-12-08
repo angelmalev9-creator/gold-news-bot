@@ -20,14 +20,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # пълно сваляне: по един паралелен job за инструмент (само липсващите месеци)
+  # пълно/допълващо сваляне: по един паралелен job за инструмент (само липсващите месеци).
+  # Всеки job записва и пуска (commit) своя файл сам, за да не се губи свалено при прекъсване.
   fetch:
     if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     strategy:
       fail-fast: false
-      max-parallel: 3
       matrix:
         sym: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, XAUUSD, XAGUSD, NAS100, MACRO]
     steps:
@@ -35,15 +35,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Download
-        run: |
-          if [ "${{ matrix.sym }}" = "MACRO" ]; then python -m fx_engine.download macro; else python -m fx_engine.download prices ${{ matrix.sym }}; fi
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Seed from an earlier interrupted run (временно, докато се свали първата пълна история)
+        if: hashFiles(format('data/fx/{0}_H1.csv.gz', matrix.sym)) == ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
         with:
           name: fx_${{ matrix.sym }}
-          path: data/fx/
-          if-no-files-found: ignore
+          path: seed
+          run-id: 48097001782
+          github-token: ${{ github.token }}
+      - name: Download
+        timeout-minutes: 85
+        run: |
+          mkdir -p data/fx
+          f=data/fx/${{ matrix.sym }}_H1.csv.gz
+          if [ -f seed/${{ matrix.sym }}_H1.csv.gz ] && [ ! -f $f ]; then cp seed/${{ matrix.sym }}_H1.csv.gz $f; fi
+          if [ "${{ matrix.sym }}" = "MACRO" ]; then python -m fx_engine.download macro; else python -m fx_engine.download prices ${{ matrix.sym }}; fi
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "fx-engine"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fx 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "fx-engine data: ${{ matrix.sym }}"
+          B=${{ github.ref_name }}
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase -X theirs origin "$B" && git push -q origin "HEAD:$B" && exit 0; git rebase --abort 2>/dev/null || true; sleep $((i*7)); done
+          echo "push failed"; exit 1
 
   run:
     needs: fetch
@@ -52,23 +70,16 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q -r fx_engine/requirements.txt
-      - uses: actions/download-artifact@v4
-        if: needs.fetch.result != 'skipped'
-        with:
-          path: parts
       - name: Data
         run: |
-          mkdir -p data/fx
-          if [ -d parts ]; then
-            for d in parts/fx_*; do s=${d#parts/fx_}; [ "$s" = "MACRO" ] && cp -f $d/*.json data/fx/ 2>/dev/null; [ -f "$d/${s}_H1.csv.gz" ] && cp -f "$d/${s}_H1.csv.gz" data/fx/; done
-            rm -rf parts
-          else
-            python -m fx_engine.download recent
-          fi
+          git pull -q origin ${{ github.ref_name }} || true
+          if [ "${{ needs.fetch.result }}" = "skipped" ]; then python -m fx_engine.download recent; fi
           ls -la data/fx
       - name: Research (full)
         if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
