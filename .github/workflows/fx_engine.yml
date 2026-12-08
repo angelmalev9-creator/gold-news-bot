@@ -1,0 +1,62 @@
+name: fx-engine
+
+# Adaptive Multi-Strategy Forex Intelligence Engine (само PAPER, без LLM, без брокер).
+#  - всеки час (в :07): сваля последните свещи и прави paper стъпка + таблото engine.html
+#  - всяка неделя и при промяна в кода: пълно изследване (бектест, out-of-sample, walk-forward)
+on:
+  schedule:
+    - cron: "7 * * * *"
+    - cron: "30 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Пълно изследване (бектест + walk-forward)"
+        type: boolean
+        default: true
+  push:
+    branches: [claude/project-thread-711o28]
+    paths: [fx_engine/**, .github/workflows/fx_engine.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fx-engine-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r fx_engine/requirements.txt
+      - name: Data
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "7 * * * *" ] && [ -f data/fx/EURUSD_H1.csv.gz ]; then
+            python -m fx_engine.download recent
+          else
+            python -m fx_engine.download prices
+            python -m fx_engine.download macro
+          fi
+      - name: Research (full)
+        if: github.event_name == 'push' || github.event.schedule == '30 4 * * 0' || inputs.full
+        run: |
+          if [ -f fx_engine/research.py ]; then python -m fx_engine.research; fi
+      - name: Paper step + dashboard
+        run: |
+          if [ -f fx_engine/paper.py ]; then python -m fx_engine.paper; fi
+          if [ -f fx_engine/dashboard.py ]; then python -m fx_engine.dashboard; fi
+      - name: Commit
+        run: |
+          git config user.name "fx-engine"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fx data/fx_engine engine.html 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "fx-engine: $(date -u +'%Y-%m-%d %H:%M') UTC"
+          B=${{ github.ref_name }}
+          for i in 1 2 3 4 5 6; do git pull -q --rebase -X theirs origin "$B" && git push -q origin "HEAD:$B" && exit 0; git rebase --abort 2>/dev/null || true; sleep $((i*5)); done
+          echo "push failed"; exit 1

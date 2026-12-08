@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Сваля данните за двигателя (само stdlib, върви в GitHub Actions):
+
+  python -m fx_engine.download prices [--since 2016-01]   # H1 bid+ask свещи от Dukascopy за 8-те инструмента
+  python -m fx_engine.download macro                      # лихви (FRED/OECD), реални лихви, COT позиции (CFTC)
+  python -m fx_engine.download recent                     # само последните дни (за paper стъпката на всеки час)
+
+Цени: data/fx/{SYM}_H1.csv.gz, ред = t,bo,bh,bl,bc,ao,ac,v (t = unix начало на часа, UTC; v = тиков обем).
+Месечните файлове BID/ASK_candles_hour_1 се теглят веднъж; текущият месец се сглобява от 1-мин свещи.
+"""
+import csv
+import gzip
+import io
+import json
+import lzma
+import os
+import struct
+import sys
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+
+from . import config as C
+
+UA = {"User-Agent": "fx-research-engine (paper only)"}
+BASE = "https://datafeed.dukascopy.com/datafeed/"
+
+
+def _get(url, tries=6):
+    for k in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return b""
+            time.sleep(2 * (k + 1) ** 1.5)
+        except Exception:
+            time.sleep(2 * (k + 1) ** 1.5)
+    return None
+
+
+def _candles(raw, t0, scale):
+    """24 байта: сек. от t0, open, close, low, high (int32), обем (float32)."""
+    if not raw:
+        return []
+    r = lzma.decompress(raw)
+    out = []
+    for i in range(len(r) // 24):
+        s, o, c, l, h, v = struct.unpack(">5if", r[i * 24:i * 24 + 24])
+        out.append((t0 + s, o / scale, h / scale, l / scale, c / scale, v))
+    return out
+
+
+def month_hours(sym, y, m):
+    """{t: (o,h,l,c,v)} за bid и ask от месечните часови файлове; None при мрежова грешка."""
+    s = C.SYMBOLS[sym]
+    t0 = int(datetime(y, m, 1, tzinfo=timezone.utc).timestamp())
+    res = []
+    for side in ("BID", "ASK"):
+        raw = _get(f"{BASE}{s['duka']}/{y}/{m - 1:02d}/{side}_candles_hour_1.bi5")
+        if raw is None:
+            return None
+        res.append({c[0]: c[1:] for c in _candles(raw, t0, s["scale"])})
+    return res
+
+
+def day_minutes_to_hours(sym, d):
+    """1-мин свещи за деня -> часови (за текущия месец, когато месечният файл още няма)."""
+    s = C.SYMBOLS[sym]
+    t0 = int(datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp())
+    res = []
+    for side in ("BID", "ASK"):
+        raw = _get(f"{BASE}{s['duka']}/{d.year}/{d.month - 1:02d}/{d.day:02d}/{side}_candles_min_1.bi5")
+        if raw is None:
+            return None
+        hours = {}
+        for t, o, h, l, c, v in _candles(raw, t0, s["scale"]):
+            if v <= 0:
+                continue
+            k = t - t % 3600
+            b = hours.get(k)
+            if b is None:
+                hours[k] = [o, h, l, c, v]
+            else:
+                b[1], b[2], b[3], b[4] = max(b[1], h), min(b[2], l), c, b[4] + v
+        res.append({k: tuple(v) for k, v in hours.items()})
+    return res
+
+
+def _merge(bid, ask):
+    rows = {}
+    for t, (o, h, l, c, v) in bid.items():
+        if v <= 0 or t not in ask:
+            continue
+        ao, _, _, ac, _ = ask[t]
+        rows[t] = (t, o, h, l, c, ao, ac, round(v, 2))
+    return rows
+
+
+def path(sym):
+    return os.path.join(C.DATA, f"{sym}_H1.csv.gz")
+
+
+def read(sym):
+    p = path(sym)
+    if not os.path.exists(p):
+        return {}
+    with gzip.open(p, "rt") as f:
+        r = csv.reader(f)
+        next(r)
+        return {int(x[0]): (int(x[0]), *map(float, x[1:])) for x in r}
+
+
+def write(sym, rows):
+    os.makedirs(C.DATA, exist_ok=True)
+    s = C.SYMBOLS[sym]
+    nd = 3 if s["scale"] == 1e3 else 5
+    with gzip.open(path(sym), "wt", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["t", "bo", "bh", "bl", "bc", "ao", "ac", "v"])
+        for t in sorted(rows):
+            x = rows[t]
+            w.writerow([x[0]] + [round(v, nd) for v in x[1:7]] + [x[7]])
+
+
+def prices(since="2016-01", recent_days=None):
+    today = datetime.now(timezone.utc).date()
+    cur_month = (today.year, today.month)
+    jobs = []
+    have = {sym: read(sym) for sym in C.SYMBOLS}
+    for sym in C.SYMBOLS:
+        months_have = {(datetime.fromtimestamp(t, timezone.utc).year, datetime.fromtimestamp(t, timezone.utc).month)
+                       for t in have[sym]}
+        if recent_days is None:
+            y, m = map(int, since.split("-"))
+            while (y, m) < cur_month:
+                # последните 2 месеца се теглят отново (може да са били сглобени от минутни свещи)
+                fresh = (today - date(y, m, 1)).days < 62
+                if (y, m) not in months_have or fresh:
+                    jobs.append(("M", sym, (y, m)))
+                m += 1
+                if m == 13:
+                    y, m = y + 1, 1
+        n = recent_days or (today.day - 1 + 1)
+        for i in range(n + 1):
+            d = today - timedelta(days=i)
+            if d.weekday() != 5:
+                jobs.append(("D", sym, d))
+    print(f"заявки: {len(jobs)}")
+
+    def run(j):
+        kind, sym, a = j
+        if kind == "M":
+            r = month_hours(sym, *a)
+            if r is not None and not r[0] and (today - date(*a, 1)).days < 40:
+                d0 = date(*a, 1)                           # месечният файл още липсва -> от минутни
+                bid, ask = {}, {}
+                d = d0
+                while d.month == d0.month:
+                    x = day_minutes_to_hours(sym, d) if d.weekday() != 5 else ({}, {})
+                    if x is None:
+                        return j, None
+                    bid.update(x[0]); ask.update(x[1])
+                    d += timedelta(days=1)
+                r = [bid, ask]
+            return j, r
+        return j, day_minutes_to_hours(sym, a)
+
+    fails = 0
+    with ThreadPoolExecutor(8) as ex:
+        for (kind, sym, a), r in ex.map(run, jobs):
+            if r is None:
+                fails += 1
+                continue
+            have[sym].update(_merge(*r))
+    for sym, rows in have.items():
+        # махаме незавършения текущ час (свещта още се образува)
+        now_h = int(time.time()) // 3600 * 3600
+        rows.pop(now_h, None)
+        write(sym, rows)
+        ts = sorted(rows)
+        if ts:
+            last = rows[ts[-1]]
+            print(f"{sym}: {len(ts)} часа, {datetime.fromtimestamp(ts[0], timezone.utc):%Y-%m-%d} .. "
+                  f"{datetime.fromtimestamp(ts[-1], timezone.utc):%Y-%m-%d %H:%M}, последна bid {last[4]}, спред {last[6] - last[4]:.5g}")
+        else:
+            print(f"{sym}: НЯМА ДАННИ")
+    print(f"неуспешни заявки: {fails}")
+
+
+# ---------------------------------------------------------------- макро
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd=2012-01-01"
+FRED_SERIES = {
+    # 3-месечни междубанкови лихви (OECD, месечни) - лихвен диференциал
+    "rate3m_USD": "IR3TIB01USM156N", "rate3m_EUR": "IR3TIB01EZM156N", "rate3m_GBP": "IR3TIB01GBM156N",
+    "rate3m_JPY": "IR3TIB01JPM156N", "rate3m_AUD": "IR3TIB01AUM156N", "rate3m_CAD": "IR3TIB01CAM156N",
+    # 10-годишни доходности (OECD, месечни)
+    "rate10y_USD": "IRLTLT01USM156N", "rate10y_EUR": "IRLTLT01EZM156N", "rate10y_GBP": "IRLTLT01GBM156N",
+    "rate10y_JPY": "IRLTLT01JPM156N", "rate10y_AUD": "IRLTLT01AUM156N", "rate10y_CAD": "IRLTLT01CAM156N",
+    # дневни: 2-год. лихва на САЩ, 10-год. реална лихва (TIPS), долар индекс (широк)
+    "us2y": "DGS2", "real10y": "DFII10", "usd_broad": "DTWEXBGS",
+}
+COT_CODES = {"EUR": "099741", "GBP": "096742", "JPY": "097741", "AUD": "232741", "CAD": "090741",
+             "XAU": "088691", "XAG": "084691", "NDX": "209742"}
+COT_URL = ("https://publicreporting.cftc.gov/resource/6dca-aqww.json?cftc_contract_market_code={}"
+           "&$where=report_date_as_yyyy_mm_dd%20%3E%3D%20%272014-01-01T00:00:00%27"
+           "&$select=report_date_as_yyyy_mm_dd,noncomm_positions_long_all,noncomm_positions_short_all,open_interest_all"
+           "&$order=report_date_as_yyyy_mm_dd&$limit=5000")
+
+
+def macro():
+    os.makedirs(C.DATA, exist_ok=True)
+    out = {}
+    for k, sid in FRED_SERIES.items():
+        raw = _get(FRED.format(sid), tries=4)
+        if not raw:
+            print("ERR", k, sid)
+            continue
+        ser = []
+        for row in csv.reader(io.StringIO(raw.decode())):
+            if len(row) == 2 and row[1] not in ("", ".") and row[0][:1].isdigit():
+                try:
+                    ser.append([row[0], float(row[1])])
+                except ValueError:
+                    pass
+        out[k] = ser
+        print("OK", k, len(ser), ser[-1] if ser else None)
+    cot = {}
+    for cur, code in COT_CODES.items():
+        raw = _get(COT_URL.format(code), tries=4)
+        try:
+            rows = json.loads(raw)
+            cot[cur] = [[r["report_date_as_yyyy_mm_dd"][:10], float(r["noncomm_positions_long_all"]),
+                         float(r["noncomm_positions_short_all"]), float(r["open_interest_all"])] for r in rows]
+            print("OK COT", cur, len(cot[cur]), cot[cur][-1] if cot[cur] else None)
+        except Exception as e:
+            print("ERR COT", cur, str(e)[:120])
+    if out:
+        with open(os.path.join(C.DATA, "macro.json"), "w") as f:
+            json.dump(out, f, separators=(",", ":"))
+    if cot:
+        with open(os.path.join(C.DATA, "cot.json"), "w") as f:
+            json.dump(cot, f, separators=(",", ":"))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "prices"
+    if cmd == "prices":
+        prices(sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == "--since" else "2016-01")
+    elif cmd == "recent":
+        prices(recent_days=4)
+    elif cmd == "macro":
+        macro()
