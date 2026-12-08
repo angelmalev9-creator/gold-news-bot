@@ -45,15 +45,17 @@ RISK = START * RISK_PCT / 100                                        # €100
 PIP = 0.0001
 AU_TICKS = os.path.join(gb.DATA, "snipe", "audusd_news.json.gz")
 US_TICKS = os.path.join(gb.DATA, "snipe", "us")                   # USD/JPY, злато и S&P 500 около същите новини
-US_MK = ("USDJPY", "XAUUSD", "USA500IDXUSD")
+US_MK = ("USDJPY", "XAUUSD", "USA500IDXUSD", "USATECHIDXUSD")
+STOCKS = ("USA500IDXUSD", "USATECHIDXUSD")                          # S&P 500 и Nasdaq делят един риск (по половина)
 # "Пипът" на всеки пазар е мащабиран по обичайния ход в първите 5 мин след новините (медианата спрямо EUR/USD за 12.2025-12.2026):
-# USD/JPY 1.34 пъти, златото $1.32, S&P 500 1.05 пункта. Така стоп 5 и трейлинг 3 са еднакво големи на всички пазари.
-UNIT = {"EURUSD": 0.0001, "AUDUSD": 0.0001, "USDJPY": 0.0134, "XAUUSD": 1.32, "USA500IDXUSD": 1.05}
-SCALE = {"USDJPY": 1e3, "XAUUSD": 1e3, "USA500IDXUSD": 1e3}             # делителят на цените в тиковете на Dukascopy
-SIGN = {"USDJPY": 1, "XAUUSD": -1, "USA500IDXUSD": -1}               # силни данни за САЩ: доларът нагоре, златото и акциите надолу
-LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live", au=True, us=True)
-SHOW = [("Снайперът: EUR/USD, USD/JPY, злато и S&P 500 (BLS + молбите) и AUD/USD (Австралия), вход 1 сек, стоп 5, трейлинг 3, до 5 мин", LIVE),
-        ("Без USD/JPY, златото и S&P 500 (както до 08.12)", dict(LIVE, us=False)),
+# USD/JPY 1.34 пъти, златото $1.32, S&P 500 1.05 пункта, Nasdaq 4.57 пункта. Така стоп 5 и трейлинг 3 са еднакво големи на всички пазари.
+UNIT = {"EURUSD": 0.0001, "AUDUSD": 0.0001, "USDJPY": 0.0134, "XAUUSD": 1.32, "USA500IDXUSD": 1.05, "USATECHIDXUSD": 4.57}
+SCALE = {"USDJPY": 1e3, "XAUUSD": 1e3, "USA500IDXUSD": 1e3, "USATECHIDXUSD": 1e3}             # делителят на цените в тиковете на Dukascopy
+SIGN = {"USDJPY": 1, "XAUUSD": -1, "USA500IDXUSD": -1, "USATECHIDXUSD": -1}               # силни данни за САЩ: доларът нагоре, златото и акциите надолу
+LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live", au=True, us=True, nq=True)
+SHOW = [("Снайперът: EUR/USD, USD/JPY, злато, S&P 500 + Nasdaq (по €50) и AUD/USD, вход 1 сек, стоп 5, трейлинг 3, до 5 мин", LIVE),
+        ("Без Nasdaq: S&P 500 с цели €100 (както до 08.12 следобед)", dict(LIVE, nq=False)),
+        ("Без USD/JPY, златото, S&P 500 и Nasdaq (както до 08.12 сутринта)", dict(LIVE, us=False, nq=False)),
         ("Само EUR/USD (бекъпът v1)", dict(LIVE, au=False, us=False)),
         ("Само новините на BLS, само EUR/USD", dict(LIVE, news="bls", au=False, us=False)),
         ("Старите настройки: трейлинг 5 пипа, до 15 мин", dict(LIVE, trail=5, hold=900)),
@@ -103,7 +105,8 @@ TESTED = [("Снайперът без филтри (сделките, за ко�
           # Разпределение на риска в снайпера (4-те пазара + AUD/USD, 12.2025-12.2026); сега: 234 сд., 74%, +24 665, DD 338
           ("Риск по размера на изненадата: x0.5 при малка, x1.25 при голяма (същият общ риск); помага само във 2-рата половина", 234, 74, 27755, 362),
           ("€50 при малка изненада, иначе €100 (рискът пада с 12%)", 234, 74, 23547, 338),
-          ("Пропуска, ако в първата секунда цената вече е тръгнала срещу посоката", 221, 73, 21030, 338)]
+          ("Пропуска, ако в първата секунда цената вече е тръгнала срещу посоката", 221, 73, 21030, 338),
+          ("Сребро (XAG/USD) на същите новини, същите правила; губи и в двете половини", 50, 38, -1126, 1162)]
 
 INV = ("Unemployment Rate", "Unemployment Claims")                   # по-високо = по-слаб долар
 HEAVY = ("Non-Farm Employment Change", "CPI m/m", "Core CPI m/m", "Federal Funds Rate", "Core PCE")
@@ -125,7 +128,7 @@ AU = ("CPI m/m", "CPI y/y", "Trimmed Mean CPI m/m", "Employment Change", "Unempl
 AU_HEAVY = ("Employment Change", "CPI m/m", "CPI y/y")
 ABS_CPI = "https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/all?startPeriod={p}&format=csvfilewithlabels"
 ABS_LF = "https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M3+M13.3.1599.20.AUS.M?startPeriod={p}&format=csvfilewithlabels"
-PAIR = {"EURUSD": "EUR/USD", "AUDUSD": "AUD/USD", "USDJPY": "USD/JPY", "XAUUSD": "Злато", "USA500IDXUSD": "S&P 500"}
+PAIR = {"EURUSD": "EUR/USD", "AUDUSD": "AUD/USD", "USDJPY": "USD/JPY", "XAUUSD": "Злато", "USA500IDXUSD": "S&P 500", "USATECHIDXUSD": "Nasdaq 100"}
 UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)"}
 
 
@@ -249,7 +252,7 @@ def markets(events, P):
     """[(двойка, час на новината, новините)] за варианта P."""
     out = [("EURUSD", T, v) for T, v in groups(events, P["news"]).items()]
     if P.get("us"):
-        out += [(m, T, v) for T, v in groups(events, P["news"]).items() for m in US_MK]
+        out += [(m, T, v) for T, v in groups(events, P["news"]).items() for m in US_MK if m != "USATECHIDXUSD" or P.get("nq")]
     if P.get("au"):
         out += [("AUDUSD", T, v) for T, v in au_groups(events).items()]
     return sorted(out, key=lambda x: x[1])
@@ -383,20 +386,21 @@ def trade(sec, T, side, P, pair="EURUSD"):
     if ex is None:
         return None
     r = (ex - e) * side / sl
+    w = 0.5 if (P.get("nq") and pair in STOCKS) else 1.0           # S&P 500 и Nasdaq делят риска
     return {"t": T, "entry_t": sec[i][0], "exit_t": x[0], "side": "BUY" if side > 0 else "SELL",
             "entry": round(e, 5), "exit": round(ex, 5), "sl0": round(e - sl * side, 5), "pips": round((ex - e) * side / pip, 1),
-            "best_pips": round(mfe / pip, 1), "reason": why, "r": round(r, 2), "pnl": round(r * RISK, 2),
-            "lots": round(RISK * 1.16 / sl / 1e5, 2), "size": size(pair, e, sl), "spread": round((sec[i][1] - sec[i][2]) / pip, 1)}
+            "best_pips": round(mfe / pip, 1), "reason": why, "r": round(r, 2), "pnl": round(r * RISK * w, 2), "w": w,
+            "lots": round(RISK * 1.16 / sl / 1e5, 2), "size": size(pair, e, sl, w), "spread": round((sec[i][1] - sec[i][2]) / pip, 1)}
 
 
-def size(pair, e, sl):
-    """Колко се купува за риск €100 при този стоп (за таблицата)."""
-    usd = RISK * 1.16
+def size(pair, e, sl, w=1.0):
+    """Колко се купува за риска на сделката при този стоп (за таблицата)."""
+    usd = RISK * 1.16 * w
     if pair == "USDJPY":
         return f"{usd * e / sl / 1e5:.2f} лота"
     if pair == "XAUUSD":
         return f"{usd / sl:.0f} унции"
-    if pair == "USA500IDXUSD":
+    if pair in STOCKS:
         return f"{usd / sl:.0f} CFD по $1 на пункт"
     return f"{usd / sl / 1e5:.2f} лота"
 
@@ -456,7 +460,7 @@ def rp(x):
     """Сделката накратко за реплея в таблото (резултатът е в R, таблото го смята за избрания депозит и риск)."""
     return {"t": x["t"], "e": x["entry_t"], "x": x["exit_t"], "s": 1 if x["side"] == "BUY" else -1, "r": x["r"], "p": x["pips"],
             "why": x["reason"], "en": x["entry"], "ex": x["exit"], "sp": x["spread"], "n": ", ".join(x.get("news", [])),
-            "pa": PAIR.get(x.get("pair", "EURUSD")), "pk": pkey(x)}
+            "pa": PAIR.get(x.get("pair", "EURUSD")), "pk": pkey(x), "w": x.get("w", 1)}
 
 
 def rpath(sec, x):

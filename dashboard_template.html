@@ -86,7 +86,7 @@
     <button data-tab="mm">Million Moves 1ч (демо + бектест)</button>
     <button data-tab="ro">Отварянето 18:00 NY (демо + бектест)</button>
     <button data-tab="cz">Зони 30м + 5м, Claudia (демо + бектест)</button>
-    <button data-tab="eu">Снайпер на новини (EUR/USD + 4 пазара)</button>
+    <button data-tab="eu">Снайпер на новини (EUR/USD + 5 пазара)</button>
     <button data-tab="ht">HalfTrend + новини + HVN + Time Machine</button>
     <button data-tab="ofb">Order flow с истински обем (Binance)</button>
     <button data-tab="oa">Order flow (Chris Creamer) 5м (демо + бектест за година)</button>
@@ -240,7 +240,7 @@
     </div>
   </div>
   <div id="euSec" style="display:none">
-    <div class="card"><h2>Снайпер на новини (EUR/USD, USD/JPY, злато, S&amp;P 500, AUD/USD) - как работи</h2><div class="note" id="euNote"></div><div class="now" id="euNow" style="margin-top:8px"></div></div>
+    <div class="card"><h2>Снайпер на новини (EUR/USD, USD/JPY, злато, S&amp;P 500, Nasdaq, AUD/USD) - как работи</h2><div class="note" id="euNote"></div><div class="now" id="euNow" style="margin-top:8px"></div></div>
     <div class="card" id="rpCard"><h2>Реплей: как би търгувал снайперът в миналото</h2>
       <div class="rpbar">
         <span class="rpper"><button data-rp="1">Последния ден</button><button data-rp="7">Последната седмица</button><button data-rp="30">Последния месец</button><button data-rp="90">Последните 3 месеца</button><button data-rp="365">Последната година</button><button data-rp="all">Всичко</button></span>
@@ -435,7 +435,7 @@ if (['sb','mm','ro','tp','cz','pm','ga','pa','oa','ofb','ht','eu'].includes(tab)
 const ONLY = D.only || null, NEWS = !ONLY || ONLY.includes('news');
 if (ONLY) { const ok = ONLY.map(k=>k==='news'?'paper':k); if (!ok.includes(tab) && !(NEWS && tab==='bt')) tab = ok[0]; }
 
-const SNAME = {eu:'снайпер на новини: EUR/USD, USD/JPY, злато, S&P 500 (BLS) + AUD/USD (ABS)', ht:'HalfTrend (BigBeluga) 15 мин + новини Forex Factory + HVN + Time Machine + риск мениджър', ofb:'Chris Creamer с истински order flow (Binance)', oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
+const SNAME = {eu:'снайпер на новини: EUR/USD, USD/JPY, злато, S&P 500, Nasdaq (BLS) + AUD/USD (ABS)', ht:'HalfTrend (BigBeluga) 15 мин + новини Forex Factory + HVN + Time Machine + риск мениджър', ofb:'Chris Creamer с истински order flow (Binance)', oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
 if (!NEWS) $('#mode').textContent = ONLY.length === 1 ? `Стратегия: ${SNAME[ONLY[0]]||ONLY[0]} · демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')}` : `Стратегии: ${ONLY.map(k=>SNAME[k]||k).join(', ')} · отделна демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')} на всяка`;
 else $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -1144,8 +1144,8 @@ function htBudget(C){
     `<div class="note" style="margin-top:6px">За 1% риск на сделка трябва сметка поне ${eur(per*100,false)}. С по-малка сметка най-малкият лот вече е голям риск. Демото е €${D.cfg.start_balance.toLocaleString('bg-BG')}, затова €${C.risk_eur} на сделка.</div>`;
 }
 const pip = v => (v>0?'+':'') + v.toFixed(1) + ' п.';
-const PN = p => ({AUDUSD:'AUD/USD', USDJPY:'USD/JPY', XAUUSD:'Злато', USA500IDXUSD:'S&P 500'})[p] || 'EUR/USD';
-const PX = (v, p) => v.toFixed((p==='USDJPY'||p==='USD/JPY')?3:['XAUUSD','USA500IDXUSD','Злато','S&P 500'].includes(p)?2:5);
+const PN = p => ({AUDUSD:'AUD/USD', USDJPY:'USD/JPY', XAUUSD:'Злато', USA500IDXUSD:'S&P 500', USATECHIDXUSD:'Nasdaq 100'})[p] || 'EUR/USD';
+const PX = (v, p) => v.toFixed((p==='USDJPY'||p==='USD/JPY')?3:['XAUUSD','USA500IDXUSD','USATECHIDXUSD','Злато','S&P 500','Nasdaq 100'].includes(p)?2:5);
 function euNews(n){ return n.map(e=>`${esc(e.name)}${e.actual!==undefined?`: <b>${esc(e.actual||'-')}</b> срещу ${esc(e.forecast||'-')}`:` (прогноза ${esc(e.forecast||'-')}, предишна ${esc(e.previous||'-')})`}${e.src&&e.src!=='Forex Factory'?' <span class="muted small">'+esc(e.src)+'</span>':''}`).join('<br>'); }
 function renderEu(){
   const C = D.eu, B = C.bt, V = B ? B.variants : [], S = C.stats, v0 = V[0] ? V[0].stats : null, v2f = V.find(v=>v.params && v.params.lat===2), v2 = v2f ? v2f.stats : null, v5f = V.find(v=>v.params && v.params.lat===5);
@@ -1158,10 +1158,10 @@ function renderEu(){
   kpiRow(k);
   const P = C.params;
   $('#euNote').innerHTML = `Отделна демо сметка €${C.start_balance.toLocaleString('bg-BG')}, риск <b>${C.risk_pct}%</b> (€${C.risk_eur}) на сделка. ` +
-    `<b>1. Кога стреля:</b> на силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане), инфлацията (CPI) и цените на производител (PPI), плюс седмичните молби за помощ при безработица (Unemployment Claims, в четвъртък), когато излизат сами. На <b>AUD/USD</b>: инфлацията (CPI) и работните места на Австралия (фактът от официалното API на ABS). На всяка американска новина стреля едновременно на <b>EUR/USD, USD/JPY, златото и S&amp;P 500</b>, всеки пазар със собствените €${C.risk_eur} риск. Около 20 сделки в месеца. Другите новини за USD и EUR и новините на Англия, Канада и Нова Зеландия са тествани: дават сделки, но почти без печалба. ` +
-    `<b>2. Посока:</b> фактът срещу прогнозата. Долар по-силен от очакваното = продава EUR/USD, купува USD/JPY, продава златото и S&amp;P 500 (по-силни данни = по-високи лихви), по-слаб = обратното. Австралийски долар по-силен от очакваното = купува AUD/USD. ` +
+    `<b>1. Кога стреля:</b> на силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане), инфлацията (CPI) и цените на производител (PPI), плюс седмичните молби за помощ при безработица (Unemployment Claims, в четвъртък), когато излизат сами. На <b>AUD/USD</b>: инфлацията (CPI) и работните места на Австралия (фактът от официалното API на ABS). На всяка американска новина стреля едновременно на <b>EUR/USD, USD/JPY, златото, S&amp;P 500 и Nasdaq</b>. Всеки пазар е със собствените €${C.risk_eur} риск, а S&amp;P 500 и Nasdaq ги делят (по €${C.risk_eur/2}), защото се движат заедно. Около 20 сделки в месеца. Другите новини за USD и EUR и новините на Англия, Канада и Нова Зеландия са тествани: дават сделки, но почти без печалба. ` +
+    `<b>2. Посока:</b> фактът срещу прогнозата. Долар по-силен от очакваното = продава EUR/USD, купува USD/JPY, продава златото, S&amp;P 500 и Nasdaq (по-силни данни = по-високи лихви), по-слаб = обратното. Австралийски долар по-силен от очакваното = купува AUD/USD. ` +
     `<b>3. Вход:</b> ${P.lat} секунда след новината, на истинската цена на брокера (ask при покупка, bid при продажба), затова спредът при новини е вътре в резултата. ` +
-    `<b>4. Стоп и трейлинг тейк профит:</b> стоп ${P.sl} пипа. При +${Math.min(P.be,P.trail)} пипа стопът отива на входа, после се плъзга на ${P.trail} пипа зад най-добрата цена. Изход най-късно след ${P.hold/60} мин. На USD/JPY, златото и S&amp;P 500 пипът е мащабиран по обичайния им ход след новините: 1 п. = 0.0134 йени, $1.32 на унция злато и 1.05 пункта на S&amp;P 500, така стопът е еднакво голям навсякъде. ` +
+    `<b>4. Стоп и трейлинг тейк профит:</b> стоп ${P.sl} пипа. При +${Math.min(P.be,P.trail)} пипа стопът отива на входа, после се плъзга на ${P.trail} пипа зад най-добрата цена. Изход най-късно след ${P.hold/60} мин. На USD/JPY, златото, S&amp;P 500 и Nasdaq пипът е мащабиран по обичайния им ход след новините: 1 п. = 0.0134 йени, $1.32 на унция злато, 1.05 пункта на S&amp;P 500 и 4.57 пункта на Nasdaq, така стопът е еднакво голям навсякъде. ` +
     `<b>Важно:</b> GitHub пуска бота на всеки 5 мин, а снайперът трябва да влезе за 1 секунда. Затова след всяка новина ботът взима факта от API на BLS (молбите - от FRED, Австралия - от ABS) и тиковете от Dukascopy и записва сделката така, както би я направил снайпер, влязъл 1 сек след новината. На живо това изисква платен новинарски фийд и сървър до брокера.` + (v2 && v5f ? ` Скоростта е всичко: ако влезе 2 секунди по-късно, бектестът пада до ${eur(v2.pnl)}, а при 5 секунди е ${eur(v5f.stats.pnl)}.` : '');
   $('#euNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(C.started)} · проверява на всеки 5 мин` + (C.px ? ` · EUR/USD сега <b>${C.px.toFixed(5)}</b>` : '') +
     (nx ? `<div class="why">Следваща новина: ${fmtT(nx.t)} · ${esc(nx.pair||'EUR/USD')} · ${nx.news.map(e=>esc(e.name)+(e.forecast?' (прогноза '+esc(e.forecast)+')':'')).join(', ')}</div>` : '');
@@ -1173,7 +1173,7 @@ function renderEu(){
       `<td class="num ${x?cls(x.pnl):''}">${x?eur(x.pnl):''}</td></tr>`; }).join('') : '<tr><td colspan="4" class="muted">Още няма новини след старта. Първата е в таблицата вляво.</td></tr>');
   $('#euBtT').innerHTML = '<tr><th>Вариант</th><th class="num">Сделки</th><th class="num">Печеливши</th><th class="num">P&L (риск €' + C.risk_eur + ')</th><th class="num">Макс. просадка</th><th class="num">PF</th></tr>' +
     V.map(v=>`<tr><td>${esc(v.name)}</td><td class="num">${v.stats.n}</td><td class="num">${v.stats.winrate}%</td><td class="num ${cls(v.stats.pnl)}">${eur(v.stats.pnl)}</td><td class="num">${eur(-v.stats.dd)}</td><td class="num">${v.stats.pf ?? '-'}</td></tr>`).join('') +
-    (B ? `<tr><td colspan="6" class="note">${B.events} новини за USD и EUR${B.events_au?' и '+B.events_au+' за Австралия':''} от ${fmtD(B.from)} до ${fmtD(B.to)}, за които Dukascopy върна тиковете (част от часовете не дойдоха)${B.markets&&B.markets['USD/JPY']?`. На американските новини, на които стреля, има тикове и за USD/JPY (${B.markets['USD/JPY']}), златото (${B.markets['Злато']}) и S&amp;P 500 (${B.markets['S&P 500']})`:''}. Пробата е малка, затова резултатът е ориентир, не гаранция. Спредът при новините е средно 1.4 пипа срещу 0.3 нормално.</td></tr>` : '');
+    (B ? `<tr><td colspan="6" class="note">${B.events} новини за USD и EUR${B.events_au?' и '+B.events_au+' за Австралия':''} от ${fmtD(B.from)} до ${fmtD(B.to)}, за които Dukascopy върна тиковете (част от часовете не дойдоха)${B.markets&&B.markets['USD/JPY']?`. На американските новини, на които стреля, има тикове и за USD/JPY (${B.markets['USD/JPY']}), златото (${B.markets['Злато']}), S&amp;P 500 (${B.markets['S&P 500']}) и Nasdaq (${B.markets['Nasdaq 100']})`:''}. Пробата е малка, затова резултатът е ориентир, не гаранция. Спредът при новините е средно 1.4 пипа срещу 0.3 нормално.</td></tr>` : '');
   const bt = V[0] ? V[0].trades.slice().reverse() : [];
   $('#euTrT').innerHTML = '<tr><th>Новина</th><th>Посока</th><th class="num">Вход → изход</th><th>Изход</th><th class="num">P&L</th></tr>' +
     bt.map(x=>`<tr><td style="white-space:nowrap">${fmtT(x.t)} <span class="badge">${esc(PN(x.pair))}</span><div class="why">${(x.news||[]).map(esc).join(', ')}</div></td><td class="side-${x.side}">${x.side==='BUY'?'▲ BUY':'▼ SELL'}<div class="why">${esc(x.size||x.lots+' лота')} · спред ${x.spread} п.</div></td>` +
@@ -1246,7 +1246,7 @@ function rpData(){
   let tr = (v.rp||[]).slice();
   if (RP.v === 0) {                                   // сделките на живо след старта на демото
     const seen = new Set(tr.map(x=>x.t));
-    (C.trades||[]).forEach(x=>{ if (!seen.has(x.t)) tr.push({t:x.t, e:x.entry_t, x:x.exit_t, s:x.side==='BUY'?1:-1, r:x.r, p:x.pips, why:x.reason, en:x.entry, ex:x.exit, sp:x.spread, n:(x.news||[]).join(', '), pa:PN(x.pair), pk:(!x.pair||x.pair==='EURUSD')?String(x.t):x.pair+':'+x.t, live:1}); });
+    (C.trades||[]).forEach(x=>{ if (!seen.has(x.t)) tr.push({t:x.t, e:x.entry_t, x:x.exit_t, s:x.side==='BUY'?1:-1, r:x.r, p:x.pips, why:x.reason, en:x.entry, ex:x.exit, sp:x.spread, n:(x.news||[]).join(', '), pa:PN(x.pair), pk:(!x.pair||x.pair==='EURUSD')?String(x.t):x.pair+':'+x.t, w:x.w||1, live:1}); });
   }
   tr.sort((a,b)=>a.e-b.e);
   const now = Date.now()/1000;
@@ -1257,7 +1257,7 @@ function rpData(){
   let bal = RP.dep, peak = bal, dd = 0, ddp = 0, rows = [];
   for (const x of inP) {
     if (bal <= 0) break;
-    const risk = (RP.mode==='fix' ? RP.dep : bal) * RP.risk/100, pnl = Math.max(-bal, x.r*risk);
+    const risk = (RP.mode==='fix' ? RP.dep : bal) * RP.risk/100 * (x.w||1), pnl = Math.max(-bal, x.r*risk);
     bal += pnl; peak = Math.max(peak, bal); dd = Math.max(dd, peak-bal); ddp = Math.max(ddp, peak>0 ? 100*(peak-bal)/peak : 0);
     rows.push(Object.assign({risk, pnl, bal}, x));
   }
