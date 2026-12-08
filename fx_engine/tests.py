@@ -544,6 +544,30 @@ class TestControls(unittest.TestCase):
         print(f"\n   шум: строг праг пусна {admitted_strict}/8, стар праг t>=1 пусна {admitted_loose}/8", file=sys.stderr)
 
 
+# ======================================================================= 6б. Forward testing
+class TestForward(unittest.TestCase):
+    def test_forecast_is_scored_only_on_the_next_bar_with_costs(self):
+        from . import forward as FW
+        st = {"stats": {}, "last": {}}
+        a1 = {"EURUSD": {"t": "2026-12-08 10:00:00+00:00", "close": 1.1000, "target": 1, "regime": "x",
+                         "votes": [{"module": "trend", "tf": "D1", "vote": -1}]}}
+        a2 = {"EURUSD": {"t": "2026-12-08 11:00:00+00:00", "close": 1.1011, "target": 1, "regime": "x",
+                         "votes": [{"module": "trend", "tf": "D1", "vote": -1}]}}
+        sp = {"EURUSD": 0.0001}
+        r1 = FW.update(st, FW.forecasts(a1), sp, pd.Timestamp("2026-12-08 11:05", tz="UTC"))
+        self.assertEqual(r1["items"], [], "прогнозата не може да се оцени преди следващата свещ")
+        r2 = FW.update(st, FW.forecasts(a2), sp, pd.Timestamp("2026-12-08 12:05", tz="UTC"))
+        self.assertEqual(len(r2["items"]), 1)
+        hc = (0.0001 / 2 + C.EXTRA["EURUSD"]) / 1.1 * 1e4             # входът се плаща веднъж
+        ret = (1.1011 / 1.1 - 1) * 1e4
+        self.assertAlmostEqual(st["stats"][FW.ENGINE]["net_bps"], ret - hc, places=2)
+        self.assertAlmostEqual(st["stats"]["trend D1"]["net_bps"], -ret - hc, places=2)
+        self.assertEqual(st["stats"][FW.ENGINE]["hits"], 1)
+        self.assertEqual(st["stats"]["trend D1"]["hits"], 0)
+        r3 = FW.update(st, FW.forecasts(a2), sp, pd.Timestamp("2026-12-08 12:35", tz="UTC"))
+        self.assertEqual(r3["items"], [], "същата свещ не се оценява втори път")
+
+
 # ======================================================================= 7. Данни
 @unittest.skipUnless(REAL, "няма данни")
 class TestData(unittest.TestCase):
@@ -592,6 +616,7 @@ GROUPS = {
     "TestNoLookAheadAndLiveParity": "Без поглед в бъдещето / на живо = бектест",
     "TestMethodology": "Вярност към оригиналните методологии", "TestIndependentBacktest": "Независим бектест",
     "TestControls": "Положителна и отрицателна контрола", "TestData": "Пазарни данни",
+    "TestForward": "Forward testing",
 }
 LABELS = {
     "test_d1_sessions_have_no_weekend_stubs": "Дневните свещи са по търговски сесии (~260 на година, без събота/неделя)",
@@ -626,6 +651,7 @@ LABELS = {
     "test_daily_trend_system_matches_independent_code": "Двигателят = независимо написан бектест (корелация > 0.9)",
     "test_planted_trend_edge_is_detected": "Заложено реално предимство се открива (положителна контрола)",
     "test_pure_noise_is_rejected_by_strict_gate": "Чист шум НЕ минава строгия праг (отрицателна контрола)",
+    "test_forecast_is_scored_only_on_the_next_bar_with_costs": "Прогнозата се оценява едва на следващата свещ, с разходите",
     "test_bars_are_hourly_sorted_unique_and_sane": "Свещите са часови, подредени, без дубликати",
     "test_data_is_fresh_on_weekdays": "Данните са свежи (под 4 часа в работен ден)",
     "test_timestamps_are_utc_known_events": "Часовете са верни: пикът е в часа на NFP (8:30 Н.Й.) и отварянето на Nasdaq (9:30 Н.Й.)",

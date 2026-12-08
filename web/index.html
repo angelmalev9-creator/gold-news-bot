@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Engine · платформа за изследване (PAPER)</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#f9fafb; --border:#e5e7eb; --border-2:#eef0f3;
+  --text:#191919; --text-2:#5f6368; --text-3:#8a8f98;
+  --accent:#257de0; --accent-soft:#e8f1fc;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#6a4ce2;
+  --good:#0aac23; --good-ink:#006c10; --good-soft:#e7f6ea;
+  --warn:#fbb315; --warn-ink:#8a5a00; --warn-soft:#fff5dc;
+  --bad:#dc3c3d; --bad-ink:#b3261e; --bad-soft:#fdeaea;
+  --neutral-soft:#eef0f3; --grid:#eceef1; --axis:#c9ccd1;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --mid:#efefef; --pos:#257de0; --neg:#ec4647;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#111214; --surface:#191919; --surface-2:#1f2023; --border:#2c2e33; --border-2:#25272b;
+    --text:#efefef; --text-2:#a7abb2; --text-3:#7d828a;
+    --accent:#338ced; --accent-soft:#16283d;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#9887ef;
+    --good:#0aac23; --good-ink:#5fd06f; --good-soft:#12301a;
+    --warn:#fbb315; --warn-ink:#fbc24a; --warn-soft:#33290f;
+    --bad:#dc3c3d; --bad-ink:#f07b7b; --bad-soft:#3a1a1a;
+    --neutral-soft:#26282c; --grid:#26282c; --axis:#3a3d42;
+    --shadow:none; --mid:#383838; --pos:#338ced; --neg:#eb6263;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:flex;min-height:100vh}
+.side{width:232px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--s1),var(--s5));display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+.brand b{display:block;font-size:15px} .brand span{font-size:12px;color:var(--text-3)}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--text-2);font-weight:500}
+.nav a:hover{background:var(--surface-2);text-decoration:none;color:var(--text)}
+.nav a.on{background:var(--accent-soft);color:var(--accent)}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .sep{margin:14px 10px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}
+.side .foot{margin-top:auto;font-size:12px;color:var(--text-3);padding:10px}
+.main{flex:1;min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:14px 32px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:5}
+.top h1{font-size:18px;margin:0;font-weight:600}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.paper{background:var(--warn-soft);color:var(--warn-ink)}
+.pill.good{background:var(--good-soft);color:var(--good-ink)}
+.pill.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.pill.bad{background:var(--bad-soft);color:var(--bad-ink)}
+.pill.neu{background:var(--neutral-soft);color:var(--text-2)}
+.pill .ic{font-size:11px}
+.muted{color:var(--text-2)} .small{font-size:12px} .xs{font-size:11px;color:var(--text-3)}
+.page{padding:28px 32px 60px;max-width:1360px;display:none}
+.page.on{display:block}
+.ph{margin:0 0 4px;font-size:22px;font-weight:650}
+.lead{margin:0 0 22px;color:var(--text-2);max-width:900px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:1fr}}
+@media (max-width:760px){.app{flex-direction:column}.side{position:sticky;top:0;z-index:6;width:auto;height:auto;padding:6px 8px;border-right:none;border-bottom:1px solid var(--border)}.brand,.side .foot,.nav .sep{display:none}.nav{display:flex;overflow-x:auto;gap:2px}.nav a{white-space:nowrap;padding:6px 10px}.nav svg{display:none}.top{position:static;padding:12px 16px;flex-wrap:wrap}#upd{width:100%}.g4{grid-template-columns:1fr}.page{padding:20px 16px}.drawer{padding:18px 16px}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:18px 20px;min-width:0}
+.card h3{margin:0 0 2px;font-size:15px;font-weight:600}
+.card .sub{margin:0 0 14px;color:var(--text-2);font-size:13px}
+.mt{margin-top:16px}
+.kpi .lbl{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:26px;font-weight:650;letter-spacing:-.01em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:13px;font-variant-numeric:tabular-nums}
+.up{color:var(--good-ink)} .dn{color:var(--bad-ink)} .zero{color:var(--text-2)}
+.hero{display:flex;gap:18px;align-items:flex-start;border-radius:14px;padding:20px 22px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow);margin-bottom:16px}
+.hero .icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none}
+.hero.warn .icon{background:var(--warn-soft);color:var(--warn-ink)}
+.hero.good .icon{background:var(--good-soft);color:var(--good-ink)}
+.hero h2{margin:0 0 4px;font-size:18px}
+.hero p{margin:0;color:var(--text-2);max-width:980px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:600;color:var(--text-2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface)}
+th.s{cursor:pointer;user-select:none} th.s:hover{color:var(--text)}
+td{padding:9px 10px;border-bottom:1px solid var(--border-2);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.r,th.r{text-align:right}
+tbody tr.click{cursor:pointer} tbody tr.click:hover td{background:var(--surface-2)}
+.tw{overflow:auto;max-height:560px;border-radius:10px}
+.tw thead th{position:sticky;top:0;z-index:1}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:10px;padding:8px 10px;font-size:12px;min-width:170px;z-index:4;display:none}
+.tip b{display:block;margin-bottom:4px;font-size:12px}
+.tip .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tip .row span:first-child{display:flex;align-items:center;gap:6px;color:var(--text-2)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:12.5px;color:var(--text-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.fam{display:flex;flex-direction:column;gap:10px}
+.fam .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.fam p{margin:0;color:var(--text-2);font-size:13px}
+.vrow{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 84px;gap:8px;align-items:center;padding:7px 10px;border:1px solid var(--border-2);border-radius:10px;cursor:pointer}
+.si{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700}
+.si.good{background:var(--good-soft);color:var(--good-ink)}.si.warn{background:var(--warn-soft);color:var(--warn-ink)}.si.bad{background:var(--bad-soft);color:var(--bad-ink)}
+.vcap{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 84px;gap:8px;padding:0 10px;font-size:11px;color:var(--text-3)}.vcap span:last-child{text-align:right}
+.vrow:hover{background:var(--surface-2)}
+.vrow .tf{font-weight:650;font-size:12px;color:var(--text-2)}
+.vrow .res{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
+.vrow .res small{display:block;font-weight:400;color:var(--text-3);font-size:11px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:0 0 16px;flex-wrap:wrap}
+.tabs a{padding:8px 12px;color:var(--text-2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--accent);border-color:var(--accent)} .tabs a:hover{text-decoration:none;color:var(--text)}
+.sel{font:inherit;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.bar{height:6px;border-radius:3px;background:var(--neutral-soft);overflow:hidden} .bar i{display:block;height:100%;border-radius:3px}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:20}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(760px,100%);background:var(--surface);z-index:21;transform:translateX(105%);transition:transform .2s;overflow:auto;padding:24px 26px;border-left:1px solid var(--border)}
+.drawer.on{transform:none} .drawer-bg.on{display:block}
+.drawer .x{float:right;border:none;background:var(--neutral-soft);color:var(--text);border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit}
+.notes{margin:0;padding-left:18px} .notes li{margin:4px 0;color:var(--text-2)}
+.ex{background:var(--surface-2);border:1px solid var(--border-2);border-radius:10px;padding:12px 14px;color:var(--text-2);font-size:13px}
+.ex b{color:var(--text)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{position:relative;padding:0 0 14px 40px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:650;font-size:13px}
+.steps b{display:block}
+.hm td{text-align:center;font-size:12px;padding:6px 4px;border:1px solid var(--surface)}
+.hm th{font-size:11px;text-align:center;padding:6px 4px;white-space:normal}
+.hm td.lab{text-align:left;font-weight:500;white-space:nowrap;background:var(--surface)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:13px} .kv div:nth-child(odd){color:var(--text-2)}
+.empty{padding:26px;text-align:center;color:var(--text-2);border:1px dashed var(--border);border-radius:12px}
+code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:12.5px}
+
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;padding:5px 11px;border:none;background:var(--surface);color:var(--text-2);cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)} .seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+</style>
+<script src="/config.js"></script>
+<script src="/loader.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">FX</div><div><b>FX Engine</b><span>изследователски прототип</span></div></div>
+    <nav class="nav" id="nav">
+      <a href="#overview" data-p="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Обзор</a>
+      <a href="#account" data-p="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Виртуална сметка</a>
+      <a href="#modules" data-p="modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Модули</a>
+      <a href="#history" data-p="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>История на симулациите</a>
+      <a href="#data" data-p="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Данни</a>
+      <a href="#audit" data-p="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8.4-8 9-4.6-.6-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Одит и тестове</a>
+      <div class="sep">Платформа</div>
+      <a href="#live" data-p="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg>Пазар на живо</a>
+      <a href="#forward" data-p="forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/></svg>Forward test</a>
+      <a href="#agents" data-p="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.5 3.8-5 7-5s5.8 1.5 7 5"/></svg>Агенти</a>
+      <a href="#news" data-p="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Новини и макро</a>
+      <a href="#infra" data-p="infra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>Източници и разходи</a>
+      <a href="#how" data-p="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Как работи</a>
+      <div class="sep">За напреднали</div>
+      <a href="#advanced" data-p="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Технически показатели</a>
+    </nav>
+    <div class="foot" id="foot"></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <h1 id="title">Обзор</h1>
+      <span class="pill paper" title="Само симулация. Няма връзка с брокер и не се изпращат реални поръчки.">● PAPER режим · без реални пари</span>
+      <span class="sp"></span>
+      <span class="small muted" id="upd"></span>
+    </div>
+
+    <!-- ОБЗОР -->
+    <section class="page" id="p-overview">
+      <div id="hero"></div>
+      <div class="grid g4" id="kpis"></div>
+      <div class="card mt">
+        <h3>Ако бяхте вложили $10 000 през януари 2019 г.</h3>
+        <p class="sub">Симулация „на сляпо“ (walk-forward): на всеки 6 месеца двигателят се обучава само върху миналите 3 години и търгува следващите 6 месеца, които не е виждал. Включени са спред, приплъзване, суап и закъснение.</p>
+        <div id="ov-legend" class="legend"></div>
+        <div id="ov-chart" class="chart"></div>
+      </div>
+      <div class="card mt"><h3>Резултати накратко</h3><p class="sub">Същата симулация, в долари и проценти.</p><div id="ov-table"></div></div>
+      <div class="card mt"><h3>Какво означават тези резултати</h3><p class="sub">Обяснение на прост език.</p><div id="ov-learn"></div></div>
+    </section>
+
+    <!-- ВИРТУАЛНА СМЕТКА -->
+    <section class="page" id="p-account">
+      <h2 class="ph">Виртуална сметка</h2>
+      <p class="lead">Симулирана сметка с начален баланс $10 000, която следва решенията на двигателя на живо, всеки час. Цените са реални (Dukascopy), сделките – не. Поръчките се „изпълняват“ на отварянето на следващата свещ на цена ask/bid плюс приплъзване, точно както в бектеста.</p>
+      <div class="grid g4" id="acc-kpis"></div>
+      <div class="card mt"><h3>Баланс във времето</h3><p class="sub" id="acc-eq-sub"></p><div id="acc-eq" class="chart"></div></div>
+      <div class="card mt"><h3>Текущи сигнали по инструменти</h3><p class="sub">Какво „мисли“ двигателят сега. Гласовете на модулите се показват за информация; в решението участват само одобрените от проверката модули.</p><div id="acc-sig"></div></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Отворени позиции</h3><p class="sub">Оценени по последната цена.</p><div id="acc-pos"></div></div>
+        <div class="card"><h3>Поръчки</h3><p class="sub">Всяка виртуална поръчка: чака → изпълнена или отменена (с причина).</p><div id="acc-ord"></div></div>
+      </div>
+      <div class="card mt"><h3>Затворени сделки</h3><p class="sub">Резултат в долари след разходите и суапа.</p><div id="acc-tr"></div></div>
+    </section>
+
+    <!-- МОДУЛИ -->
+    <section class="page" id="p-modules">
+      <h2 class="ph">Модули (стратегии)</h2>
+      <p class="lead">13 независими стратегии плюс една контролна група със случайни сделки. Всяка се тества на 8 инструмента и 1–3 времеви рамки. Числото вдясно показва какво би станало с $10 000 през 2022–2026 г. – период, който стратегията не е виждала при настройката си. Кликнете върху ред за подробности.</p>
+      <div class="grid g4" id="mod-kpis"></div>
+      <div class="grid g3 mt" id="mod-grid"></div>
+    </section>
+
+    <!-- ИСТОРИЯ -->
+    <section class="page" id="p-history">
+      <h2 class="ph">История на симулациите</h2>
+      <p class="lead">Всеки ред е един 6-месечен период, изтъргуван „на сляпо“. Двигателят избира модули само по данни отпреди периода, после се записва какво би станало. Сравняват се строгата версия (след одита) и старата хлабава версия (v1).</p>
+      <div class="card"><h3>Резултат по периоди, $ върху $10 000</h3><p class="sub">Всяка двойка стълбчета е един 6-месечен период.</p><div id="hi-legend" class="legend"></div><div id="hi-chart" class="chart"></div></div>
+      <div class="card mt"><h3>Периоди и избрани модули</h3><p class="sub" id="hi-sub"></p><div id="hi-table"></div></div>
+      <div class="card mt"><h3>Симулирани сделки (v1, хлабав праг)</h3><p class="sub" id="st-sub"></p>
+        <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center"><label class="small muted">Инструмент</label><select id="st-sym" class="sel"></select><span id="st-sum" class="small muted"></span></div>
+        <div id="st-table"></div></div>
+    </section>
+
+    <!-- ДАННИ -->
+    <section class="page" id="p-data">
+      <h2 class="ph">Данни: пълнота, актуалност и достоверност</h2>
+      <p class="lead">Цените са часови свещи bid и ask от Dukascopy от 2016 г. насам. Всеки час се добавят последните часове от тиковите файлове. Отделно данните се сверяват с независим източник (Yahoo Finance) и се проверяват за дупки, невъзможни свещи и резки скокове.</p>
+      <div class="grid g4" id="dc-kpis"></div>
+      <div class="card mt"><h3>Проверка по инструменти</h3><p class="sub" id="dc-sub"></p><div id="dc-table"></div></div>
+      <div class="card mt"><h3>Източници</h3>
+        <div class="kv">
+          <div>Цени</div><div>Dukascopy: часови свещи bid/ask (история), минутни свещи и тикове (последните дни). Реален спред от ask − bid.</div>
+          <div>Проверка</div><div>Yahoo Finance дневни цени – корелация на дневните движения и разлика в нивата (за злато/сребро се ползват фючърси, затова само корелация).</div>
+          <div>Макро</div><div>FRED / OECD (лихви 3м и 10г, реални лихви), BIS (лихви на централните банки), CFTC COT (позиции на търговците, със закъснение 6 дни).</div>
+          <div>Новини</div><div id="dc-news"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ОДИТ -->
+    <section class="page" id="p-audit">
+      <h2 class="ph">Независим технически одит</h2>
+      <p class="lead">Проверено е дали симулаторът възпроизвежда вярно методологиите, разходите, времето на свещите и пазарните данни. Всяко разминаване е доказано с числа и е покрито с автоматичен тест, който се пуска при всяко обновяване в GitHub. Критериите за одобрение на стратегия не са променяни, за да се получи печалба.</p>
+      <div id="au-hero"></div>
+      <div class="grid g4" id="au-kpis"></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Грешки в имплементацията</h3><p class="sub">Намерени и поправени. Всяка има доказателство „преди/след“ и тест.</p><div id="au-bugs" class="fam"></div></div>
+        <div class="card" style="align-self:start;position:sticky;top:76px"><h3>Липса на статистическо предимство</h3><p class="sub">Какво остава, след като грешките са поправени, и защо това не е грешка.</p><div id="au-edge"></div></div>
+      </div>
+      <div class="card mt"><h3>Резултати по версии</h3><p class="sub">Резултатите от всички версии се пазят (data/fx_engine/versions). Една и съща симулация „на сляпо“ от 2019 г. върху $10 000; различават се кодът и данните, а критериите са записани до всяка версия.</p><div id="au-ver"></div></div>
+      <div class="card mt"><h3>Автоматични тестове</h3><p class="sub" id="au-tsub"></p><div id="au-tests"></div></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Проверено и вярно</h3><p class="sub">Части, в които не беше открита грешка.</p><div id="au-ok"></div></div>
+        <div class="card"><h3>Известни ограничения</h3><p class="sub">Не са грешки, но влияят на тълкуването.</p><div id="au-lim"></div></div>
+      </div>
+    </section>
+
+    <!-- ПАЗАР НА ЖИВО -->
+    <section class="page" id="p-live">
+      <h2 class="ph">Пазар на живо</h2>
+      <p class="lead">Котировки от два независими източника и графики със свещите, по които работи двигателят. Само за наблюдение – няма връзка с брокер и не се изпращат поръчки.</p>
+      <div class="grid g4" id="lv-kpis"></div>
+      <div class="card mt"><h3>Котировки</h3><p class="sub" id="lv-sub">Зареждане…</p><div id="lv-quotes"></div></div>
+      <div class="card mt">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+          <div><h3>Графика</h3><p class="sub" id="lv-csub" style="margin:0">Свещи bid от Dukascopy (същите, по които се смятат сигналите).</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="lv-sym" class="sel" aria-label="Инструмент"></select>
+            <div class="seg" id="lv-tf"><button data-v="H1" class="on">H1</button><button data-v="D1">D1</button></div>
+            <div class="seg" id="lv-rng"></div></div>
+        </div>
+        <div id="lv-chart" class="chart mt"></div>
+        <div id="lv-state" class="mt"></div>
+      </div>
+    </section>
+
+    <!-- FORWARD TEST -->
+    <section class="page" id="p-forward">
+      <h2 class="ph">Forward testing в реално време</h2>
+      <p class="lead">Всеки час двигателят записва прогнозата на всеки модул за всеки инструмент <b>преди</b> следващата свещ да съществува. Час по-късно прогнозата се сравнява с реалното движение, с разходите. Нищо не се преизчислява назад – това е проверка върху напълно нови данни.</p>
+      <div class="grid g4" id="fw-kpis"></div>
+      <div class="card mt"><h3>Натрупан резултат на живо, базисни точки</h3><p class="sub">Ако всеки източник се следва с равни суми във всички 8 инструмента, след разходите. 100 б.т. = 1%.</p><div id="fw-legend" class="legend"></div><div id="fw-chart" class="chart"></div></div>
+      <div class="card mt"><h3>Надеждност по източник</h3><p class="sub" id="fw-tsub"></p><div id="fw-table"></div></div>
+      <div class="card mt"><h3>История на прогнозите</h3><p class="sub">Последните часове: какво прогнозира двигателят и мнозинството от модулите и какво се случи после.</p>
+        <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center"><label class="small muted" for="fw-sym">Инструмент</label><select id="fw-sym" class="sel"></select></div>
+        <div id="fw-hist"></div></div>
+    </section>
+
+    <!-- АГЕНТИ -->
+    <section class="page" id="p-agents">
+      <h2 class="ph">Състояние на агентите</h2>
+      <p class="lead">Системата е верига от самостоятелни Python агенти, които се пускат автоматично в GitHub Actions. Тук се вижда какво е направил всеки при последното пускане.</p>
+      <div class="grid g3" id="ag-cards"></div>
+      <div class="card mt"><h3>Агент за режима – сега</h3><p class="sub">Тренд или диапазон, спокоен или бурен пазар, и решението на централния двигател по инструменти.</p><div id="ag-regime"></div></div>
+      <div class="card mt"><h3>Скептикът – присъди</h3><p class="sub">Кой модул е допуснат до решенията и защо останалите са отхвърлени.</p><div id="ag-skeptic"></div></div>
+    </section>
+
+    <!-- НОВИНИ И МАКРО -->
+    <section class="page" id="p-news">
+      <h2 class="ph">Икономически новини и макро данни</h2>
+      <p class="lead">Календар на събитията, официални съобщения на централните банки, лихви и позициониране на големите участници. Използват се за изследване и от модулите „Новини“, „Фундамент“ и „COT“.</p>
+      <div class="card"><h3>Икономически календар</h3><p class="sub" id="nw-csub">Forex Factory: средни и силни събития за валутите на инструментите.</p><div id="nw-cal"></div></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Централни банки – съобщения</h3><p class="sub">Последните прессъобщения на Фед и ЕЦБ (официални RSS канали).</p><div id="nw-cb"></div></div>
+        <div class="card"><h3>Лихви на централните банки</h3><p class="sub">BIS, официалните лихвени проценти. Разликата между тях определя суапа и кери стратегията.</p><div id="nw-pol-legend" class="legend"></div><div id="nw-pol" class="chart"></div></div>
+      </div>
+      <div class="card mt"><h3>САЩ: 2-год. лихва и реална 10-год. лихва</h3><p class="sub">FRED, %.</p><div id="nw-us-legend" class="legend"></div><div id="nw-us" class="chart"></div></div>
+      <div class="card mt"><h3>Позициониране (CFTC COT)</h3><p class="sub">Нетна позиция на големите спекуланти като % от отворения интерес и спрямо последните 3 години (0 = най-къси, 100 = най-дълги).</p><div id="nw-cot"></div></div>
+    </section>
+
+    <!-- ИЗТОЧНИЦИ И РАЗХОДИ -->
+    <section class="page" id="p-infra">
+      <h2 class="ph">Източници на данни и разходи</h2>
+      <p class="lead">Всички източници са безплатни и без API ключ. Инфраструктурата работи на безплатните планове. Никъде не се използва Claude или друг изкуствен интелект.</p>
+      <div class="grid g4" id="in-kpis"></div>
+      <div class="card mt"><h3>Източници на данни</h3><p class="sub" id="in-ssub"></p><div id="in-src"></div></div>
+      <div class="card mt"><h3>Инфраструктура и месечни разходи</h3><p class="sub" id="in-csub"></p><div id="in-cost"></div></div>
+      <div class="card mt"><h3>Как е изградена платформата</h3>
+        <ol class="steps">
+          <li><b>Python двигател (GitHub Actions, всеки час)</b>Сваля цените, проверява данните, пуска автоматичните тестове (36), PAPER стъпка, forward test и подготвя пакет с резултатите. Всяка неделя – пълно изследване. Отделен процес, без сървър и без разходи.</li>
+          <li><b>Supabase (база данни)</b>Изтегля пакета всеки час (edge функция по график) и пази историята: свещи, прогнози, резултати, версии, тестове.</li>
+          <li><b>Vercel (този сайт)</b>Чете от Supabase и показва котировки на живо през малки функции с кеш. При проблем с базата чете директно от GitHub.</li>
+          <li><b>Само PAPER</b>Няма брокерски API, ключове за търговия или реални поръчки никъде в системата.</li>
+        </ol></div>
+    </section>
+    <!-- КАК РАБОТИ -->
+    <section class="page" id="p-how">
+      <h2 class="ph">Как работи и какво промени одитът</h2>
+      <p class="lead">Цялата система е набор от Python скриптове, които се изпълняват автоматично в GitHub Actions. Няма изкуствен интелект, LLM или Claude API в цикъла и няма връзка с брокер.</p>
+      <div class="grid g2">
+        <div class="card"><h3>Веригата на решение</h3><p class="sub">От цената до виртуалната поръчка.</p>
+          <ol class="steps">
+            <li><b>Данни</b>Всеки час се свалят новите свещи и се проверяват.</li>
+            <li><b>13 модула гласуват</b>Всеки модул казва: купи, продай или нищо, по собствените си правила.</li>
+            <li><b>Агент за режима</b>Определя дали пазарът е в тренд или в диапазон и дали е спокоен или бурен.</li>
+            <li><b>Скептикът (Skeptic Agent)</b>Допуска модул само ако е печелил в миналото достатъчно убедително, че да не е случайност, дори след като сме пробвали много варианти.</li>
+            <li><b>Централен двигател</b>Претегля гласовете на допуснатите модули според режима и решава позицията. При силен конфликт между модулите не търгува.</li>
+            <li><b>Виртуална поръчка</b>Изпълнява се на следващата свещ на реалната цена ask/bid плюс приплъзване.</li>
+          </ol></div>
+        <div class="card"><h3>Какво поправи одитът</h3><p class="sub">Пълният списък е в <code>fx_engine/AUDIT.md</code>.</p>
+          <ul class="notes">
+            <li><b>Модулите</b> бяха прекалено опростени (напр. „пин бар“ без контекст, „ликвидност“ без пробив и връщане). Пренаписани са по описаните методи, със стоп, цел и правила за изход. За всеки модул е отбелязано доколко вярно следва оригинала.</li>
+            <li><b>Скептикът</b> пускаше модули с t ≥ 1, което при ~30 кандидата пропуска случайни печалби. Сега прагът е поправка на Бонферони (t ≈ 2,7). Старата версия е запазена за сравнение.</li>
+            <li><b>Нова контролна проверка</b>: 20 стратегии със случайни сделки. Модул трябва да бие 95% от тях преди разходите.</li>
+            <li><b>Скрито „надничане в бъдещето“</b> в размера на позицията и в месечния моментум – поправено.</li>
+            <li><b>Виртуалните поръчки</b>: стари чакащи поръчки не се отменяха, нямаше суап, а всяка позиция използваше целия баланс вместо 1/8 като в бектеста. Поправено; всяка поръчка вече има история.</li>
+            <li><b>Данните</b>: последната свещ закъсняваше ~21 ч. Добавени са тиковите файлове за последните часове, сверка с Yahoo и проверка за дупки.</li>
+            <li><b>Технически одит (v3)</b>: свещи по търговски сесии, суап по реалните лихви, стопове на къси позиции по ask, решението на живо = бектеста, автоматични тестове при всяко обновяване. Подробно: <a href="#audit">Одит и тестове</a> и <code>fx_engine/TECH_AUDIT.md</code>.</li>
+          </ul></div>
+      </div>
+      <div class="card mt"><h3>Как да четете резултатите</h3>
+        <div class="grid g3">
+          <div class="ex"><b>„На сляпо“ (out-of-sample)</b><br>Резултат за период, който стратегията не е виждала при настройката си. Само той има значение – миналото винаги може да се „напасне“.</div>
+          <div class="ex"><b>Разходи</b><br>Всяка сделка плаща спред (разликата купува/продава), приплъзване и суап за задържане. Много стратегии печелят преди разходите и губят след тях.</div>
+          <div class="ex"><b>Статус</b><br><span class="pill good"><span class="ic">✓</span>Премина</span> всички проверки · <span class="pill warn"><span class="ic">!</span>Съмнителен</span> печели, но не убедително · <span class="pill bad"><span class="ic">✕</span>Отхвърлен</span> губи или е неотличим от случайност.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- РАЗШИРЕН -->
+    <section class="page" id="p-advanced">
+      <h2 class="ph">Технически показатели</h2>
+      <p class="lead">За напреднали: Sharpe, статистическа значимост, тестове за устойчивост и пълните таблици. Sharpe = годишна доходност / годишна волатилност; над 0,5 след разходите е добре, над 1 е рядко.</p>
+      <div class="tabs" id="adv-tabs">
+        <a href="#advanced/sum" data-t="sum">Обединени варианти</a>
+        <a href="#advanced/mods" data-t="mods">Всички модули</a>
+        <a href="#advanced/null" data-t="null">Случайна контролна група</a>
+        <a href="#advanced/reg" data-t="reg">Режими</a>
+        <a href="#advanced/cor" data-t="cor">Корелации</a>
+        <a href="#advanced/model" data-t="model">Текущ модел</a>
+        <a href="#advanced/params" data-t="params">Параметри на теста</a>
+      </div>
+      <div id="adv"></div>
+    </section>
+  </main>
+</div>
+<div class="drawer-bg" id="dbg"></div>
+<div class="drawer" id="drawer"></div>
+
+<script>
+(async function(){
+const DATA = await window.FX_LOAD();
+(function(){
+"use strict";
+const D = DATA || {rep:{}, paper:{}, trades:[], orders:[], log:[], dc:{}};
+const R = D.rep || {}, P = D.paper || {}, ACC = R.account || 10000;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nf = (v, d) => { v = Number(v); const p = Math.abs(v).toFixed(d).split("."); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); return (v < 0 && +p.join(".") ? "-" : "") + p.join(","); };
+const upct = (v, d=1) => v == null || isNaN(v) ? "–" : nf(v * 100, d) + "%";
+const usd = (v, d=2) => v == null || isNaN(v) ? "–" : (v < 0 ? "−" : "") + "$" + nf(Math.abs(v), d);
+const susd = (v, d=2) => v == null || isNaN(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + "$" + nf(Math.abs(v), d);
+const pct = (v, d=1) => v == null || isNaN(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf(Math.abs(v * 100), d) + "%";
+const num = (v, d=2) => v == null || isNaN(v) ? "–" : (v < 0 ? "−" : "") + nf(Math.abs(v), d);
+const cls = v => v > 1e-9 ? "up" : v < -1e-9 ? "dn" : "zero";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ts = s => Date.parse(String(s).replace(" ", "T").slice(0, 19) + (String(s).length <= 10 ? "T00:00:00Z" : "Z"));
+const dstr = t => { const d = new Date(t); return d.toLocaleDateString("bg-BG", {day:"numeric", month:"short", year:"numeric", timeZone:"UTC"}); };
+const dtime = s => { if (!s) return "–"; const t = ts(s); if (isNaN(t)) return esc(s); const d = new Date(t);
+  return d.toLocaleString("bg-BG", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"UTC"}) + " UTC"; };
+const ago = h => h == null ? "–" : h < 1 ? "преди " + Math.round(h * 60) + " мин" : h < 48 ? "преди " + nf(h, 0) + " ч" : "преди " + nf(h / 24, 0) + " дни";
+
+const ST = {"ПРЕМИНАВА":["good","✓","Премина"], "СЪМНИТЕЛЕН":["warn","!","Съмнителен"], "ОТХВЪРЛЕН":["bad","✕","Отхвърлен"], "ОТХВЪРЛЕН (грешка)":["bad","✕","Грешка"]};
+const stPill = s => { const x = ST[s] || ["neu","•",s || "–"]; return `<span class="pill ${x[0]}"><span class="ic">${x[1]}</span>${x[2]}</span>`; };
+const FID = {"висока":["good","Висока"], "средна":["warn","Средна"], "ниска":["bad","Ниска"]};
+const fidPill = f => { const x = FID[f]; return x ? `<span class="pill ${x[0]}" title="Доколко модулът следва описаната методология">Вярност: ${x[1]}</span>` : ""; };
+const VAR = {fused:["Двигател (строг, след одита)","--s1"], loose:["Двигател v1 (хлабав праг)","--s2"], equal:["Всички модули с равни тегла","--s3"], best:["Най-добрият модул от миналото","--s5"], buyhold:["Купи и дръж (за сравнение)","--s4"]};
+const PLAIN = {
+  price_action:"Търси класически свещни модели (пин бар, поглъщане) в посоката на тренда след откат. Стоп зад свещта, цел 2× риска.",
+  market_structure:"Следи върховете и дъната (теория на Дау): купува при по-високи върхове и дъна, продава при по-ниски. Излиза при счупване на структурата.",
+  support_resistance:"Открива нива, от които цената е отскачала поне два пъти, и търгува отскок от тях след свещ на отхвърляне.",
+  breakout:"Купува при пробив на най-високата цена за последните N свещи и продава при пробив надолу (правилата на „Костенурките“).",
+  momentum:"Веднъж месечно купува поскъпналите за последните месеци инструменти и продава поевтинелите (времеви моментум).",
+  trend:"Следва тренда при пресичане на бърза и бавна средна, само когато трендът е силен (филтър ADX).",
+  mean_reversion:"Залага на връщане към средното след прекалено рязко движение (RSI(2), ленти на Болинджър).",
+  volume:"Търси кулминации по обем (Wyckoff): необичайно голям обем на връх или дъно като знак за обрат.",
+  liquidity:"Търси „лов на стопове“: цената пробива вчерашния връх/дъно или азиатската сесия и се връща – вход в обратната посока.",
+  fundamental:"Лихвени разлики между централните банки (carry) и промяната им; за злато, сребро и Nasdaq – реалните лихви в САЩ.",
+  cot:"Позициониране на големите участници по отчета COT на CFTC: крайни позиции като сигнал за обрат или продължение.",
+  news:"Реакция след икономически новини с изненада спрямо прогнозата: следва или обръща първото движение.",
+  correlation:"Силно свързани двойки инструменти: когато връзката временно се разкъса, залага на възстановяването ѝ.",
+  random:"Контролна група със случайни сделки. Истинска стратегия трябва да е ясно по-добра от нея."
+};
+const ORDER = ["price_action","market_structure","support_resistance","breakout","momentum","trend","mean_reversion","volume","liquidity","fundamental","cot","news","correlation","random"];
+const INAME = s => (R.instruments && R.instruments[s] && R.instruments[s].name) || s;
+const DIR = d => d > 0 ? '<span class="up">▲ Купува</span>' : d < 0 ? '<span class="dn">▼ Продава</span>' : '<span class="zero">– Без позиция</span>';
+const oosYears = (() => { const a = ts(R.periods && R.periods.is_end), b = ts(R.periods && R.periods.last); return a && b ? (b - a) / 3.156e10 : 5; })();
+
+/* ---------- общи компоненти ---------- */
+function niceTicks(lo, hi, n) {
+  if (!(hi > lo)) { hi = lo + 1; lo = lo - 1; }
+  const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p, out = [];
+  for (let v = Math.floor(lo / st) * st; v <= hi + st * 1e-6; v += st) out.push(+v.toFixed(10));
+  return out;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+const RENDER = [];
+function lineChart(host, series, o = {}) {
+  const draw = () => {
+    host.innerHTML = "";
+    const W = Math.max(host.clientWidth, 320), H = o.h || 300, m = {l: o.ml || 70, r: 14, t: 10, b: 28};
+    const pts = series.filter(s => s.pts && s.pts.length);
+    if (!pts.length) { host.innerHTML = '<div class="empty">Няма данни все още.</div>'; return; }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    pts.forEach(s => s.pts.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }));
+    if (o.base != null) { y0 = Math.min(y0, o.base); y1 = Math.max(y1, o.base); }
+    const pad = (y1 - y0) * 0.06 || Math.abs(y1) * 0.01 || 1; y0 -= pad; y1 += pad;
+    const ticks = niceTicks(y0, y1, 5); y0 = Math.min(y0, ticks[0]); y1 = Math.max(y1, ticks[ticks.length - 1]);
+    const X = t => m.l + (W - m.l - m.r) * (x1 > x0 ? (t - x0) / (x1 - x0) : .5), Y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.label || "графика")}">`;
+    ticks.forEach(v => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>` +
+      `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--text-3)">${esc((o.yfmt || num)(v))}</text>`; });
+    if (o.base != null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(o.base)}" y2="${Y(o.base)}" style="stroke:var(--axis)" stroke-dasharray="3 3"/>`;
+    const ya = new Date(x0).getUTCFullYear(), yb = new Date(x1).getUTCFullYear(), every = Math.max(1, Math.ceil((yb - ya + 1) / Math.max(2, (W - m.l) / 80)));
+    for (let y = ya; y <= yb + 1; y++) { const t = Date.UTC(y, 0, 1); if (t < x0 || t > x1 || (y - ya) % every) continue;
+      s += `<line x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 4}" style="stroke:var(--axis)"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--text-3)">${y}</text>`; }
+    if (x1 - x0 < 3.2e10) { const n = 4; for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n;
+      s += `<text x="${X(t)}" y="${H - 8}" text-anchor="${i == 0 ? "start" : i == n ? "end" : "middle"}" font-size="11" style="fill:var(--text-3)">${new Date(t).toLocaleDateString("bg-BG", {day:"numeric", month:"short", timeZone:"UTC"})}</text>`; } }
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--axis)"/>`;
+    if (o.mark && o.mark[0] > x0 && o.mark[0] < x1) s += `<line x1="${X(o.mark[0])}" x2="${X(o.mark[0])}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--text-3)" stroke-dasharray="3 3"/><text x="${X(o.mark[0]) + 5}" y="${m.t + 11}" font-size="11" style="fill:var(--text-2)">${esc(o.mark[1])}</text>`;
+    pts.forEach(se => { const d = se.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+      s += `<path d="${d}" fill="none" style="stroke:var(${se.color})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${se.dash ? 'stroke-dasharray="5 4"' : ""}/>`; });
+    s += `<line id="xh" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--axis);display:none"/>`;
+    pts.forEach((se, i) => s += `<circle class="hd" data-i="${i}" r="4" style="fill:var(${se.color});stroke:var(--surface);display:none" stroke-width="2"/>`);
+    s += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip"></div>`;
+    host.innerHTML = s;
+    const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), xh = svg.querySelector("#xh"), dots = svg.querySelectorAll(".hd");
+    const near = (arr, t) => { let lo = 0, hi = arr.length - 1; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (arr[md][0] < t) lo = md; else hi = md; } return Math.abs(arr[lo][0] - t) <= Math.abs(arr[hi][0] - t) ? arr[lo] : arr[hi]; };
+    svg.addEventListener("mousemove", e => {
+      const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+      if (px < m.l || px > W - m.r) return;
+      const t = x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0);
+      let html = "", tt = null;
+      pts.forEach((se, i) => { const p = near(se.pts, t); tt = tt == null ? p[0] : tt; dots[i].setAttribute("cx", X(p[0])); dots[i].setAttribute("cy", Y(p[1])); dots[i].style.display = "";
+        html += `<div class="row"><span><i class="sw" style="background:var(${se.color})"></i>${esc(se.name)}</span><b>${esc((o.tfmt || o.yfmt || num)(p[1]))}</b></div>`; });
+      xh.setAttribute("x1", X(tt)); xh.setAttribute("x2", X(tt)); xh.style.display = "";
+      tip.innerHTML = `<b>${o.dfmt ? o.dfmt(tt) : dstr(tt)}</b>` + html; tip.style.display = "block";
+      const tw = tip.offsetWidth, hx = X(tt) * r.width / W; tip.style.left = (hx + 14 + tw > r.width ? hx - tw - 14 : hx + 14) + "px"; tip.style.top = "8px";
+    });
+    svg.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.style.display = "none"; dots.forEach(d => d.style.display = "none"); });
+  };
+  draw(); RENDER.push([host, draw]);
+}
+function barChart(host, cats, series, o = {}) {
+  const draw = () => {
+    const W = Math.max(host.clientWidth, 320), H = o.h || 260, m = {l: o.ml || 70, r: 10, t: 10, b: 40};
+    let lo = 0, hi = 0; series.forEach(s => s.vals.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+    const ticks = niceTicks(lo, hi, 5); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    const Y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo || 1));
+    const bw = (W - m.l - m.r) / cats.length, gap = 2, inner = Math.max(2, Math.min(22, (bw * 0.72 - gap * (series.length - 1)) / series.length));
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.label || "стълбовидна графика")}">`;
+    ticks.forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--text-3)">${esc((o.yfmt || num)(v))}</text>`);
+    const lblEvery = Math.ceil(cats.length / Math.max(1, (W - m.l) / 62));
+    cats.forEach((c, i) => {
+      const cx = m.l + bw * i + bw / 2, tot = series.length * inner + (series.length - 1) * gap;
+      series.forEach((se, j) => { const v = se.vals[i], x = cx - tot / 2 + j * (inner + gap), y = Math.min(Y(v), Y(0)), h = Math.max(Math.abs(Y(v) - Y(0)), v === 0 ? 1.5 : 1);
+        const rr = Math.min(4, inner / 2, h), top = v >= 0;
+        const p = top ? `M${x} ${y + h}V${y + rr}Q${x} ${y} ${x + rr} ${y}H${x + inner - rr}Q${x + inner} ${y} ${x + inner} ${y + rr}V${y + h}Z`
+                      : `M${x} ${y}V${y + h - rr}Q${x} ${y + h} ${x + rr} ${y + h}H${x + inner - rr}Q${x + inner} ${y + h} ${x + inner} ${y + h - rr}V${y}Z`;
+        s += `<path d="${p}" style="fill:var(${v === 0 ? "--axis" : se.color})"/>`; });
+      s += `<rect class="hit" data-i="${i}" x="${m.l + bw * i}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="transparent"/>`;
+      if (i % lblEvery == 0) s += `<text x="${cx}" y="${H - m.b + 16}" text-anchor="middle" font-size="11" style="fill:var(--text-3)">${esc(c)}</text>`;
+    });
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--axis)"/></svg><div class="tip"></div>`;
+    host.innerHTML = s;
+    const svg = host.querySelector("svg"), tip = host.querySelector(".tip");
+    svg.querySelectorAll(".hit").forEach(h => {
+      h.addEventListener("mouseenter", () => { const i = +h.dataset.i; h.setAttribute("fill", "rgba(127,127,127,.08)");
+        tip.innerHTML = `<b>${esc(o.tlabel ? o.tlabel(i) : cats[i])}</b>` + series.map(se => `<div class="row"><span><i class="sw" style="background:var(${se.color})"></i>${esc(se.name)}</span><b>${esc((o.tfmt || o.yfmt || num)(se.vals[i]))}</b></div>`).join("") + (o.extra ? o.extra(i) : "");
+        tip.style.display = "block"; const r = svg.getBoundingClientRect(), hx = (+h.getAttribute("x") + bw / 2) * r.width / W, tw = tip.offsetWidth;
+        tip.style.left = (hx + 12 + tw > r.width ? hx - tw - 12 : hx + 12) + "px"; tip.style.top = "8px"; });
+      h.addEventListener("mouseleave", () => { h.setAttribute("fill", "transparent"); tip.style.display = "none"; });
+    });
+  };
+  draw(); RENDER.push([host, draw]);
+}
+function spark(pts, w = 96, h = 30) {
+  if (!pts || pts.length < 2) return `<svg width="${w}" height="${h}"></svg>`;
+  const v = pts.map(p => p[1]), lo = Math.min(0, ...v), hi = Math.max(0, ...v), r = hi - lo || 1;
+  const X = i => 1 + (w - 6) * i / (v.length - 1), Y = x => 2 + (h - 4) * (1 - (x - lo) / r), last = v[v.length - 1];
+  const col = last >= 0 ? "--good" : "--neg";
+  return `<svg width="${w}" height="${h}" aria-hidden="true"><line x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--axis)" stroke-dasharray="2 2"/>` +
+    `<path d="${v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x).toFixed(1)).join("")}" fill="none" style="stroke:var(${col})" stroke-width="1.6"/>` +
+    `<circle cx="${X(v.length - 1)}" cy="${Y(last)}" r="2.6" style="fill:var(${col})"/></svg>`;
+}
+function table(host, cols, rows, o = {}) {
+  let sk = o.sort || null, sd = o.dir || -1;
+  const draw = () => {
+    if (!rows.length) { host.innerHTML = `<div class="empty">${o.empty || "Няма записи."}</div>`; return; }
+    const rs = rows.slice();
+    if (sk) { const c = cols.find(c => c.k == sk); const g = c.v || (r => r[sk]); rs.sort((a, b) => { const x = g(a), y = g(b); return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * sd; }); }
+    let s = `<div class="tw" ${o.maxh ? `style="max-height:${o.maxh}px"` : ""}><table><thead><tr>` + cols.map(c => `<th class="${c.r ? "r " : ""}${c.nosort ? "" : "s"}" data-k="${c.k}" ${c.title ? `title="${esc(c.title)}"` : ""}>${esc(c.l)}${sk == c.k ? (sd > 0 ? " ↑" : " ↓") : ""}</th>`).join("") + "</tr></thead><tbody>";
+    rs.forEach((r, i) => s += `<tr ${o.click ? `class="click" data-i="${rows.indexOf(r)}"` : ""}>` + cols.map(c => `<td class="${c.r ? "r" : ""}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join("") + "</tr>");
+    host.innerHTML = s + "</tbody></table></div>";
+    host.querySelectorAll("th.s").forEach(th => th.onclick = () => { const k = th.dataset.k; sd = sk == k ? -sd : -1; sk = k; draw(); });
+    if (o.click) host.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => o.click(rows[+tr.dataset.i]));
+  };
+  draw();
+}
+function heat(v, lim) { // дивергентна скала: синьо (+) / сиво (0) / червено (−)
+  if (v == null || isNaN(v)) return "";
+  const t = Math.max(-1, Math.min(1, v / lim)), a = Math.abs(t);
+  return `background:color-mix(in srgb, var(${t >= 0 ? "--pos" : "--neg"}) ${Math.round(a * 85)}%, var(--mid));` + (a > .55 ? "color:#fff;" : "");
+}
+const kpi = (lbl, val, d, extra = "") => `<div class="card kpi"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="d">${d}</div>${extra}</div>`;
+const legend = (items) => items.map(it => `<span><i class="sw" style="background:var(${it.c})"></i>${esc(it.n)}${it.v != null ? ` <b>${esc(it.v)}</b>` : ""}</span>`).join("");
+
+/* ---------- изчисления ---------- */
+const MODS = R.modules || [];
+const modKey = m => m.module + " " + m.tf;
+const MC = R.module_curves_oos || {};
+const modOosRet = m => { const c = MC[modKey(m)]; return c && c.length ? c[c.length - 1][1] : (m.oos ? m.oos.ret_pa * oosYears : null); };
+const LIVE = {}; // гласове на живо по модул
+Object.entries(P.analysis || {}).forEach(([sym, a]) => (a.votes || []).forEach(v => { const k = v.module + " " + v.tf; const x = LIVE[k] = LIVE[k] || {buy: 0, sell: 0, flat: 0, in_model: false};
+  if (v.vote > 0) x.buy++; else if (v.vote < 0) x.sell++; else x.flat++; x.in_model = x.in_model || v.in_model; }));
+function plain(m) {
+  const r = modOosRet(m), o = m.oos || {}, out = [];
+  if (m.module == "random") return "Контролна група: случайни сделки губят приблизително колкото са разходите. Ако някоя стратегия не бие това, тя не носи информация.";
+  out.push(`През 2022–2026 г. (данни, които модулът не е виждал) $10 000 биха станали <b>${usd(ACC * (1 + (r || 0)), 0)}</b> (${pct(r)}).`);
+  if (o.sharpe_gross > 0 && o.sharpe < 0) out.push("Има слабо предимство преди разходите, но спредът и приплъзването го изяждат.");
+  else if (o.sharpe_gross <= 0) out.push("Губи дори преди разходите – правилото не улавя нищо полезно на тези пазари.");
+  if (m.null_pct != null && m.null_pct < 0.95) out.push(`Сигналът преди разходи не е по-добър от случайни сделки (бие ${Math.round(m.null_pct * 100)}% от тях, нужно е 95%).`);
+  if (m.status == "СЪМНИТЕЛЕН") out.push("Печели малко, но недостатъчно убедително, за да се изключи късмет.");
+  return out.join(" ");
+}
+
+/* ---------- ОБЗОР ---------- */
+function overview() {
+  const C = R.combined || {}, mn = R.model_now || {}, nS = MODS.filter(m => m.module != "random"), pass = nS.filter(m => m.status == "ПРЕМИНАВА"), doubt = nS.filter(m => m.status == "СЪМНИТЕЛЕН");
+  const fams = new Set(nS.map(m => m.module)).size, inModel = (mn.streams || []).length;
+  $("#hero").innerHTML = inModel ? `<div class="hero good"><div class="icon">✓</div><div><h2>Двигателят търгува с ${inModel} одобрени модула</h2><p>Одобрени от проверката на ${dstr(ts(mn.to || R.generated))}: ${(mn.streams || []).map(s => esc(s.module + " " + s.tf)).join(", ")}. Всичко е виртуално.</p></div></div>`
+    : `<div class="hero warn"><div class="icon">!</div><div><h2>Двигателят стои извън пазара – нито една стратегия не доказа предимство</h2><p>От ${nS.length} проверени варианта на ${fams} стратегии ${pass.length ? pass.length + " преминават" : "нито един не премина"} строгата проверка${doubt.length ? ` (${doubt.length} са „съмнителни“ – печелят малко, но не убедително)` : ""}. Затова виртуалната сметка не отваря сделки. Това е правилното поведение: при липса на доказано предимство всяка сделка само плаща разходи.</p></div></div>`;
+  const acc = (P.equity || ACC) + (P.open_pnl || 0), ch = acc - ACC, npos = Object.keys(P.pos || {}).length, npend = Object.keys(P.pending || {}).length;
+  const dcs = Object.values((D.dc || {}).symbols || {}), FD = feed(), age = FD.age, bad = dcs.filter(x => x.status == "проблем").length;
+  $("#kpis").innerHTML =
+    kpi("Виртуален баланс", usd(acc), `<span class="${cls(ch)}">${susd(ch)} (${pct(ch / ACC, 2)})</span> <span class="xs">от ${P.started ? dstr(ts(P.started)) : "–"}</span>`) +
+    kpi("Отворени позиции", npos, npos ? "по " + Object.keys(P.pos).map(INAME).join(", ") : '<span class="zero">няма</span>') +
+    kpi("Чакащи поръчки", npend, npend ? "ще се изпълнят на следващата свещ" : '<span class="zero">няма</span>') +
+    kpi("Последна свещ", ago(age), feedPill(FD) + (bad ? ` <span class="pill bad"><span class="ic">✕</span>${bad} с проблем</span>` : ""));
+  const keys = ["fused", "loose", "equal", "best", "buyhold"].filter(k => C[k] && C[k].curve);
+  const ser = keys.map(k => ({name: VAR[k][0], color: VAR[k][1], dash: k == "buyhold", pts: C[k].curve.map(p => [ts(p[0]), ACC * (1 + p[1])])}));
+  $("#ov-legend").innerHTML = legend(keys.map((k, i) => ({n: VAR[k][0], c: VAR[k][1], v: usd(ser[i].pts[ser[i].pts.length - 1][1], 0)})));
+  lineChart($("#ov-chart"), ser, {h: 320, base: ACC, yfmt: v => usd(v, 0), label: "Стойност на $10 000 по варианти"});
+  const yrs = C.fused && C.fused.wf ? C.fused.wf.days / 260 : 8;
+  const rows = keys.map(k => { const c = C[k], tot = c.curve[c.curve.length - 1][1]; return {k, n: VAR[k][0], c: VAR[k][1], usd: ACC * tot, tot, pa: c.wf.ret_pa, dd: c.wf.maxdd, tr: c.wf.trades}; });
+  table($("#ov-table"), [
+    {k: "n", l: "Вариант", f: r => `<span style="display:inline-flex;gap:8px;align-items:center"><i class="sw" style="background:var(${r.c})"></i>${esc(r.n)}</span>`},
+    {k: "usd", l: "Печалба/загуба", r: 1, f: r => `<b class="${cls(r.usd)}">${susd(r.usd, 0)}</b>`},
+    {k: "tot", l: "Общо", r: 1, f: r => `<span class="${cls(r.tot)}">${pct(r.tot)}</span>`},
+    {k: "pa", l: "Годишно", r: 1, f: r => `<span class="${cls(r.pa)}">${pct(r.pa, 2)}</span>`},
+    {k: "dd", l: "Най-голям спад", r: 1, title: "Най-голямото падение от връх до дъно", f: r => r.dd ? usd(-r.dd * ACC, 0) : "–"},
+    {k: "tr", l: "Сделки", r: 1, f: r => r.tr == null ? "–" : nf(r.tr, 0)}], rows, {sort: null});
+  const L = C.loose, BH = C.buyhold, nl = R.null || {};
+  const learn = [];
+  const F0 = C.fused && C.fused.wf;
+  if (F0 && !F0.trades) learn.push(`<li><b>Строгият двигател не е търгувал нито веднъж</b> в целия период от 2019 г., защото в нито един 6-месечен прозорец модул не мина прага. Затова линията му е равна на $10 000.</li>`);
+  else if (F0) learn.push(`<li><b>Строгият двигател</b> е търгувал ${nf(F0.trades, 0)} пъти, когато модул е минал прага в съответния 6-месечен прозорец. Резултат: <b class="${cls(C.fused.curve[C.fused.curve.length - 1][1])}">${usd(ACC * (1 + C.fused.curve[C.fused.curve.length - 1][1]), 0)}</b>.</li>`);
+  if (L) learn.push(`<li><b>Старата версия (v1)</b> с по-хлабав праг е търгувала ${nf(L.wf.trades, 0)} пъти и би превърнала $10 000 в <b class="${cls(L.curve[L.curve.length - 1][1])}">${usd(ACC * (1 + L.curve[L.curve.length - 1][1]), 0)}</b>. Това показва защо прагът беше вдигнат: модулите, които „изглеждаха добре“ в миналото, губят в бъдещето.</li>`);
+  if (nl.gross_p95 != null) { const above = nS.filter(m => ((m.oos || {}).sharpe_gross || -9) > nl.gross_p95);
+    learn.push(`<li><b>Случайните сделки</b> преди разходите постигат Sharpe до ${num(nl.gross_p95)} (95-ти перцентил на 20 случайни стратегии). ` + (above.length
+      ? `${above.length == 1 ? "Само 1" : "Само " + above.length} от ${nS.length} варианта ${above.length == 1 ? "е" : "са"} над тази граница (${above.map(m => esc(m.family + " " + m.tf)).join(", ")}), и то едва, а след разходите предимството ${above.length == 1 ? "му" : "им"} почти изчезва.</li>`
+      : `Нито един модул не е над тази граница – преди разходите те не се различават от случайни сделки.</li>`)); }
+  if (BH) learn.push(`<li><b>„Купи и дръж“</b> (всички 8 инструмента, без никакъв анализ) би донесло ${usd(ACC * BH.curve[BH.curve.length - 1][1], 0)}. Тук е само за сравнение – това също не е препоръка.</li>`);
+  learn.push(`<li><b>Изводът</b>: с тези 13 метода, приложени честно и с реални разходи, не открихме предимство, което да оправдава продажба на бота. Резултатите се обновяват автоматично всяка седмица с новите данни.</li>`);
+  $("#ov-learn").innerHTML = `<ul class="notes">${learn.join("")}</ul>`;
+}
+
+/* ---------- ВИРТУАЛНА СМЕТКА ---------- */
+function account() {
+  const tr = D.trades || [], real = tr.reduce((a, t) => a + (t.pnl || 0), 0), fin = tr.reduce((a, t) => a + (t.fin || 0), 0);
+  const eq = (P.equity || ACC), op = P.open_pnl || 0, wins = tr.filter(t => t.pnl > 0).length;
+  $("#acc-kpis").innerHTML =
+    kpi("Баланс (с отворените)", usd(eq + op), `<span class="${cls(eq + op - ACC)}">${susd(eq + op - ACC)} (${pct((eq + op - ACC) / ACC, 2)})</span>`) +
+    kpi("Реализирана печалба", `<span class="${cls(real)}">${susd(real)}</span>`, `${tr.length} затворени сделки${tr.length ? `, ${Math.round(wins / tr.length * 100)}% печеливши` : ""}`) +
+    kpi("Отворена печалба", `<span class="${cls(op)}">${susd(op)}</span>`, `${Object.keys(P.pos || {}).length} позиции`) +
+    kpi("Платен суап", usd(fin), "разход за задържане на позиции");
+  const lg = (D.log || []).map(x => [ts(x[0]), x[1]]).filter(x => !isNaN(x[0]));
+  $("#acc-eq-sub").textContent = lg.length ? `Записи от ${dtime(D.log[0][0])} до ${dtime(D.log[D.log.length - 1][0])}. Работи от ${P.started ? dtime(P.started) : "–"}.` : "";
+  lineChart($("#acc-eq"), [{name: "Баланс", color: "--s1", pts: lg}], {h: 220, base: ACC, yfmt: v => usd(v, 0), tfmt: v => usd(v), dfmt: t => dtime(new Date(t).toISOString()), label: "Баланс на виртуалната сметка"});
+  const A = P.analysis || {}, inModel = (R.model_now && R.model_now.streams || []).length;
+  const sig = Object.entries(A).map(([s, a]) => { const vs = a.votes || []; return {s, a, buy: vs.filter(v => v.vote > 0).length, sell: vs.filter(v => v.vote < 0).length, n: vs.length, pos: (P.pos || {})[s]}; });
+  table($("#acc-sig"), [
+    {k: "s", l: "Инструмент", f: r => `<b>${esc(INAME(r.s))}</b>`},
+    {k: "close", l: "Последна цена", r: 1, v: r => r.a.close, f: r => num(r.a.close, r.a.close > 100 ? 2 : 5)},
+    {k: "reg", l: "Режим на пазара", v: r => r.a.regime, f: r => esc(r.a.regime)},
+    {k: "votes", l: "Гласове на модулите", nosort: 1, f: r => { const w = r.n || 1; return `<div style="display:flex;gap:8px;align-items:center"><span class="up small">▲ ${r.buy}</span><div class="bar" style="flex:1;min-width:80px;display:flex"><i style="width:${r.buy / w * 100}%;background:var(--good)"></i><i style="width:${r.sell / w * 100}%;background:var(--neg);margin-left:auto"></i></div><span class="dn small">▼ ${r.sell}</span></div>`; }},
+    {k: "dec", l: "Решение на двигателя", v: r => r.a.target, f: r => DIR(r.a.target) + (r.a.conflict ? ' <span class="pill warn">конфликт</span>' : "") + `<div class="xs">${inModel ? "сила " + num(r.a.score) : "няма одобрени модули"}</div>`},
+    {k: "t", l: "Свещ", f: r => `<span class="small muted">${dtime(r.a.t)}</span>`}], sig, {sort: null});
+  const pos = Object.entries(P.pos || {}).map(([s, p]) => ({s, ...p}));
+  table($("#acc-pos"), [{k: "s", l: "Инструмент", f: r => esc(INAME(r.s))}, {k: "dir", l: "Посока", f: r => DIR(r.dir)}, {k: "px", l: "Вход", r: 1, f: r => num(r.px, 5)}, {k: "t", l: "От", f: r => dtime(r.t)}, {k: "notional_eq", l: "Капитал", r: 1, f: r => usd(r.notional_eq, 0)}],
+    pos, {empty: "Няма отворени позиции. Двигателят не е намерил одобрен сигнал."});
+  const ORD = {"чака": "warn", "изпълнена": "good", "отменена": "neu"};
+  table($("#acc-ord"), [{k: "created", l: "Създадена", f: r => `<span class="small">${dtime(r.created)}</span>`}, {k: "sym", l: "Инструмент", f: r => esc(INAME(r.sym))},
+    {k: "to", l: "Цел", f: r => DIR(r.to)}, {k: "status", l: "Статус", f: r => `<span class="pill ${ORD[r.status] || "neu"}">${esc(r.status)}</span>` + (r.why ? `<div class="xs">${esc(r.why)}</div>` : "") + (r.fill_px ? `<div class="xs">по ${num(r.fill_px, 5)}</div>` : "")}],
+    (D.orders || []).slice().reverse(), {empty: "Още няма виртуални поръчки.", maxh: 360});
+  table($("#acc-tr"), [{k: "sym", l: "Инструмент", f: r => esc(INAME(r.sym))}, {k: "dir", l: "Посока", f: r => DIR(r.dir)}, {k: "entry_t", l: "Вход", f: r => `<span class="small">${dtime(r.entry_t)}</span>`},
+    {k: "exit_t", l: "Изход", f: r => `<span class="small">${dtime(r.exit_t)}</span>`}, {k: "ret", l: "Резултат", r: 1, f: r => `<span class="${cls(r.ret)}">${pct(r.ret, 2)}</span>`}, {k: "pnl", l: "$", r: 1, f: r => `<b class="${cls(r.pnl)}">${susd(r.pnl)}</b>`}],
+    tr.slice().reverse(), {empty: "Още няма затворени сделки."});
+}
+
+/* ---------- МОДУЛИ ---------- */
+function modules() {
+  const nS = MODS.filter(m => m.module != "random"), cnt = s => nS.filter(m => m.status == s).length;
+  const live = P.module_live || {}, lv = Object.values(live), hits = lv.reduce((a, x) => a + x.hits, 0), n = lv.reduce((a, x) => a + x.n, 0);
+  $("#mod-kpis").innerHTML = kpi("Преминали", `<span class="up">${cnt("ПРЕМИНАВА")}</span>`, `от ${nS.length} варианта`) + kpi("Съмнителни", `<span style="color:var(--warn-ink)">${cnt("СЪМНИТЕЛЕН")}</span>`, "печелят, но не убедително") +
+    kpi("Отхвърлени", `<span class="dn">${cnt("ОТХВЪРЛЕН") + cnt("ОТХВЪРЛЕН (грешка)")}</span>`, "губят или не бият случайността") +
+    kpi("Точност на живо", n ? Math.round(hits / n * 100) + "%" : "–", n ? `${n} ${n == 1 ? "глас" : "гласа"} срещу следващото движение` : "още няма достатъчно часове");
+  const fam = {}; MODS.forEach(m => (fam[m.module] = fam[m.module] || []).push(m));
+  const rank = {"ПРЕМИНАВА": 0, "СЪМНИТЕЛЕН": 1, "ОТХВЪРЛЕН": 2, "ОТХВЪРЛЕН (грешка)": 3};
+  $("#mod-grid").innerHTML = ORDER.filter(k => fam[k]).map(k => {
+    const ms = fam[k].sort((a, b) => ["H1", "H4", "D1"].indexOf(a.tf) - ["H1", "H4", "D1"].indexOf(b.tf)), best = ms.slice().sort((a, b) => rank[a.status] - rank[b.status])[0];
+    return `<div class="card fam"><div class="hd"><div><h3>${esc(ms[0].family)}</h3><div class="xs">${k == "random" ? "контролна група" : (ms.length == 1 ? "1 времева рамка" : ms.length + " времеви рамки")}</div></div>${stPill(best.status)}</div>
+      <p>${esc(PLAIN[k] || "")}</p><div>${k == "random" ? "" : fidPill(ms[0].fidelity)}</div>
+      <div class="vcap"><span></span><span>рамка · статус · гласове сега</span><span>2022 →</span><span>$10 000 →</span></div>
+      ${ms.map(m => { const r = modOosRet(m), lv = LIVE[modKey(m)], x = ST[m.status] || ["neu", "•", m.status];
+        return `<div class="vrow" data-k="${esc(modKey(m))}" title="Подробности"><span class="si ${x[0]}">${x[1]}</span><span><span class="tf">${m.tf}</span> <span class="small">· ${x[2]}</span>${lv ? `<div class="xs" title="Колко инструмента модулът купува / продава в момента">сега ▲${lv.buy} ▼${lv.sell}</div>` : ""}</span>${spark(MC[modKey(m)], 64, 28)}<span class="res ${cls(r)}">${susd(ACC * (r || 0), 0)}<small>${pct(r)}</small></span></div>`; }).join("")}
+    </div>`; }).join("");
+  document.querySelectorAll(".vrow").forEach(el => el.onclick = () => openMod(MODS.find(m => modKey(m) == el.dataset.k)));
+}
+function openMod(m) {
+  if (!m) return;
+  const o = m.oos || {}, is = m.is || {}, r = modOosRet(m), lv = (P.module_live || {})[modKey(m)];
+  const sym = Object.entries(m.by_sym || {}).map(([s, x]) => ({s, ...x}));
+  let h = `<button class="x" id="dx">Затвори ✕</button><div class="xs">${esc(m.family)} · ${esc(m.tf)}</div><h2 style="margin:2px 0 8px">${esc(PLAIN[m.module] ? m.family : m.module)} – ${esc(m.tf)}</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${stPill(m.status)} ${fidPill(m.fidelity)} <span class="pill neu">параметри: ${esc(m.param)}</span></div>
+    <div class="ex" style="margin-bottom:14px">${plain(m)}</div>
+    <div class="grid g3" style="margin-bottom:14px">
+      ${kpi("2022–2026 (на сляпо)", `<span class="${cls(r)}">${susd(ACC * (r || 0), 0)}</span>`, `${pct(o.ret_pa, 2)} годишно`)}
+      ${kpi("2016–2021 (обучение)", `<span class="${cls(is.ret_pa)}">${pct(is.ret_pa, 2)}</span>`, "годишно")}
+      ${kpi("Сделки на сляпо", nf(o.trades || 0, 0), o.win != null ? Math.round(o.win * 100) + "% печеливши" : "")}
+    </div>
+    <h3 style="font-size:15px;margin:18px 0 6px">Как работи по методологията</h3><p class="muted" style="white-space:pre-line;margin:0 0 6px">${esc(m.doc)}</p>
+    <p class="small muted" style="margin:0"><b>Доколко е вярно:</b> ${esc(m.fidelity_note || "")}</p>
+    <h3 style="font-size:15px;margin:18px 0 6px">Стойност на $10 000 във времето</h3><div id="dm-chart" class="chart"></div>
+    <h3 style="font-size:15px;margin:18px 0 6px">По инструменти (2022–2026)</h3><div id="dm-sym"></div>
+    <h3 style="font-size:15px;margin:18px 0 6px">Защо има този статус</h3><ul class="notes">${(m.notes || []).map(n => `<li>${esc(n[1])}</li>`).join("") || "<li>Няма забележки.</li>"}</ul>
+    <h3 style="font-size:15px;margin:18px 0 6px">На живо (PAPER)</h3><p class="muted" style="margin:0">${lv ? `${lv.n} гласа, ${Math.round(lv.hits / lv.n * 100)}% в посоката на следващото движение, сума ${num(lv.sum_bps, 1)} б.т. (без разходи).` : "Още няма гласове на живо."} ${LIVE[modKey(m)] ? `Сега: ▲${LIVE[modKey(m)].buy} купува, ▼${LIVE[modKey(m)].sell} продава, ${LIVE[modKey(m)].flat} без сигнал.` : ""} ${LIVE[modKey(m)] && LIVE[modKey(m)].in_model ? "<b>Участва в решенията.</b>" : "Не участва в решенията (не е одобрен)."}</p>
+    <h3 style="font-size:15px;margin:18px 0 6px">Технически</h3><div class="kv">
+      <div>Sharpe обучение / на сляпо</div><div>${num(is.sharpe)} / ${num(o.sharpe)} (преди разходи ${num(o.sharpe_gross)})</div>
+      <div>Deflated Sharpe</div><div>${num(m.dsr)} (нужно ≥ 0,95)</div><div>Bootstrap p</div><div>${num(m.boot_p, 3)}</div>
+      <div>С 1 час закъснение</div><div>Sharpe ${num(m.delay_sharpe)}</div><div>Разходи до нула</div><div>${m.breakeven_cost == null ? "–" : num(m.breakeven_cost) + "× текущите"}</div>
+      <div>Проверка за надничане</div><div>${m.lookahead && m.lookahead.ok ? "✓ чисто" : "✕ проблем"} (${m.lookahead ? m.lookahead.checked : 0} проверки)</div>
+      <div>Бие случайните (преди разходи)</div><div>${m.null_pct == null ? "–" : Math.round(m.null_pct * 100) + "%"}</div>
+      <div>Paper = бектест</div><div>${m.paper_consistency == null ? "–" : Math.round(m.paper_consistency * 100) + "% от часовете"}</div>
+      <div>Решение на живо = бектест</div><div>${lpStr(m)}</div>
+      <div>Пробвани варианти</div><div>${(m.params_tried || []).map(p => `${esc(p.param)}: ${num(p.is_sharpe)} → ${num(p.oos_sharpe)}`).join("<br>")}</div></div>`;
+  $("#drawer").innerHTML = h; $("#drawer").classList.add("on"); $("#dbg").classList.add("on"); $("#drawer").scrollTop = 0;
+  $("#dx").onclick = closeD;
+  lineChart($("#dm-chart"), [{name: "Модул", color: "--s1", pts: (m.curve || []).map(p => [ts(p[0]), ACC * (1 + p[1])])}], {h: 220, base: ACC, yfmt: v => usd(v, 0), mark: [ts(R.periods && R.periods.is_end), "→ на сляпо"], label: "Крива на модула"});
+  table($("#dm-sym"), [{k: "s", l: "Инструмент", f: x => esc(INAME(x.s))}, {k: "ret_pa", l: "$ годишно", r: 1, title: "Върху $10 000, вложени само в този инструмент", f: x => `<span class="${cls(x.ret_pa)}">${susd(x.ret_pa * ACC, 0)}</span>`},
+    {k: "trades", l: "Сделки", r: 1}, {k: "win", l: "Печеливши", r: 1, f: x => x.win == null ? "–" : Math.round(x.win * 100) + "%"}, {k: "sharpe", l: "Sharpe", r: 1, f: x => num(x.sharpe)}], sym, {sort: "ret_pa"});
+}
+function closeD() { $("#drawer").classList.remove("on"); $("#dbg").classList.remove("on"); }
+$("#dbg").onclick = closeD; document.addEventListener("keydown", e => { if (e.key == "Escape") closeD(); });
+
+/* ---------- ИСТОРИЯ ---------- */
+function history() {
+  const H = R.wf_history || [];
+  const lab = h => { const a = new Date(ts(h.refit)); return (a.getUTCMonth() < 6 ? "I" : "II") + "·" + String(a.getUTCFullYear()).slice(2); };
+  const per = h => `${dstr(ts(h.refit))} – ${dstr(ts(h.to))}`;
+  $("#hi-legend").innerHTML = legend([{n: "Строг двигател", c: "--s1"}, {n: "Двигател v1 (хлабав)", c: "--s2"}]);
+  barChart($("#hi-chart"), H.map(lab), [{name: "Строг двигател", color: "--s1", vals: H.map(h => h.usd || 0)}, {name: "Двигател v1", color: "--s2", vals: H.map(h => h.loose_usd || 0)}],
+    {h: 260, yfmt: v => susd(v, 0), tfmt: v => susd(v), tlabel: i => per(H[i]), extra: i => `<div class="xs" style="margin-top:4px">сделки: ${H[i].trades || 0} / ${H[i].loose_trades || 0}</div>`, label: "Резултат по 6-месечни периоди"});
+  const tot = H.reduce((a, h) => a + (h.usd || 0), 0), totL = H.reduce((a, h) => a + (h.loose_usd || 0), 0), posL = H.filter(h => (h.loose_usd || 0) > 0).length;
+  $("#hi-sub").innerHTML = `${H.length} периода. Строг двигател общо: <b class="${cls(tot)}">${susd(tot, 0)}</b>. Двигател v1 общо: <b class="${cls(totL)}">${susd(totL, 0)}</b> (печеливши ${posL} от ${H.length} периода).`;
+  const sl = a => a && a.length ? a.map(s => `<span class="pill neu" style="margin:1px 2px 1px 0" title="t = ${num(s.t)}">${esc(s.module)} ${esc(s.tf)}</span>`).join("") : '<span class="xs">нищо – остава извън пазара</span>';
+  table($("#hi-table"), [
+    {k: "refit", l: "Период на търговия", f: h => `<b>${per(h)}</b><div class="xs">обучение ${esc(h.train)}</div>`},
+    {k: "strict", l: "Строг: избрани модули", nosort: 1, f: h => sl(h.streams) + `<div class="xs">праг t ≥ ${num(h.t_min, 1)}</div>`},
+    {k: "usd", l: "Строг $", r: 1, f: h => `<b class="${cls(h.usd)}">${susd(h.usd)}</b><div class="xs">${pct(h.result, 2)}</div>`},
+    {k: "loose", l: "v1: избрани модули", nosort: 1, f: h => sl(h.loose_streams)},
+    {k: "loose_usd", l: "v1 $", r: 1, f: h => `<b class="${cls(h.loose_usd)}">${susd(h.loose_usd)}</b><div class="xs">${pct(h.loose_result, 2)} · ${h.loose_trades || 0} сделки</div>`},
+    {k: "best_single", l: "Най-добър в миналото", f: h => `<span class="small">${esc(h.best_single || "–")}</span>`}], H.slice().reverse(), {sort: null});
+  const T = R.sim_trades || [], syms = [...new Set(T.map(t => t.sym))];
+  $("#st-sym").innerHTML = `<option value="">Всички</option>` + syms.map(s => `<option value="${s}">${esc(INAME(s))}</option>`).join("");
+  $("#st-sub").textContent = `Показани са последните ${T.length} от общо ${nf(R.sim_trades_total || T.length, 0)} симулирани сделки. Всеки инструмент разполага с 1/8 от сметката ($${nf(ACC / 8, 0)}); суми след разходите.`;
+  const drawT = () => { const f = $("#st-sym").value, rs = T.filter(t => !f || t.sym == f), s = rs.reduce((a, t) => a + t.usd, 0), w = rs.filter(t => t.usd > 0).length;
+    $("#st-sum").innerHTML = `${rs.length} сделки · <b class="${cls(s)}">${susd(s)}</b> · ${rs.length ? Math.round(w / rs.length * 100) : 0}% печеливши`;
+    table($("#st-table"), [{k: "entry_t", l: "Вход", f: t => `<span class="small">${esc(t.entry_t)}</span>`}, {k: "sym", l: "Инструмент", f: t => esc(INAME(t.sym))}, {k: "dir", l: "Посока", f: t => DIR(t.dir)},
+      {k: "entry", l: "Цена вход", r: 1, f: t => num(t.entry, t.entry > 100 ? 2 : 5)}, {k: "exit", l: "Цена изход", r: 1, f: t => num(t.exit, t.exit > 100 ? 2 : 5)}, {k: "hours", l: "Часове", r: 1},
+      {k: "regime", l: "Режим", f: t => `<span class="small">${esc(t.regime)}</span>`}, {k: "ret", l: "%", r: 1, f: t => `<span class="${cls(t.ret)}">${pct(t.ret, 2)}</span>`}, {k: "usd", l: "$", r: 1, f: t => `<b class="${cls(t.usd)}">${susd(t.usd)}</b>`}],
+      rs.slice().reverse(), {maxh: 480, sort: null}); };
+  $("#st-sym").onchange = drawT; drawT();
+}
+
+/* ---------- ДАННИ ---------- */
+function data() {
+  const S = (D.dc || {}).symbols || {}, rows = Object.entries(S).map(([s, x]) => ({s, ...x}));
+  const st = {"добро": ["good", "✓", "Добро"], "внимание": ["warn", "!", "Внимание"], "проблем": ["bad", "✕", "Проблем"]};
+  const sp = s => { const x = st[s] || ["neu", "•", s]; return `<span class="pill ${x[0]}"><span class="ic">${x[1]}</span>${x[2]}</span>`; };
+  const cc = rows.filter(r => r.crosscheck), miss = rows.reduce((a, r) => a + (r.missing_months || []).length, 0), FD = feed(), age = FD.age;
+  $("#dc-kpis").innerHTML = kpi("Инструменти", rows.length, rows.filter(r => r.status == "добро").length + " без забележки") +
+    kpi("Последна свещ", ago(age), feedPill(FD) + `<div class="xs" style="margin-top:4px">смята се сега, в браузъра</div>`) +
+    kpi("Липсващи месеци", miss, miss ? rows.filter(r => (r.missing_months || []).length).map(r => `${esc(r.name)}: ${r.missing_months.join(", ")}`).join("; ") : "пълна история от 2016 г.") +
+    kpi("Сверка с Yahoo", cc.length ? Math.round(Math.min(...cc.map(r => r.crosscheck.ret_corr)) * 1000) / 10 + "%" : "–", cc.length ? "най-ниска корелация на дневните движения" : "ще се изпълни при следващото обновяване в GitHub");
+  $("#dc-sub").textContent = `Проверено на ${dtime((D.dc || {}).generated)}. „Резки обрати“ са свещи с голямо движение и връщане; проверени са на ръка (COVID 03.2020, ЕЦБ 21.07.2022, CPI 12.01.2023 и др.) и са реални пазарни събития, затова са само информативни.`;
+  table($("#dc-table"), [{k: "name", l: "Инструмент", f: r => `<b>${esc(r.name)}</b>`}, {k: "status", l: "Статус", f: r => sp(r.status)},
+    {k: "bars", l: "Часови свещи", r: 1, f: r => nf(r.bars, 0) + `<div class="xs">от ${esc((r.first || "").slice(0, 4))} г.</div>`},
+    {k: "last", l: "Последна свещ", f: r => `${dtime(r.last)}<div class="xs">${ago(liveAge(r.last))}</div>`},
+    {k: "miss", l: "Липси", v: r => (r.missing_months || []).length + (r.gaps || []).length, f: r => (r.missing_months || []).length || (r.gaps || []).length ? `${(r.missing_months || []).join(", ")}${(r.gaps || []).map(g => `<div class="xs">дупка от ${esc(g[0])}: ${num(g[1], 1)} дни</div>`).join("")}` : '<span class="zero">няма</span>'},
+    {k: "cc", l: "Сверка с Yahoo", v: r => r.crosscheck ? r.crosscheck.ret_corr : null, f: r => r.crosscheck ? `корелация ${num(r.crosscheck.ret_corr * 100, 1)}%` + (r.crosscheck.median_diff_pct != null ? `<div class="xs">разлика в цената ${num(r.crosscheck.median_diff_pct, 3)}%</div>` : '<div class="xs">фючърс – само корелация</div>') : '<span class="xs">още не е сверено</span>'},
+    {k: "int", l: "Цялост", v: r => r.integrity ? r.integrity.high_lt_low + r.integrity.close_outside : 0, f: r => r.integrity ? `${r.integrity.high_lt_low + r.integrity.close_outside ? '<span class="dn">' + (r.integrity.high_lt_low + r.integrity.close_outside) + " невъзможни свещи</span>" : '<span class="up">✓ без невъзможни свещи</span>'}<div class="xs">${r.integrity.spikes} резки обрати · ${r.integrity.big_moves} големи движения</div>` : "–"},
+    {k: "problems", l: "Забележки", nosort: 1, f: r => (r.problems || []).length ? r.problems.map(esc).join("<br>") : '<span class="zero">няма</span>'}], rows, {sort: null});
+  $("#dc-news").textContent = `Икономически календар (ForexFactory): ${nf(R.news_events || 0, 0)} събития. Историята на прогнозите е кратка, затова модулът „Новини“ има ниска достоверност.`;
+}
+
+/* ---------- КАК РАБОТИ: статичен текст ---------- */
+
+/* ---------- РАЗШИРЕН ---------- */
+function advanced(tab) {
+  const el = $("#adv"), C = R.combined || {};
+  document.querySelectorAll("#adv-tabs a").forEach(a => a.classList.toggle("on", a.dataset.t == tab));
+  if (tab == "sum") {
+    el.innerHTML = `<div class="card"><h3>Обединени варианти (walk-forward 2019 →)</h3><p class="sub">„Holdout“ = само 2022+; „+1 ч“ = решенията се изпълняват час по-късно; „2× разходи“ = двойни спредове. DSR = Deflated Sharpe (вероятност резултатът да не е от многото опити).</p><div id="a1"></div></div>
+      <div class="card mt"><h3>Доходност по години</h3><div id="a2"></div></div>`;
+    const ks = ["fused", "loose", "equal", "best", "buyhold"].filter(k => C[k]);
+    table($("#a1"), [{k: "n", l: "Вариант", f: r => esc(VAR[r.k][0])}, {k: "s", l: "Sharpe", r: 1, f: r => num(r.c.wf.sharpe)}, {k: "h", l: "Holdout", r: 1, f: r => num(r.c.holdout && r.c.holdout.sharpe)},
+      {k: "g", l: "Преди разходи", r: 1, f: r => num(r.c.sharpe_gross)}, {k: "d", l: "+1 ч", r: 1, f: r => num(r.c.delay_sharpe)}, {k: "c2", l: "2× разходи", r: 1, f: r => num(r.c.cost2_sharpe)},
+      {k: "t", l: "t-stat", r: 1, f: r => num(r.c.wf.tstat)}, {k: "dsr", l: "DSR", r: 1, f: r => num(r.c.dsr)}, {k: "p", l: "Bootstrap p", r: 1, f: r => num(r.c.boot_p, 3)},
+      {k: "v", l: "Волатилност", r: 1, f: r => upct(r.c.wf.vol_pa, 2)}, {k: "dd", l: "Макс. спад", r: 1, f: r => pct(-r.c.wf.maxdd, 2)}, {k: "tr", l: "Сделки", r: 1, f: r => r.c.wf.trades == null ? "–" : r.c.wf.trades}],
+      ks.map(k => ({k, c: C[k]})), {sort: null});
+    const yrs = Object.keys((C.buyhold || C.fused || {}).by_year || {});
+    $("#a2").innerHTML = `<div class="tw"><table class="hm"><thead><tr><th></th>${yrs.map(y => `<th>${y}</th>`).join("")}</tr></thead><tbody>` +
+      ks.map(k => `<tr><td class="lab">${esc(VAR[k][0])}</td>${yrs.map(y => { const v = (C[k].by_year || {})[y]; return `<td style="${heat(v, .05)}">${pct(v)}</td>`; }).join("")}</tr>`).join("") + "</tbody></table></div>";
+  } else if (tab == "mods") {
+    el.innerHTML = `<div class="card"><h3>Всички модули – пълни показатели</h3><p class="sub">IS = 2016–2021 (обучение), OOS = 2022+ (на сляпо). Брой пробвани варианти общо: ${R.n_trials}. Кликнете ред за подробности.</p><div id="a1"></div></div>
+      <div class="card mt"><h3>Walk-forward по модули (2019 →, параметрите се избират само по миналото)</h3><div id="a2"></div></div>`;
+    table($("#a1"), [{k: "n", l: "Модул", v: m => modKey(m), f: m => `<b>${esc(m.module)}</b> ${esc(m.tf)}<div class="xs">${esc(m.param)}</div>`}, {k: "status", l: "Статус", f: m => stPill(m.status)},
+      {k: "is", l: "IS Sharpe", r: 1, v: m => m.is && m.is.sharpe, f: m => num(m.is && m.is.sharpe)}, {k: "oos", l: "OOS Sharpe", r: 1, v: m => m.oos && m.oos.sharpe, f: m => num(m.oos && m.oos.sharpe)},
+      {k: "g", l: "OOS бруто", r: 1, v: m => m.oos && m.oos.sharpe_gross, f: m => num(m.oos && m.oos.sharpe_gross)}, {k: "tr", l: "Сделки", r: 1, v: m => m.oos && m.oos.trades, f: m => m.oos ? m.oos.trades : "–"},
+      {k: "dsr", l: "DSR", r: 1, f: m => num(m.dsr)}, {k: "boot_p", l: "p", r: 1, f: m => num(m.boot_p, 3)}, {k: "delay_sharpe", l: "+1 ч", r: 1, f: m => num(m.delay_sharpe)},
+      {k: "breakeven_cost", l: "Разходи до 0", r: 1, f: m => m.breakeven_cost == null ? "–" : num(m.breakeven_cost) + "×"}, {k: "null_pct", l: "Бие случайни", r: 1, f: m => m.null_pct == null ? "–" : Math.round(m.null_pct * 100) + "%"},
+      {k: "la", l: "Надничане", v: m => m.lookahead && m.lookahead.ok, f: m => m.lookahead && m.lookahead.ok ? '<span class="up">✓</span>' : '<span class="dn">✕</span>'},
+      {k: "paper_consistency", l: "Paper=бектест", r: 1, f: m => m.paper_consistency == null ? "–" : Math.round(m.paper_consistency * 100) + "%"}, {k: "fidelity", l: "Вярност", f: m => esc(m.fidelity)}],
+      MODS, {click: openMod, maxh: 620, sort: "oos"});
+    table($("#a2"), [{k: "n", l: "Модул", v: m => m.module + m.tf, f: m => `${esc(m.module)} ${esc(m.tf)}`}, {k: "sharpe", l: "Sharpe", r: 1, f: m => num(m.sharpe)}, {k: "ret_pa", l: "Годишно", r: 1, f: m => `<span class="${cls(m.ret_pa)}">${pct(m.ret_pa, 2)}</span>`},
+      {k: "vol_pa", l: "Волатилност", r: 1, f: m => upct(m.vol_pa, 2)}, {k: "maxdd", l: "Макс. спад", r: 1, f: m => pct(-m.maxdd, 2)}, {k: "tstat", l: "t", r: 1, f: m => num(m.tstat)}], R.per_module_wf || [], {sort: "sharpe", maxh: 520});
+  } else if (tab == "null") {
+    const nl = R.null || {};
+    el.innerHTML = `<div class="card"><h3>Модулите срещу 20 стратегии със случайни сделки</h3><p class="sub">Sharpe преди разходи, 2022+. Сивите точки са случайните стратегии; цветните – модулите. Модул, който не е вдясно от 95-ия перцентил на случайните (${num(nl.gross_p95)}), не се различава от късмет.</p><div id="a1" class="chart"></div>
+      <div class="kv mt"><div>Случайни: медиана преди / след разходи</div><div>${num(nl.gross_p50)} / ${num(nl.net_p50)}</div><div>Случайни: 95-ти перцентил преди / след</div><div>${num(nl.gross_p95)} / ${num(nl.net_p95)}</div></div></div>`;
+    const host = $("#a1"), drawN = () => {
+      const W = Math.max(host.clientWidth, 320), H = 200, ml = 20, mr = 20, g = (nl.gross || []), mv = MODS.filter(m => m.module != "random" && m.oos).map(m => ({k: modKey(m), v: m.oos.sharpe_gross, s: m.status}));
+      const all = g.concat(mv.map(x => x.v)), lo = Math.min(-1, ...all) - .1, hi = Math.max(1, ...all) + .1, X = v => ml + (W - ml - mr) * (v - lo) / (hi - lo);
+      let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Модули срещу случайни стратегии">`;
+      niceTicks(lo, hi, 8).forEach(v => { if (v < lo || v > hi) return; s += `<line x1="${X(v)}" x2="${X(v)}" y1="20" y2="${H - 30}" style="stroke:var(--grid)"/><text x="${X(v)}" y="${H - 12}" text-anchor="middle" font-size="11" style="fill:var(--text-3)">${num(v, 1)}</text>`; });
+      s += `<line x1="${X(nl.gross_p95)}" x2="${X(nl.gross_p95)}" y1="14" y2="${H - 30}" style="stroke:var(--bad)" stroke-dasharray="4 3"/><text x="${X(nl.gross_p95) + 4}" y="24" font-size="11" style="fill:var(--bad-ink)">95% на случайните</text>`;
+      g.forEach((v, i) => s += `<circle cx="${X(v)}" cy="${120 + (i % 4) * 9}" r="5" style="fill:var(--axis);stroke:var(--surface)" stroke-width="2"><title>случайна #${i + 1}: ${num(v)}</title></circle>`);
+      mv.forEach((x, i) => s += `<circle cx="${X(x.v)}" cy="${50 + (i % 5) * 10}" r="5" style="fill:var(${x.s == "СЪМНИТЕЛЕН" ? "--warn" : x.s == "ПРЕМИНАВА" ? "--good" : "--s1"});stroke:var(--surface)" stroke-width="2"><title>${esc(x.k)}: ${num(x.v)} (${esc(x.s)})</title></circle>`);
+      s += `<text x="${ml}" y="58" font-size="11" style="fill:var(--text-2)">модули</text><text x="${ml}" y="128" font-size="11" style="fill:var(--text-2)">случайни</text></svg>`;
+      host.innerHTML = s; };
+    drawN(); RENDER.push([host, drawN]);
+  } else if (tab == "reg") {
+    const names = Object.keys((MODS[0] || {}).by_regime || {}), share = R.instruments || {};
+    el.innerHTML = `<div class="card"><h3>Sharpe на сляпо (2022+) по пазарен режим</h3><p class="sub">Синьо = печели, червено = губи. Режимът се определя от силата на тренда (Kaufman ER) и волатилността (ATR) спрямо последната година – без поглед в бъдещето.</p><div id="a1"></div></div>
+      <div class="card mt"><h3>Текущ режим и разпределение по инструменти</h3><div id="a2"></div></div>`;
+    $("#a1").innerHTML = `<div class="tw" style="max-height:640px"><table class="hm"><thead><tr><th style="text-align:left">Модул</th>${names.map(n => `<th>${esc(n)}</th>`).join("")}</tr></thead><tbody>` +
+      MODS.map(m => `<tr><td class="lab">${esc(modKey(m))}</td>${names.map(n => { const v = (m.by_regime || {})[n]; return `<td style="${heat(v, 2)}">${num(v)}</td>`; }).join("")}</tr>`).join("") + "</tbody></table></div>";
+    table($("#a2"), [{k: "s", l: "Инструмент", f: r => esc(r.name)}, {k: "now", l: "Сега", f: r => esc(r.regime_now)}].concat(names.map(n => ({k: n, l: n, r: 1, v: r => (r.regime_share || {})[n], f: r => upct((r.regime_share || {})[n], 0)}))),
+      Object.entries(share).map(([s, x]) => ({s, ...x})), {sort: null});
+  } else if (tab == "cor") {
+    el.innerHTML = `<div class="grid g2"><div class="card"><h3>Корелация между инструментите</h3><p class="sub">Дневни доходности. Силно свързаните инструменти не дават истинска диверсификация.</p><div id="a1"></div></div>
+      <div class="card"><h3>Корелация между модулите (2022+)</h3><p class="sub">Модули с висока корелация гласуват едно и също – не са независими „мнения“.</p><div id="a2"></div></div></div>`;
+    const hm = (host, cm) => { if (!cm || !cm.cols) { host.innerHTML = '<div class="empty">Няма данни.</div>'; return; }
+      host.innerHTML = `<div class="tw"><table class="hm"><thead><tr><th></th>${cm.cols.map(c => `<th title="${esc(c)}">${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead><tbody>` +
+        cm.rows.map((r, i) => `<tr><td class="lab">${esc(cm.cols[i])}</td>${r.map(v => `<td style="${heat(v, 1)}">${num(v)}</td>`).join("")}</tr>`).join("") + "</tbody></table></div>"; };
+    hm($("#a1"), R.corr_instruments); hm($("#a2"), R.corr_modules);
+  } else if (tab == "model") {
+    const mn = R.model_now || {};
+    el.innerHTML = `<div class="card"><h3>Модел за PAPER търговията сега</h3><p class="sub">Обучен на ${esc(mn.from)} – ${esc(mn.to)}. Праг за допускане: t ≥ ${num(mn.t_min)} (поправка на Бонферони за броя кандидати, α = 10%).</p>
+      <div id="a0"></div><h3 style="margin-top:16px">Отхвърлени кандидати</h3><div id="a1"></div></div>`;
+    table($("#a0"), [{k: "module", l: "Одобрен модул", f: s => `${esc(s.module)} ${esc(s.tf)}`}, {k: "param", l: "Параметри"}, {k: "t", l: "t", r: 1, f: s => num(s.t)}], mn.streams || [], {empty: "Няма одобрени модули – двигателят остава извън пазара."});
+    table($("#a1"), [{k: "module", l: "Модул", f: s => `${esc(s.module)} ${esc(s.tf)}`}, {k: "param", l: "Параметри"}, {k: "sr", l: "Sharpe", r: 1, f: s => num(s.sr)}, {k: "t", l: "t", r: 1, f: s => num(s.t)}, {k: "why", l: "Причина"}], mn.rejected || [], {sort: "t", maxh: 520});
+  } else {
+    const p = R.periods || {}, c = R.costs || {};
+    el.innerHTML = `<div class="grid g2"><div class="card"><h3>Периоди и разходи</h3><div class="kv">
+      <div>Начало на данните</div><div>${esc(p.start)}</div><div>Обучение (IS)</div><div>${esc(p.start)} – ${esc(p.is_end)}</div><div>На сляпо (OOS)</div><div>${esc(p.is_end)} – ${esc(String(p.last).slice(0, 10))}</div>
+      <div>Walk-forward</div><div>от ${esc(p.wf_start)}, обучение 3 г., преобучение на 6 мес.</div><div>Изпълнение</div><div>на отварянето на следващата часова свещ (закъснение ${c.delay_bars} свещ)</div>
+      <div>Спред</div><div>реален (ask − bid) от Dukascopy + приплъзване на страна</div><div>Суап</div><div>${c.swap_model == "rates" ? "лихвена разлика между централните банки (BIS) + надценка " + upct((c.swap_markup || {}).EURUSD || .01, 1) + " (Nasdaq " + upct((c.swap_markup || {}).NAS100 || .025, 1) + ")" : upct(c.financing_pa, 0) + " годишно от позицията"}</div>
+      <div>Размер</div><div>цел ${upct(c.target_vol, 0)} годишна волатилност на инструмент, 1/8 от капитала на инструмент</div><div>Пробвани варианти</div><div>${R.n_trials}</div>
+      <div>Генерирано</div><div>${esc(R.generated)} за ${R.runtime_s} с</div></div></div>
+      <div class="card"><h3>Инструменти и спредове</h3><div id="a1"></div></div></div>`;
+    table($("#a1"), [{k: "name", l: "Инструмент"}, {k: "bars", l: "Свещи", r: 1, f: r => nf(r.bars, 0)}, {k: "spread_median", l: "Медианен спред", r: 1, f: r => num(r.spread_median, r.spread_median < .01 ? 5 : 3)}, {k: "extra", l: "Приплъзване", r: 1, f: r => num(r.extra, r.extra < .01 ? 5 : 3)}],
+      Object.values(R.instruments || {}), {sort: null});
+  }
+}
+
+/* ---------- свежест на данните: смята се на живо ---------- */
+function marketClosed(t) {     // уикенд: петък 17:00 – неделя 17:00 Ню Йорк
+  const f = new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false}).formatToParts(new Date(t));
+  const wd = (f.find(x => x.type == "weekday") || {}).value, h = +((f.find(x => x.type == "hour") || {}).value) % 24;
+  return wd == "Sat" || (wd == "Fri" && h >= 17) || (wd == "Sun" && h < 17);
+}
+const liveAge = last => { const t = ts(last); return isNaN(t) ? null : Math.max(0, (Date.now() - t - 3600e3) / 3600e3); };   // от затварянето на свещта
+function feed() {
+  const S = Object.entries((D.dc || {}).symbols || {}).map(([s, x]) => [s, liveAge(x.last)]).filter(x => x[1] != null);
+  if (!S.length) return {age: P.data_age_h, lag: [], closed: marketClosed(Date.now())};
+  const age = Math.min(...S.map(x => x[1]));
+  return {age, lag: S.filter(x => x[1] > 4).map(x => x[0]), closed: marketClosed(Date.now())};
+}
+function feedPill(FD) {
+  if (FD.age == null) return '<span class="pill neu">няма данни</span>';
+  if (FD.closed) return '<span class="pill neu" title="Форекс пазарът е затворен от петък 17:00 до неделя 17:00 (Ню Йорк)">пазарът е затворен</span>';
+  if (FD.age <= 3 && !FD.lag.length) return '<span class="pill good"><span class="ic">✓</span>актуални</span>';
+  return `<span class="pill ${FD.age <= 3 ? "warn" : "bad"}" title="${FD.lag.length ? "Закъсняват: " + FD.lag.map(INAME).join(", ") : ""}"><span class="ic">!</span>закъсняват${FD.lag.length && FD.age <= 3 ? " (" + FD.lag.length + ")" : ""}</span>`;
+}
+const lpStr = m => { const l = m.live_parity; if (!l || !l.checked) return "–"; const ok = l.checked - l.mismatch;
+  return `${ok} от ${l.checked} съвпадат ${l.mismatch ? '<span class="dn">✕</span>' : '<span class="up">✓</span>'}${(l.examples || []).length ? `<div class="xs">напр. ${esc(l.examples[0][0])}: на живо ${l.examples[0][1]}, бектест ${l.examples[0][2]}</div>` : ""}`; };
+
+/* ---------- ОДИТ ---------- */
+function audit() {
+  const A = D.audit || {}, T = D.tests || {}, V = D.versions || [], PV = D.parity || {}, rows = T.tests || [];
+  const tst = name => rows.find(r => r.test == name);
+  const tIcon = name => { const r = tst(name); if (!r) return `<span class="pill neu" title="${esc(name)}">тест</span>`;
+    const x = r.status == "ok" ? ["good", "✓"] : r.status == "skip" ? ["neu", "–"] : ["bad", "✕"];
+    return `<span class="pill ${x[0]}" title="${esc(r.label)}${r.msg ? " — " + esc(r.msg) : ""}"><span class="ic">${x[1]}</span>${esc(r.label.length > 46 ? r.label.slice(0, 44) + "…" : r.label)}</span>`; };
+  const nS = MODS.filter(m => m.module != "random"), pass = nS.filter(m => m.status == "ПРЕМИНАВА"), doubt = nS.filter(m => m.status == "СЪМНИТЕЛЕН");
+  const lp = nS.reduce((a, m) => { const l = m.live_parity; if (l) { a[0] += l.checked; a[1] += l.mismatch; } return a; }, [0, 0]);
+  const C = R.combined || {}, fz = C.fused, fzEnd = fz && fz.curve ? fz.curve[fz.curve.length - 1][1] : 0;
+  const ctlPos = tst("test_planted_trend_edge_is_detected"), ctlNeg = tst("test_pure_noise_is_rejected_by_strict_gate");
+  const failed = rows.filter(r => r.status == "fail" || r.status == "error");
+  $("#au-hero").innerHTML = failed.length
+    ? `<div class="hero warn"><div class="icon">!</div><div><h2>${failed.length} автоматични теста не минават</h2><p>${failed.map(r => esc(r.label)).join("; ")}. Резултатите по-долу може да са засегнати, докато това не се поправи.</p></div></div>`
+    : `<div class="hero good"><div class="icon">✓</div><div><h2>Симулаторът минава всички проверки. Отрицателният резултат е реален, а не грешка.</h2><p>Намерени и поправени са ${(A.bugs || []).length} грешки в имплементацията (по-долу). След поправките ${pass.length ? pass.length + " от " + nS.length + " варианта минават" : "нито един от " + nS.length + " варианта не минава"} строгата проверка. Двигателят открива заложено предимство на изкуствен пазар и отхвърля чист шум, така че ако имаше реално предимство в тези 13 метода, тестът щеше да го види.</p></div></div>`;
+  $("#au-kpis").innerHTML =
+    kpi("Автоматични тестове", `${T.passed || 0} от ${(T.passed || 0) + (T.failed || 0)}`, (T.failed ? `<span class="pill bad"><span class="ic">✕</span>${T.failed} падат</span>` : '<span class="pill good"><span class="ic">✓</span>минават</span>') + ` <span class="xs">${T.skipped ? T.skipped + " пропуснати · " : ""}${esc(T.time || "")}</span>`) +
+    kpi("На живо = бектест", lp[0] ? `${lp[0] - lp[1]} от ${lp[0]}` : "–", lp[0] ? (lp[1] ? `<span class="dn">${lp[1]} разминавания</span>` : '<span class="up">без разминавания</span>') + (PV.v2 ? ` <span class="xs">(v2: ${PV.v2.mismatch} от ${PV.v2.checked} грешни)</span>` : "") : "проверява се при пълното изследване") +
+    kpi("Контроли", ctlPos && ctlNeg ? (ctlPos.status == "ok" && ctlNeg.status == "ok" ? "2 от 2" : "проблем") : "–", "заложено предимство се открива, шумът се отхвърля") +
+    kpi("Версии в архива", V.length, V.map(v => esc(v.version)).join(", "));
+  const bugs = A.bugs || [];
+  $("#au-bugs").innerHTML = bugs.map((b, i) => `<div class="ex"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span class="pill neu">${esc(b.area)}</span><b>${i + 1}. ${esc(b.title)}</b></div>
+    <div><b class="dn">Преди:</b> ${esc(b.before)}</div><div style="margin-top:4px"><b class="up">След:</b> ${esc(b.after)}</div>
+    ${(b.tests || []).length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${b.tests.map(tIcon).join("")}</div>` : ""}</div>`).join("") || '<div class="empty">Няма данни.</div>';
+  const nl = R.null || {}, above = nS.filter(m => ((m.oos || {}).sharpe_gross || -9) > (nl.gross_p95 == null ? 99 : nl.gross_p95));
+  const be = nS.filter(m => m.breakeven_cost != null && m.breakeven_cost >= .5 && (m.oos || {}).sharpe < 0);
+  const edge = [];
+  edge.push(`<li><b>Строга проверка след поправките:</b> ${pass.length} минават, ${doubt.length} са „съмнителни“, ${nS.length - pass.length - doubt.length} са отхвърлени (от ${nS.length} варианта на 13 метода).</li>`);
+  if (fz) edge.push(`<li><b>Двигателят „на сляпо“ от 2019 г.:</b> ${fz.wf.trades ? nf(fz.wf.trades, 0) + " сделки, " : "нито една сделка, "}$10 000 → <b class="${cls(fzEnd)}">${usd(ACC * (1 + fzEnd), 0)}</b>.</li>`);
+  if (nl.gross_p95 != null) edge.push(`<li><b>Преди разходите</b> ${above.length} от ${nS.length} варианта бият 95% от случайните стратегии (Sharpe > ${num(nl.gross_p95)}). Останалите не се различават от късмет дори без нито цент разходи.</li>`);
+  edge.push(`<li><b>При по-евтин брокер:</b> ${be.length ? be.length + " губещи варианта биха били на нула или на печалба при разходи под половината от сегашните (" + be.slice(0, 4).map(m => esc(m.module + " " + m.tf)).join(", ") + (be.length > 4 ? "…" : "") + "), но без да минат статистическата проверка" : "нито един губещ вариант не става печеливш дори при половината от сегашните разходи"}.</li>`);
+  edge.push(`<li><b>Положителна контрола:</b> на изкуствен пазар със заложен тренд двигателят открива предимството ${ctlPos ? (ctlPos.status == "ok" ? '<span class="up">✓</span>' : '<span class="dn">✕</span>') : ""}. <b>Отрицателна:</b> на чист шум строгият праг не пуска нищо ${ctlNeg ? (ctlNeg.status == "ok" ? '<span class="up">✓</span>' : '<span class="dn">✕</span>') : ""} (старият праг от v1 пуска шум в част от случаите).</li>`);
+  edge.push(`<li><b>Извод:</b> отрицателният резултат не идва от грешка в симулатора – грешките, които го изкривяваха, са поправени и резултатът не се промени съществено. Тези методи, приложени честно и с реални разходи, нямат доказуемо предимство на тези пазари.</li>`);
+  $("#au-edge").innerHTML = `<ul class="notes">${edge.join("")}</ul>`;
+  const H = v => v.headline || {}, fx = (o, k) => o && o[k] ? o[k] : null;
+  table($("#au-ver"), [
+    {k: "version", l: "Версия", f: v => `<b>${esc(v.version)}</b><div class="xs">${esc(v.generated || "")}${v.code ? " · код " + esc(String(v.code).slice(0, 7)) : ""}</div>`},
+    {k: "crit", l: "Критерий и данни", nosort: 1, f: v => `<span class="small">${esc((v.criteria || {}).gate_t || "")}</span><div class="xs">${esc((v.criteria || {}).bars || "")}<br>${esc((v.criteria || {}).costs || "")}</div>`},
+    {k: "mods", l: "Модули ✓ / ! / ✕", r: 1, nosort: 1, f: v => `${H(v).pass || 0} / ${H(v).doubtful || 0} / ${H(v).rejected || 0}`},
+    {k: "fused", l: "Строг двигател", r: 1, nosort: 1, f: v => { if (v.version == "v1") return '<span class="xs">нямаше строг праг</span>'; const x = fx(H(v), "fused"); return x ? `<b class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</b><div class="xs">Sharpe ${num(x.sharpe)} · ${nf(x.trades || 0, 0)} сделки</div>` : "–"; }},
+    {k: "loose", l: "Хлабав праг (v1)", r: 1, nosort: 1, f: v => { const x = fx(H(v), "loose") || (v.version == "v1" ? fx(H(v), "fused") : null); return x ? `<b class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</b><div class="xs">Sharpe ${num(x.sharpe)} · ${nf(x.trades || 0, 0)} сделки</div>` : "–"; }},
+    {k: "eq", l: "Равни тегла", r: 1, nosort: 1, f: v => { const x = fx(H(v), "equal"); return x ? `<span class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</span><div class="xs">Sharpe ${num(x.sharpe)}</div>` : "–"; }},
+    {k: "bh", l: "Купи и дръж", r: 1, nosort: 1, f: v => { const x = fx(H(v), "buyhold"); return x ? `<span class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</span><div class="xs">Sharpe ${num(x.sharpe)}</div>` : "–"; }},
+    {k: "data", l: "Данни до", f: v => `<span class="small">${esc(String(H(v).data_last || "").slice(0, 16))}</span>`}], V, {sort: null});
+  const groups = [...new Set(rows.map(r => r.group))];
+  $("#au-tsub").innerHTML = rows.length ? `Пуснати на ${esc(T.time)} (${num(T.seconds, 0)} с)${T.real_data ? " върху реалните данни" : " без реални данни"}. Пускат се автоматично в GitHub Actions при всяко обновяване; ако някой падне, обновяването се отбелязва като неуспешно. Локално: <code>python -m fx_engine.tests</code>.` : "Тестовете още не са пускани в GitHub Actions.";
+  $("#au-tests").innerHTML = groups.map(g => `<h3 style="font-size:14px;margin:14px 0 6px">${esc(g)}</h3>` + rows.filter(r => r.group == g).map(r => {
+    const x = r.status == "ok" ? ["good", "✓", "минава"] : r.status == "skip" ? ["neu", "–", "пропуснат"] : ["bad", "✕", "пада"];
+    return `<div style="display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--border-2)"><span class="pill ${x[0]}" style="min-width:92px"><span class="ic">${x[1]}</span>${x[2]}</span><div><div>${esc(r.label)}</div>${r.status != "ok" && r.msg ? `<div class="xs">${esc(r.msg)}</div>` : ""}</div></div>`; }).join("")).join("");
+  $("#au-ok").innerHTML = `<ul class="notes">${(A.verified || []).map(v => `<li><b>${esc(v.area)}: ${esc(v.title)}.</b> ${esc(v.evidence)}</li>`).join("")}</ul>`;
+  $("#au-lim").innerHTML = `<ul class="notes">${(A.limits || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+
+/* ====================== уеб платформа: допълнителни страници (вмъква се от build_web.py) ====================== */
+const WEB_TITLES = {live: "Пазар на живо", forward: "Forward test", agents: "Агенти", news: "Новини и макро", infra: "Източници и разходи"};
+const API = path => fetch(path, {cache: "no-store"}).then(r => r.ok ? r.json() : Promise.reject(new Error(path + ": HTTP " + r.status)));
+const DEC = s => /JPY|XAU|NAS|XAG/.test(s) ? (/XAG/.test(s) ? 3 : 2) : 5;
+const FWN = D.forward || {}, FWS = FWN.summary || [];
+const ENG = "ДВИГАТЕЛ", BH = "КУПИ И ДРЪЖ";
+const segInit = (host, vals, cur, cb) => { host.innerHTML = vals.map(v => `<button data-v="${esc(v[0])}" class="${v[0] == cur ? "on" : ""}">${esc(v[1])}</button>`).join("");
+  host.querySelectorAll("button").forEach(b => b.onclick = () => { host.querySelectorAll("button").forEach(x => x.classList.toggle("on", x == b)); cb(b.dataset.v); }); };
+
+/* ---------- свещна графика с ховър ---------- */
+function candleChart(host, bars, o = {}) {
+  const draw = () => {
+    const W = Math.max(host.clientWidth, 320), H = o.h || 360, m = {l: 74, r: 14, t: 10, b: 28};
+    if (!bars || bars.length < 2) { host.innerHTML = '<div class="empty">Няма свещи.</div>'; return; }
+    let lo = Infinity, hi = -Infinity; bars.forEach(b => { lo = Math.min(lo, b[3]); hi = Math.max(hi, b[2]); });
+    const pad = (hi - lo) * .05 || hi * .001; lo -= pad; hi += pad;
+    const ticks = niceTicks(lo, hi, 5), n = bars.length, bw = (W - m.l - m.r) / n;
+    const X = i => m.l + bw * (i + .5), Y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo)), dec = o.dec || 5;
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.label || "свещи")}">`;
+    ticks.forEach(v => { if (v < lo || v > hi) return; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--text-3)">${num(v, dec > 3 ? 4 : 2)}</text>`; });
+    const k = Math.max(1, Math.ceil(n / 6));
+    for (let i = 0; i < n; i += k) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--text-3)">${esc(o.tf == "H1" ? bars[i][0].slice(5, 10).split("-").reverse().join(".") + " " + bars[i][0].slice(11, 16) : bars[i][0].slice(0, 10).split("-").reverse().join("."))}</text>`;
+    const cw = Math.max(1, Math.min(9, bw * .7));
+    bars.forEach((b, i) => { const up = b[4] >= b[1], c = up ? "--pos" : "--neg", y1 = Y(Math.max(b[1], b[4])), y2 = Y(Math.min(b[1], b[4]));
+      s += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(b[2])}" y2="${Y(b[3])}" style="stroke:var(${c})" stroke-width="1"/>` +
+        (bw >= 2.2 ? `<rect x="${X(i) - cw / 2}" y="${y1}" width="${cw}" height="${Math.max(1, y2 - y1)}" rx="${Math.min(2, cw / 3)}" style="fill:var(${c})"/>` : ""); });
+    const last = bars[n - 1][4];
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(last)}" y2="${Y(last)}" style="stroke:var(--text-3)" stroke-dasharray="3 3"/><line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--axis)"/>`;
+    s += `<line id="cx" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--axis);display:none"/><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip"></div>`;
+    host.innerHTML = s;
+    const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), cx = svg.querySelector("#cx");
+    svg.addEventListener("mousemove", e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+      const i = Math.max(0, Math.min(n - 1, Math.floor((px - m.l) / bw))), b = bars[i], ch = i ? b[4] / bars[i - 1][4] - 1 : null;
+      cx.setAttribute("x1", X(i)); cx.setAttribute("x2", X(i)); cx.style.display = "";
+      tip.innerHTML = `<b>${esc(b[0].replace("T", " "))}${o.tf == "H1" ? " UTC" : ""}</b>` + [["Отваряне", b[1]], ["Най-висока", b[2]], ["Най-ниска", b[3]], ["Затваряне", b[4]]].map(x => `<div class="row"><span>${x[0]}</span><b>${num(x[1], dec)}</b></div>`).join("") +
+        (ch != null ? `<div class="row"><span>Промяна</span><b class="${cls(ch)}">${pct(ch, 2)}</b></div>` : "");
+      tip.style.display = "block"; const hx = X(i) * r.width / W, tw = tip.offsetWidth; tip.style.left = (hx + 14 + tw > r.width ? hx - tw - 14 : hx + 14) + "px"; tip.style.top = "8px"; });
+    svg.addEventListener("mouseleave", () => { tip.style.display = "none"; cx.style.display = "none"; });
+  };
+  draw(); RENDER.push([host, draw]);
+}
+
+/* ---------- ПАЗАР НА ЖИВО ---------- */
+let LVQ = null, LVT = null;
+function live() {
+  const syms = Object.keys(R.instruments || (D.dc || {}).symbols || {});
+  $("#lv-sym").innerHTML = syms.map(s => `<option value="${s}">${esc(INAME(s))}</option>`).join("");
+  let tf = "H1", rng = "30", sym = syms[0];
+  const rngs = {H1: [["72", "3 дни"], ["240", "10 дни"], ["720", "30 дни"]], D1: [["66", "3 мес."], ["260", "1 г."], ["1300", "5 г."], ["99999", "всичко"]]};
+  const drawC = async () => {
+    const bars = await FX_BARS(tf).catch(() => null), b = bars && bars[sym] ? bars[sym].slice(-(+rng)) : [];
+    candleChart($("#lv-chart"), b, {tf, dec: DEC(sym), label: INAME(sym) + " " + tf});
+    const a = ((D.agents || {}).regime || {})[sym] || {}, an = ((P.analysis || {})[sym]) || {};
+    const votes = an.votes || [], buy = votes.filter(v => v.vote > 0).length, sell = votes.filter(v => v.vote < 0).length;
+    $("#lv-state").innerHTML = `<div class="kv"><div>Последна затворена свещ</div><div>${dtime(an.t)} · ${num(an.close, DEC(sym))}</div><div>Режим (агент)</div><div>${esc(a.regime || "–")}</div>
+      <div>Гласове на модулите</div><div><span class="up">▲ ${buy} купуват</span> · <span class="dn">▼ ${sell} продават</span> · ${votes.length - buy - sell} без сигнал</div>
+      <div>Решение на двигателя</div><div>${DIR(a.target)}${a.conflict ? ' <span class="pill warn">конфликт</span>' : ""} <span class="xs">(само одобрени модули имат тегло)</span></div></div>`;
+  };
+  const setR = () => { const v = rngs[tf]; rng = v[tf == "H1" ? 1 : 1][0]; segInit($("#lv-rng"), v, rng, x => { rng = x; drawC(); }); };
+  $("#lv-sym").onchange = () => { sym = $("#lv-sym").value; drawC(); };
+  segInit($("#lv-tf"), [["H1", "H1"], ["D1", "D1"]], tf, v => { tf = v; setR(); drawC(); });
+  setR(); drawC();
+  const loadQ = async () => {
+    let q = null, e1 = null, ecb = null;
+    try { q = await API("/api/quotes"); } catch (e) { e1 = e; }
+    try { ecb = await API("/api/ecb"); } catch (e) { }
+    LVQ = q;
+    const rows = syms.map(s => { const x = (q && q.quotes || {})[s] || {}, dc = ((D.dc || {}).symbols || {})[s] || {}, e = ecb && ecb.rates ? ecb.rates[s] : null;
+      return {s, px: x.price, ch: x.change_pct, t: x.time, src: x.source, spark: x.series || [], duk: (P.analysis || {})[s], ecb: e, dcl: dc.last}; });
+    table($("#lv-quotes"), [
+      {k: "s", l: "Инструмент", f: r => `<b>${esc(INAME(r.s))}</b>`},
+      {k: "px", l: "Цена на живо", r: 1, f: r => r.px == null ? '<span class="xs">няма</span>' : `<b>${num(r.px, DEC(r.s))}</b>`},
+      {k: "ch", l: "Днес", r: 1, f: r => r.ch == null ? "–" : `<span class="${cls(r.ch)}">${pct(r.ch, 2)}</span>`},
+      {k: "sp", l: "Последни часове", nosort: 1, f: r => r.spark.length > 1 ? spark(r.spark.map((p, i) => [i, p[1] / r.spark[0][1] - 1]), 110, 30) : ""},
+      {k: "t", l: "Време на котировката", f: r => r.t ? `${dtime(r.t)}<div class="xs">${ago((Date.now() - ts(r.t)) / 3.6e6)} · ${esc(r.src || "")}</div>` : "–"},
+      {k: "duk", l: "Двигател (Dukascopy H1)", r: 1, f: r => r.duk ? `${num(r.duk.close, DEC(r.s))}<div class="xs">свещ ${esc(String(r.duk.t).slice(11, 16))} UTC</div>` : "–"},
+      {k: "ecb", l: "ЕЦБ референтен", r: 1, f: r => r.ecb ? `${num(r.ecb.rate, DEC(r.s))}<div class="xs">${esc(r.ecb.date)}${r.px ? " · разлика " + pct(r.px / r.ecb.rate - 1, 2) : ""}</div>` : '<span class="xs">не е валута на ЕЦБ</span>'}], rows, {sort: null});
+    $("#lv-sub").innerHTML = q ? `Yahoo Finance (около 1 минута закъснение), обновява се на всеки 30 секунди. Втори източник: официалните курсове на ЕЦБ. Злато и сребро са фючърси (COMEX), Nasdaq 100 – индексът.` : `Котировките на живо не са достъпни в момента (${esc(e1 && e1.message)}). Показани са последните свещи на двигателя.`;
+    const up = rows.filter(r => r.ch > 0).length, dn = rows.filter(r => r.ch < 0).length, FD = feed();
+    $("#lv-kpis").innerHTML = kpi("Котировки на живо", q ? rows.filter(r => r.px != null).length + " от " + rows.length : "–", q ? `обновено ${new Date().toLocaleTimeString("bg-BG")}` : '<span class="dn">източникът не отговаря</span>') +
+      kpi("Днес нагоре / надолу", `${up} / ${dn}`, "спрямо затварянето вчера") +
+      kpi("Данни на двигателя", ago(FD.age), feedPill(FD)) +
+      kpi("Пазар", FD.closed ? "затворен" : "отворен", FD.closed ? "форекс почива от петък 17:00 до неделя 17:00 (Ню Йорк)" : "форекс търгува 24 часа, 5 дни");
+  };
+  loadQ(); clearInterval(LVT); LVT = setInterval(() => { if (location.hash.startsWith("#live")) loadQ(); }, 30000);
+}
+
+/* ---------- FORWARD TEST ---------- */
+function forward() {
+  const S = FWS, by = Object.fromEntries(S.map(x => [x.source, x])), e = by[ENG], b = by[BH];
+  const mods = S.filter(x => x.source != ENG && x.source != BH), rnd = mods.filter(x => /^random/.test(x.source));
+  const real = mods.filter(x => !/^random/.test(x.source) && x.n > 0), best = real.slice().sort((a, c) => c.net_bps - a.net_bps)[0];
+  const hrs = e ? e.hours : (S[0] ? S[0].hours : 0), days = FWN.start ? (Date.now() - ts(FWN.start)) / 864e5 : 0;
+  $("#fw-kpis").innerHTML = kpi("Тече от", FWN.start ? dstr(ts(FWN.start)) : "–", FWN.start ? `${nf(days, 1)} дни · ${nf(hrs, 0)} оценени часа` : "започва при следващото обновяване") +
+    kpi("Двигателят на живо", e ? `${e.net_bps > 0 ? "+" : ""}${nf(e.net_bps, 1)} б.т.` : "–", e ? (e.n ? `${nf(e.n, 0)} активни часа · ${e.hit_rate == null ? "–" : Math.round(e.hit_rate * 100) + "% познати"}` : "не е заемал позиция (няма одобрен модул)") : "") +
+    kpi("Най-добрият модул на живо", best ? esc(best.source) : "–", best ? `<span class="${cls(best.net_bps)}">${nf(best.net_bps, 1)} б.т.</span> · t = ${num(best.t)}` : "още няма оценени прогнози") +
+    kpi("Статистически значими", real.filter(x => Math.abs(x.t) >= 2.7).length + " от " + real.length, "при праг t ≥ 2,7 (същият като в бектеста)");
+  const pick = [e, b, ...rnd.slice(0, 1), ...real.slice().sort((a, c) => c.net_bps - a.net_bps).slice(0, 3)].filter(Boolean);
+  const cols = ["--s1", "--s4", "--axis", "--s3", "--s5", "--s2"];
+  const ser = pick.map((x, i) => ({name: x.source == ENG ? "Двигател" : x.source == BH ? "Купи и дръж (8 инструмента)" : x.source, color: cols[i] || "--s2", dash: x.source == BH || /^random/.test(x.source), pts: (x.curve || []).map(p => [ts(p[0]), p[1]])}));
+  $("#fw-legend").innerHTML = legend(ser.map((s, i) => ({n: s.name, c: s.color, v: nf(pick[i].net_bps, 1) + " б.т."})));
+  lineChart($("#fw-chart"), ser, {h: 280, base: 0, yfmt: v => nf(v, 0), tfmt: v => nf(v, 1) + " б.т.", label: "Forward test: натрупан резултат"});
+  $("#fw-tsub").innerHTML = `${S.length} източника. „Познати“ = посоката е съвпаднала с движението през следващия час. p = вероятност този процент да е случаен (под 0,05 е интересно, но при ~30 източника някои ще изглеждат добре по случайност). Модел: ${esc((FWN.model || {}).version || "–")}, изследване от ${esc((FWN.model || {}).report || "–")}.`;
+  table($("#fw-table"), [
+    {k: "source", l: "Източник", f: x => `<b>${esc(x.source)}</b>${x.source == ENG ? '<div class="xs">решенията на централния двигател</div>' : x.source == BH ? '<div class="xs">бенчмарк: винаги купува</div>' : /^random/.test(x.source) ? '<div class="xs">контрола: случайни сделки</div>' : ""}`},
+    {k: "n", l: "Активни часове", r: 1, f: x => nf(x.n, 0)},
+    {k: "hit_rate", l: "Познати", r: 1, f: x => x.hit_rate == null ? "–" : Math.round(x.hit_rate * 100) + "%"},
+    {k: "p_hit", l: "p", r: 1, f: x => x.p_hit == null ? "–" : num(x.p_hit, 3)},
+    {k: "gross_bps", l: "Преди разходи", r: 1, f: x => `<span class="${cls(x.gross_bps)}">${nf(x.gross_bps, 1)}</span>`},
+    {k: "cost_bps", l: "Разходи", r: 1, f: x => nf(-x.cost_bps, 1)},
+    {k: "net_bps", l: "Нето, б.т.", r: 1, f: x => `<b class="${cls(x.net_bps)}">${nf(x.net_bps, 1)}</b>`},
+    {k: "t", l: "t", r: 1, f: x => num(x.t)},
+    {k: "changes", l: "Смени", r: 1}], S, {sort: "net_bps", maxh: 560, empty: "Още няма оценени прогнози. Първата оценка е един час след старта."});
+  const rec = (FWN.recent || []).slice().reverse(), syms = [...new Set(rec.flatMap(r => (r.items || []).map(i => i.sym)))];
+  $("#fw-sym").parentElement.style.display = syms.length ? "" : "none";
+  $("#fw-sym").innerHTML = syms.map(s => `<option value="${s}">${esc(INAME(s))}</option>`).join("");
+  const drawH = () => { const s = $("#fw-sym").value, rows = [];
+    rec.forEach(r => (r.items || []).filter(i => i.sym == s).forEach(i => { const ds = Object.entries(i.dirs || {}).filter(([k]) => k != ENG && k != BH);
+      rows.push({t0: i.t0, t1: i.t1, eng: (i.dirs || {})[ENG] || 0, buy: ds.filter(x => x[1] > 0).length, sell: ds.filter(x => x[1] < 0).length, ret: i.ret_bps, reg: i.regime, sk: i.skipped}); }));
+    table($("#fw-hist"), [{k: "t0", l: "Прогноза към", f: r => `${dtime(r.t0)}<div class="xs">оценена при свещ ${esc(String(r.t1).slice(11, 16))} UTC</div>`},
+      {k: "reg", l: "Режим", f: r => `<span class="small">${esc(r.reg || "–")}</span>`},
+      {k: "eng", l: "Двигател", f: r => DIR(r.eng)},
+      {k: "maj", l: "Модули", nosort: 1, f: r => `<span class="up">▲${r.buy}</span> / <span class="dn">▼${r.sell}</span>`},
+      {k: "ret", l: "Реално движение", r: 1, f: r => r.sk ? '<span class="xs">дупка в данните</span>' : `<span class="${cls(r.ret)}">${nf(r.ret, 1)} б.т.</span>`},
+      {k: "hit", l: "Мнозинството позна?", nosort: 1, f: r => r.buy == r.sell || r.sk ? "–" : ((r.buy > r.sell) == (r.ret > 0) ? '<span class="up">✓ да</span>' : '<span class="dn">✕ не</span>')}], rows, {sort: null, maxh: 480, empty: "Няма оценени прогнози за този инструмент."}); };
+  $("#fw-sym").onchange = drawH; if (syms.length) drawH(); else $("#fw-hist").innerHTML = '<div class="empty">Още няма история – първите прогнози се оценяват час след старта.</div>';
+}
+
+/* ---------- АГЕНТИ ---------- */
+function agents() {
+  const A = D.agents || {}, T = D.tests || {}, FD = feed(), sk = A.skeptic || {}, st = sk.status || {}, fu = A.fusion || {}, ru = D.run || {};
+  const card = (ic, name, ok, what, last, extra) => `<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span class="si ${ok}">${ic}</span><h3 style="margin:0">${name}</h3></div><p class="sub" style="margin-bottom:8px">${what}</p><div class="kv">${extra}</div><div class="xs" style="margin-top:8px">${last}</div></div>`;
+  const g = (x, y) => `<div>${x}</div><div>${y}</div>`;
+  $("#ag-cards").innerHTML =
+    card("⬇", "Агент за данни", FD.closed || FD.age <= 3 ? "good" : "warn", "Сваля часовите свещи (Dukascopy), макро данните и календара; проверява дупки, невъзможни свещи и сверява с Yahoo.", `последна свещ ${ago(FD.age)}`, g("Инструменти", Object.keys((D.dc || {}).symbols || {}).length) + g("Със забележки", Object.values((D.dc || {}).symbols || {}).filter(x => x.status != "добро").length)) +
+    card("✓", "Агент за тестове", T.failed ? "bad" : "good", "Пуска автоматичните тестове на симулатора и данните при всяко обновяване.", esc(T.time || "–"), g("Минават", `${T.passed || 0} от ${(T.passed || 0) + (T.failed || 0)}`) + g("Пропуснати", T.skipped || 0)) +
+    card("◐", "Агент за режима", "good", "Определя тренд/диапазон и спокоен/бурен пазар за всеки инструмент, само от минали данни.", `анализ от ${dtime(P.updated)}`, Object.entries(A.regime || {}).slice(0, 4).map(([s, x]) => g(esc(INAME(s)), esc(x.regime || "–"))).join("")) +
+    card("?", "Скептикът", "good", "Допуска модул само ако предимството му е статистически убедително (t ≥ праг на Бонферони) и минава всички проверки.", `изследване от ${esc(R.generated || "–")}`, g("Праг t", num(sk.t_min)) + g("Одобрени", sk.approved || 0) + g("Съмнителни / отхвърлени", `${st["СЪМНИТЕЛЕН"] || 0} / ${(st["ОТХВЪРЛЕН"] || 0) + (st["ОТХВЪРЛЕН (грешка)"] || 0)}`)) +
+    card("⚖", "Централен двигател", (fu.streams || []).length ? "good" : "warn", "Претегля гласовете на одобрените модули по режим и решава позицията; при конфликт не търгува.", `модел ${esc(fu.from || "")} – ${esc(fu.to || "")}`, g("Модули с тегло", (fu.streams || []).length) + g("Позиции сега", Object.keys(P.pos || {}).length)) +
+    card("→", "Forward тестер", FWN.start ? "good" : "warn", "Записва всяка прогноза преди резултата и я оценява час по-късно върху нови данни.", FWN.updated ? `последно ${dtime(FWN.updated)}` : "стартира при следващото обновяване", g("Източници", FWS.length) + g("Оценени часове", FWS[0] ? nf(FWS[0].hours, 0) : 0));
+  table($("#ag-regime"), [{k: "s", l: "Инструмент", f: r => `<b>${esc(INAME(r.s))}</b>`}, {k: "regime", l: "Режим"}, {k: "score", l: "Оценка на двигателя", r: 1, f: r => num(r.score)},
+    {k: "target", l: "Решение", f: r => DIR(r.target) + (r.conflict ? ' <span class="pill warn">конфликт</span>' : "")}], Object.entries(A.regime || {}).map(([s, x]) => ({s, ...x})), {sort: null});
+  table($("#ag-skeptic"), [{k: "n", l: "Модул", v: m => modKey(m), f: m => `<b>${esc(m.family || m.module)}</b> ${esc(m.tf)}<div class="xs">${esc(m.param)}</div>`}, {k: "status", l: "Присъда", f: m => stPill(m.status)},
+    {k: "why", l: "Основна причина", nosort: 1, f: m => `<span class="small">${esc(((m.notes || [])[0] || [])[1] || "")}</span>`}, {k: "lp", l: "На живо = бектест", nosort: 1, f: m => lpStr(m)}], MODS.filter(m => m.module != "random"), {sort: null, maxh: 520});
+}
+
+/* ---------- НОВИНИ И МАКРО ---------- */
+function news() {
+  const CUR = ["USD", "EUR", "GBP", "JPY", "AUD", "CAD"], imp = i => i == "high" ? '<span class="pill bad">силно</span>' : i == "medium" ? '<span class="pill warn">средно</span>' : '<span class="pill neu">слабо</span>';
+  const calRows = evs => evs.filter(e => CUR.includes(e.cur)).map(e => ({...e, tt: (e.t || 0) * 1000}));
+  const drawCal = (evs, src) => {
+    const now = Date.now(), rows = calRows(evs).filter(e => e.tt > now - 2 * 864e5).sort((a, b) => a.tt - b.tt);
+    table($("#nw-cal"), [{k: "tt", l: "Време", f: e => `${new Date(e.tt).toLocaleString("bg-BG", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}${e.tt < now ? '<div class="xs">минало</div>' : ""}`},
+      {k: "cur", l: "Валута"}, {k: "impact", l: "Сила", f: e => imp(e.impact)}, {k: "name", l: "Събитие", f: e => `<span class="small">${esc(e.name)}</span>`},
+      {k: "forecast", l: "Прогноза", r: 1, f: e => esc(e.forecast || "–")}, {k: "actual", l: "Реално", r: 1, f: e => e.actual ? `<b>${esc(e.actual)}</b>` : "–"}, {k: "previous", l: "Предишно", r: 1, f: e => esc(e.previous || "–")}], rows, {sort: null, maxh: 520, empty: "Няма събития."});
+    $("#nw-csub").innerHTML = `Forex Factory (${esc(src)}). Времето е във вашата часова зона. Средни и силни събития за USD, EUR, GBP, JPY, AUD и CAD.`;
+  };
+  drawCal(D.calendar || [], "от последното обновяване на двигателя");
+  API("/api/news").then(n => { if (n.calendar && n.calendar.length) drawCal(n.calendar, "на живо"); drawCB(n.cb || []); }).catch(() => drawCB(null));
+  function drawCB(items) {
+    if (!items) { $("#nw-cb").innerHTML = '<div class="empty">Съобщенията не са достъпни в момента.</div>'; return; }
+    table($("#nw-cb"), [{k: "date", l: "Дата", f: x => `<span class="small">${x.date ? new Date(x.date).toLocaleDateString("bg-BG") : "–"}</span>`}, {k: "src", l: "Банка", f: x => `<span class="pill neu">${esc(x.src)}</span>`},
+      {k: "title", l: "Съобщение", f: x => `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>`}], items, {sort: null, maxh: 520, empty: "Няма съобщения."});
+  }
+  const M = D.macro || {}, pc = {USD: "--s1", EUR: "--s2", GBP: "--s3", JPY: "--s4", AUD: "--s5", CAD: "--axis"};
+  const pol = Object.keys(pc).filter(c => M["policy_" + c]).map(c => { const h = M["policy_" + c].hist, pts = [];
+    h.forEach((p, i) => { const t = ts(p[0]); if (i) pts.push([t - 1, h[i - 1][1]]); pts.push([t, p[1]]); }); pts.push([Date.now(), h[h.length - 1][1]]);
+    return {name: c, color: pc[c], pts}; });
+  $("#nw-pol-legend").innerHTML = legend(pol.map(s => ({n: s.name, c: s.color, v: num(s.pts[s.pts.length - 1][1]) + "%"})));
+  lineChart($("#nw-pol"), pol, {h: 260, yfmt: v => num(v, 1) + "%", label: "Лихви на централните банки"});
+  const us = [["us2y", "2-год. лихва", "--s1"], ["real10y", "Реална 10-год.", "--s2"]].filter(x => M[x[0]]).map(x => ({name: x[1], color: x[2], pts: M[x[0]].hist.map(p => [ts(p[0]), p[1]])}));
+  $("#nw-us-legend").innerHTML = legend(us.map(s => ({n: s.name, c: s.color, v: num(s.pts[s.pts.length - 1][1]) + "%"})));
+  lineChart($("#nw-us"), us, {h: 220, yfmt: v => num(v, 1) + "%", label: "Лихви в САЩ"});
+  const NM = {EUR: "Евро", GBP: "Британска лира", JPY: "Японска йена", AUD: "Австралийски долар", CAD: "Канадски долар", XAU: "Злато", XAG: "Сребро", NDX: "Nasdaq 100"};
+  table($("#nw-cot"), [{k: "c", l: "Пазар", f: r => esc(NM[r.c] || r.c)}, {k: "net_pct_oi", l: "Нетно, % от OI", r: 1, f: r => `<span class="${cls(r.net_pct_oi)}">${num(r.net_pct_oi, 1)}%</span>`},
+    {k: "index_3y", l: "Индекс 3 г.", r: 1, f: r => `<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><div class="bar" style="width:70px"><i style="width:${r.index_3y}%;background:var(--s1)"></i></div>${nf(r.index_3y, 0)}</div>`},
+    {k: "h", l: "3 години", nosort: 1, f: r => spark((r.hist || []).map((p, i) => [i, p[1]]), 110, 28)}, {k: "date", l: "Отчет", f: r => `<span class="small">${esc(r.date)}</span>`}],
+    Object.entries(D.cot || {}).map(([c, x]) => ({c, ...x})), {sort: null});
+}
+
+/* ---------- ИЗТОЧНИЦИ И РАЗХОДИ ---------- */
+function infra() {
+  const S = D.sources || [], CO = D.costs || {}, U = D.usage || {}, mon = new Date().toISOString().slice(0, 7), am = (U.actions_minutes || {})[mon], runs = (U.runs || {})[mon];
+  const ageOf = s => s.last ? (Date.now() - ts(s.last)) / 3.6e6 : null;
+  const lim = {dukascopy: 4, yahoo: 48, fred: 24 * 6, bis: 24 * 40, cftc: 24 * 10, ff: 24 * 3};
+  const stS = s => { const a = ageOf(s); if (a == null) return '<span class="pill neu">на живо в сайта</span>';
+    if (s.id == "dukascopy" && feed().closed) return '<span class="pill neu">пазарът е затворен</span>';
+    return a <= (lim[s.id] || 48) ? '<span class="pill good"><span class="ic">✓</span>актуален</span>' : '<span class="pill warn"><span class="ic">!</span>закъснява</span>'; };
+  table($("#in-src"), [{k: "name", l: "Източник", f: s => `<b>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}</b><div class="xs">${esc(s.official)}</div>`},
+    {k: "kind", l: "Вид", f: s => `<span class="pill neu">${esc(s.kind)}</span>`}, {k: "what", l: "Какво дава", f: s => `<span class="small">${esc(s.what)}</span>`},
+    {k: "freq", l: "Обновяване", f: s => `<span class="small">${esc(s.freq)}</span>`}, {k: "last", l: "Последни данни", f: s => s.last ? `${esc(String(s.last).slice(0, 16).replace("T", " "))}<div class="xs">${ago(ageOf(s))}</div>` : "–"},
+    {k: "st", l: "Състояние", nosort: 1, f: stS}, {k: "cost", l: "Цена", r: 1, f: s => s.cost ? usd(s.cost, 0) : '<b class="up">$0</b>'}], S, {sort: null});
+  $("#in-ssub").textContent = `${S.length} източника, всички без API ключ. Котировките, новините на централните банки и курсовете на ЕЦБ се теглят на живо от функциите на сайта (с кеш); останалите – от Python двигателя.`;
+  table($("#in-cost"), [{k: "name", l: "Услуга", f: x => `<b>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</b><div class="xs">${esc(x.plan)}</div>`},
+    {k: "includes", l: "Включено", f: x => `<span class="small">${esc(x.includes)}</span>`}, {k: "use", l: "За какво се ползва", f: x => `<span class="small">${esc(x.use)}</span>`},
+    {k: "note", l: "Важно", f: x => `<span class="small">${esc(x.note)}</span>`}, {k: "monthly", l: "На месец", r: 1, f: x => `<b class="${x.monthly ? "" : "up"}">${usd(x.monthly, 0)}</b>`}], CO.items || [], {sort: null});
+  $("#in-csub").textContent = `Цените са проверени на ${CO.checked || "–"} в официалните страници (линковете в таблицата).`;
+  $("#in-kpis").innerHTML = kpi("Разходи сега", `<span class="up">${usd(CO.total_now || 0, 0)}</span>`, "на месец, всичко на безплатни планове") +
+    kpi("GitHub Actions този месец", am != null ? nf(am, 0) + " мин" : "–", runs ? `${runs} пускания · безплатно (публично хранилище)` : "започва да се брои с новото обновяване") +
+    kpi("База данни", '<span id="in-db">–</span>', '<span id="in-dbs">Supabase, от 500 MB безплатно</span>') +
+    kpi("Claude / LLM", "0", "извиквания – двигателят е чист Python");
+  if (window.FX_DB_USAGE) FX_DB_USAGE().then(u => { if (!u) return; $("#in-db").textContent = u.size_pretty || "–"; $("#in-dbs").textContent = `${nf(u.rows || 0, 0)} реда · синхронизирано ${u.synced ? dtime(u.synced) : "–"}`; }).catch(() => {});
+}
+const WEB_PAGES = {live, forward, agents, news, infra};
+
+/* ---------- навигация ---------- */
+const TITLES = {overview: "Обзор", account: "Виртуална сметка", modules: "Модули", history: "История на симулациите", data: "Данни", audit: "Одит и тестове", how: "Как работи", advanced: "Технически показатели", ...(typeof WEB_TITLES != "undefined" ? WEB_TITLES : {})};
+const done = {};
+function route() {
+  const [pg, sub] = (location.hash.slice(1) || "overview").split("/"), p = TITLES[pg] ? pg : "overview";
+  document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id == "p-" + p));
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p == p));
+  $("#title").textContent = TITLES[p]; closeD();
+  const f = {overview, account, modules, history, data, audit, ...(typeof WEB_PAGES != "undefined" ? WEB_PAGES : {})}[p];
+  try { if (f && !done[p]) { f(); done[p] = 1; } if (p == "advanced") advanced(sub || "sum"); }
+  catch (e) { console.error(e); document.getElementById("p-" + p).insertAdjacentHTML("beforeend", `<div class="empty">Грешка при показване: ${esc(e.message)}</div>`); }
+  RENDER.forEach(([h, d]) => { if (h.offsetParent && h.dataset.w != h.clientWidth) { h.dataset.w = h.clientWidth; d(); } });
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => RENDER.forEach(([h, d]) => { if (h.offsetParent) d(); }), 150); });
+const upd = P.updated || R.generated;
+const drawUpd = () => { const FD = feed();
+  $("#upd").innerHTML = `${feedPill(FD)} <span title="Изчислено сега, в браузъра: колко време е минало от затварянето на последната часова свещ">последна свещ ${ago(FD.age)}</span> · обновено ${upd ? dtime(upd) : "–"}`; };
+drawUpd(); setInterval(drawUpd, 60 * 1000);
+$("#foot").innerHTML = `Изследване: ${esc(R.generated || "–")}<br>Само симулация. Не е инвестиционен съвет.`;
+
+// автоматично обновяване: на всеки 2 минути проверява дали има нов пакет данни и презарежда таблото
+let GEN = (D && D.generated) || null;
+setInterval(async () => { try { const m = await FX_META(); if (m && m.generated && GEN && m.generated != GEN) location.reload(); } catch (e) { } }, 120000);
+$("#foot").insertAdjacentHTML("beforeend", `<br>Данни: ${esc(window.FX_SRC || "–")} · пакет ${esc(String((D || {}).generated || "–").slice(0, 16))} UTC`);
+
+if (!DATA) document.querySelector(".main").insertAdjacentHTML("afterbegin", '<div class="empty" style="margin:20px">Няма данни: стартирайте <code>python -m fx_engine.research</code> и <code>python -m fx_engine.dashboard</code>.</div>');
+route();
+})();
+})();
+</script>
+</body>
+</html>

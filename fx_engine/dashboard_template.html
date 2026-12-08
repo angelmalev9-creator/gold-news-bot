@@ -147,6 +147,7 @@ code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:
       <a href="#history" data-p="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>История на симулациите</a>
       <a href="#data" data-p="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Данни</a>
       <a href="#audit" data-p="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8.4-8 9-4.6-.6-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Одит и тестове</a>
+      <!--WEB_NAV-->
       <a href="#how" data-p="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Как работи</a>
       <div class="sep">За напреднали</div>
       <a href="#advanced" data-p="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Технически показатели</a>
@@ -242,6 +243,7 @@ code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:
       </div>
     </section>
 
+    <!--WEB_PAGES-->
     <!-- КАК РАБОТИ -->
     <section class="page" id="p-how">
       <h2 class="ph">Как работи и какво промени одитът</h2>
@@ -819,15 +821,16 @@ function audit() {
   $("#au-lim").innerHTML = `<ul class="notes">${(A.limits || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
 }
 
+/*WEB_JS*/
 /* ---------- навигация ---------- */
-const TITLES = {overview: "Обзор", account: "Виртуална сметка", modules: "Модули", history: "История на симулациите", data: "Данни", audit: "Одит и тестове", how: "Как работи", advanced: "Технически показатели"};
+const TITLES = {overview: "Обзор", account: "Виртуална сметка", modules: "Модули", history: "История на симулациите", data: "Данни", audit: "Одит и тестове", how: "Как работи", advanced: "Технически показатели", ...(typeof WEB_TITLES != "undefined" ? WEB_TITLES : {})};
 const done = {};
 function route() {
   const [pg, sub] = (location.hash.slice(1) || "overview").split("/"), p = TITLES[pg] ? pg : "overview";
   document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id == "p-" + p));
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p == p));
   $("#title").textContent = TITLES[p]; closeD();
-  const f = {overview, account, modules, history, data, audit}[p];
+  const f = {overview, account, modules, history, data, audit, ...(typeof WEB_PAGES != "undefined" ? WEB_PAGES : {})}[p];
   try { if (f && !done[p]) { f(); done[p] = 1; } if (p == "advanced") advanced(sub || "sum"); }
   catch (e) { console.error(e); document.getElementById("p-" + p).insertAdjacentHTML("beforeend", `<div class="empty">Грешка при показване: ${esc(e.message)}</div>`); }
   RENDER.forEach(([h, d]) => { if (h.offsetParent && h.dataset.w != h.clientWidth) { h.dataset.w = h.clientWidth; d(); } });

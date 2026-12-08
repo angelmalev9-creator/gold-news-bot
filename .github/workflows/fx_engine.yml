@@ -73,9 +73,23 @@ jobs:
           restore-keys: fx-recent-
       - name: Data
         run: |
+          echo "T0=$(date +%s)" >> "$GITHUB_ENV"
           git pull -q origin ${{ github.ref_name }} || true
           python -m fx_engine.download recent
           ls -la data/fx data/fx/recent
+      # макро (FRED, BIS, CFTC) и сверката с Yahoo - веднъж на ден, не всеки час
+      - name: Macro (daily)
+        continue-on-error: true
+        run: |
+          if python - <<'PY'
+          import json, os, sys, time
+          p = "data/fx/fetch_log.json"
+          d = json.load(open(p)) if os.path.exists(p) else {}
+          t = d.get("macro")
+          old = (not t) or (time.time() - time.mktime(time.strptime(t[:19], "%Y-%m-%d %H:%M:%S")) > 20 * 3600)
+          sys.exit(0 if old else 1)
+          PY
+          then timeout 900 python -m fx_engine.download macro; else echo "макро данните са от последните 20 ч"; fi
       - name: Research (full)
         if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
         env:
@@ -93,10 +107,23 @@ jobs:
         env:
           FX_TEST_FRESH: "1"
         run: python -m fx_engine.tests --json data/fx_engine/tests.json
-      - name: Paper step + dashboard
+      - name: Paper step + forward test + dashboard + web data
         run: |
           python -m fx_engine.paper
+          python -m fx_engine.forward
           python -m fx_engine.dashboard
+          python - <<'PY'
+          import json, os, time
+          p = "data/fx_engine/usage.json"
+          u = json.load(open(p)) if os.path.exists(p) else {}
+          m = time.strftime("%Y-%m", time.gmtime())
+          mins = (time.time() - float(os.environ.get("T0", time.time()))) / 60
+          x = u.setdefault("actions_minutes", {})
+          x[m] = round(x.get(m, 0) + mins, 1)
+          u["runs"] = u.get("runs", {}); u["runs"][m] = u["runs"].get(m, 0) + 1
+          json.dump(u, open(p, "w"), indent=1)
+          PY
+          python -m fx_engine.export_web
       - name: Commit
         if: always()
         run: |
