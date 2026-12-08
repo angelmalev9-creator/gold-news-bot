@@ -1,13 +1,12 @@
-"""Проверка: официалното API на BLS (факта на NFP, CPI, PPI) от GitHub."""
-import json, time, urllib.request
-body = json.dumps({"seriesid": ["CES0000000001", "LNS14000000", "CUSR0000SA0", "WPSFD4"], "startyear": "2026", "endyear": "2026"}).encode()
-t0 = time.time()
-try:
-    r = urllib.request.urlopen(urllib.request.Request("https://api.bls.gov/publicAPI/v1/timeseries/data/", data=body,
-                               headers={"Content-Type": "application/json", "User-Agent": "gold-news-bot demo"}), timeout=30)
-    d = json.loads(r.read())
-    print("bls", d.get("status"), d.get("message"), round(time.time() - t0, 1), "s")
-    for s in d["Results"]["series"]:
-        print(s["seriesID"], [(x["year"], x["period"], x["value"], x.get("latest")) for x in s["data"][:3]])
-except Exception as e:
-    print("bls ERR", str(e)[:200])
+"""Проверка: седмичните молби за помощ при безработица (Unemployment Claims) от FRED, от GitHub."""
+import time, urllib.request
+UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)"}
+for url in ["https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA&cosd=2026-10-01",
+            "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA,CCSA&cosd=2026-10-01"]:
+    t0 = time.time()
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read().decode()
+        print("OK", round(time.time() - t0, 1), "s", url)
+        print(r.strip().splitlines()[0], "...", r.strip().splitlines()[-4:])
+    except Exception as e:
+        print("ERR", url, str(e)[:200])
