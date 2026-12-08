@@ -84,8 +84,9 @@ def load_macro():
         raw = json.load(f)
     out = {}
     for k, rows in raw.items():
-        # месечните серии на OECD излизат ~6 седмици след края на месеца (датата им е 1-во число)
-        lag = 75 if k.startswith("rate") else 2
+        # месечните серии на OECD излизат ~6 седмици след края на месеца (датата им е 1-во число);
+        # решенията на централните банки (BIS) са известни в деня на решението -> ползваме от следващия ден
+        lag = 75 if k.startswith("rate") else 1 if k.startswith("policy") else 2
         out[k] = _series(rows, lag)
     return out
 
@@ -100,11 +101,12 @@ def load_cot():
     for cur, rows in raw.items():
         if not rows:
             continue
-        df = pd.DataFrame(rows, columns=["date", "long", "short", "oi"])
+        rows = [r + [np.nan, np.nan] if len(r) == 4 else r for r in rows]
+        df = pd.DataFrame(rows, columns=["date", "long", "short", "oi", "clong", "cshort"])
         df["date"] = pd.to_datetime(df["date"], utc=True) + pd.Timedelta(days=6)   # вторник -> публикуван петък, ползваме от понеделник
         df = df.set_index("date").sort_index()
-        df["net"] = (df["long"] - df["short"]) / df["oi"].replace(0, np.nan)
-        out[cur] = df["net"]
+        oi = df["oi"].replace(0, np.nan)
+        out[cur] = pd.DataFrame({"spec": (df["long"] - df["short"]) / oi, "comm": (df["clong"] - df["cshort"]) / oi})
     return out
 
 

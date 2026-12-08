@@ -22,9 +22,12 @@ from . import data as D
 from . import fusion as F
 from . import regime as R
 from . import skeptic as S
-from .modules import MODULES, pkey
+from . import streams as ST
+from .modules import METHOD, MODULES, pkey
 
 T0 = time.time()
+PAPER_BARS = 26000      # толкова H1 бара ползва paper стъпката (виж paper.py)
+ACCOUNT = 10000.0       # виртуален баланс в долари (за таблото)
 
 
 def log(*a):
@@ -34,7 +37,10 @@ def log(*a):
 def daily_frame(idx, res, reg):
     day = idx.floor("1D")
     pos = np.sign(res["pos"])
-    starts = np.r_[pos[0] != 0, (np.diff(pos) != 0) & (pos[1:] != 0)].astype(float)
+    starts = np.r_[pos[0] != 0, (np.diff(pos) != 0) & (pos[1:] != 0)]
+    if res.get("new") is not None:
+        starts = starts | res["new"]
+    starts = starts.astype(float)
     cols = {"pnl": res["pnl"], "gross": res["gross"], "cost": res["cost"], "ntr": starts}
     for r in range(4):
         cols[f"r{r}"] = np.where(reg == r, res["pnl"], 0.0)
@@ -93,9 +99,8 @@ def main():
                 per_sym[key] = {}
                 for sym in syms:
                     df = tfd[sym][tf]
-                    sig = np.asarray(fn(df, ctx(sym, tf), **p), dtype=float)
-                    tg = D.to_h1(pd.Series(sig, index=df.index), tf, h1[sym].index).values
-                    res = bt.run(h1[sym], tg, sym, vol=vols[sym])
+                    tg, pos_x, xpx, new = ST.compute(fn, p, df, ctx(sym, tf), h1[sym], tf)
+                    res = bt.run(h1[sym], pos_x, sym, delay=0, vol=vols[sym], exit_px=xpx, new=new)
                     idx = h1[sym].index
                     smet[(m, tf, pk, sym)] = {"is": bt.metrics(idx, res, idx < is_end), "oos": bt.metrics(idx, res, idx >= is_end)}
                     per_sym[key][sym] = daily_frame(idx, res, reg[sym])
@@ -104,6 +109,24 @@ def main():
     pooled = {k: pool(list(v.values())) for k, v in per_sym.items()}
     n_trials = len(pooled)
     log("потоци:", len(smet), "комбинации:", n_trials)
+
+    # ------------------------------------------------ нулево разпределение: 20 случайни стратегии
+    # (колко голям Sharpe може да се получи по чиста случайност в същите данни и със същите разходи)
+    null_g, null_n = [], []
+    rfn = MODULES["random"][0]
+    for seed in range(100, 120):
+        fr = []
+        for sym in syms:
+            _, px_, _, _ = ST.compute(rfn, dict(n=12, seed=seed), h1[sym], ctx(sym, "H1"), h1[sym], "H1")
+            fr.append(daily_frame(h1[sym].index, bt.run(h1[sym], px_, sym, delay=0, vol=vols[sym]), reg[sym]))
+        pdf = pool(fr)
+        pdf = pdf[pdf.index >= is_end]
+        null_g.append(sr(pdf["gross"]))
+        null_n.append(sr(pdf["pnl"]))
+    null = {"gross_p95": round(float(np.percentile(null_g, 95)), 3), "gross_p50": round(float(np.median(null_g)), 3),
+            "net_p95": round(float(np.percentile(null_n, 95)), 3), "net_p50": round(float(np.median(null_n)), 3),
+            "gross": [round(x, 3) for x in null_g], "net": [round(x, 3) for x in null_n]}
+    log("случайни (OOS бруто Sharpe): медиана", null["gross_p50"], "95-и перцентил", null["gross_p95"])
 
     # ------------------------------------------------ 2-3. модул по модул: IS избор, OOS, Skeptic
     sr_is_all = [pooled[k]["pnl"][pooled[k].index < is_end].astype(float) for k in pooled]
@@ -129,7 +152,8 @@ def main():
             # закъснение +1 час
             dl = []
             for sym in syms:
-                r2 = bt.run(h1[sym], tgts[sym][(m, tf, pk)].astype(float), sym, delay=2, vol=vols[sym])
+                _, p2, x2, n2 = ST.compute(fn, p, tfd[sym][tf], ctx(sym, tf), h1[sym], tf, delay=2)
+                r2 = bt.run(h1[sym], p2, sym, delay=0, vol=vols[sym], exit_px=x2, new=n2)
                 dl.append(daily_frame(h1[sym].index, r2, reg[sym]))
             dd = pool(dl)
             delay_sr = round(sr(dd["pnl"][dd.index >= is_end]), 3)
@@ -140,11 +164,26 @@ def main():
                 la = {"checked": la["checked"] + r_["checked"], "mismatch": la["mismatch"] + r_["mismatch"],
                       "ok": la["ok"] and r_["ok"]}
             la_ok[(m, tf)] = la["ok"]
+            # съвпадение paper <-> бектест: paper смята само върху последните ~3 години история
+            agree = []
+            for sym in [s for s in ("EURUSD", "XAUUSD") if s in syms]:
+                hh = h1[sym].iloc[-PAPER_BARS:]
+                tf_short = {o: D.resample(h1[o].iloc[-PAPER_BARS:], tf) for o in syms}
+                cx = {"sym": sym, "tf": tf, "macro": macro, "cot": cotd, "calendar": cal,
+                      "other": {o: tf_short[o] for o in syms if o != sym}}
+                tg_s = ST.compute(fn, p, tf_short[sym], cx, hh, tf)[0]
+                full = tgts[sym][(m, tf, pk)]
+                agree.append(float((np.sign(tg_s[-500:]) == full[-500:]).mean()))
+            paper_cons = round(float(np.mean(agree)), 3) if agree else None
             sym_oos = {s: smet[(m, tf, pk, s)]["oos"] for s in syms}
             pos_ret = {s: v["ret_pa"] for s, v in sym_oos.items() if v and v["ret_pa"] > 0}
             yr = doos["pnl"].groupby(doos.index.year).sum()
             pos_yr = yr[yr > 0]
+            reg_stable = sum(1 for r in range(4) if sr(dis[f"r{r}"]) > 0 and sr(doos[f"r{r}"]) > 0)
+            null_pct = round(float((np.array(null_g) < oos_m["sharpe_gross"]).mean()), 2)
             rec = {"module": m, "family": fam, "tf": tf, "param": pk, "doc": (fn.__doc__ or "").strip(),
+                   "fidelity": METHOD.get(m, ("-", ""))[0], "fidelity_note": METHOD.get(m, ("-", ""))[1],
+                   "paper_consistency": paper_cons, "regime_stable": reg_stable, "null_pct": null_pct,
                    "is": is_m, "oos": oos_m, "breakeven_cost": be, "delay_sharpe": delay_sr, "lookahead": la,
                    "n_trials": n_trials, "dsr": S.deflated_sharpe(doos["pnl"].values, n_trials, sr_var),
                    "boot_p": S.bootstrap_p(doos["pnl"].values),
@@ -168,7 +207,7 @@ def main():
     # ------------------------------------------------ 4. walk-forward
     last = max(h1[s].index[-1] for s in syms)
     refits = list(pd.date_range(pd.Timestamp(C.WF_START, tz="UTC"), last, freq=f"{C.WF_STEP_MONTHS}MS"))
-    wf_t = {v: {s: np.zeros(len(h1[s])) for s in syms} for v in ("fused", "equal", "best")}
+    wf_t = {v: {s: np.zeros(len(h1[s])) for s in syms} for v in ("fused", "loose", "equal", "best")}
     history, conflicts = [], {s: 0 for s in syms}
     mod_wf = {}
     for i, r0 in enumerate(refits):
@@ -176,10 +215,13 @@ def main():
         t0 = r0 - pd.DateOffset(years=C.WF_TRAIN_YEARS)
         model = F.fit(pooled, per_sym, la_ok, t0, r0)
         eq_model = F.fit(pooled, per_sym, la_ok, t0, r0, gate=False)
+        loose_model = F.fit(pooled, per_sym, la_ok, t0, r0, t_min=F.T_MIN)
         best = max(eq_model["streams"], key=lambda s: s["sr"]) if eq_model["streams"] else None
         history.append({"refit": str(r0.date()), "train": f"{t0.date()} .. {r0.date()}",
                         "streams": [{k: s[k] for k in ("module", "tf", "param", "sr", "t", "breakeven", "w", "allowed")} for s in model["streams"]],
-                        "rejected": model["rejected"], "best_single": f"{best['module']} {best['tf']}" if best else None})
+                        "rejected": model["rejected"], "best_single": f"{best['module']} {best['tf']}" if best else None,
+                        "t_min": model["t_min"],
+                        "loose_streams": [{k: s[k] for k in ("module", "tf", "param", "sr", "t")} for s in loose_model["streams"]]})
         for s in eq_model["streams"]:
             key = (s["module"], s["tf"], s["param"])
             dd = pooled[key]
@@ -196,11 +238,14 @@ def main():
             wf_t["fused"][sym][msk] = out
             conflicts[sym] += int(cf.sum())
             wf_t["equal"][sym][msk] = F.combine(sl, g, eq_model, sym, gate=False)
+            wf_t["loose"][sym][msk] = F.combine(sl, g, loose_model, sym)
             if best:
                 wf_t["best"][sym][msk] = sl[(best["module"], best["tf"], best["param"])]
     log("walk-forward прозорци:", len(refits))
     wf_daily, wf_sym = {}, {}
     wf_start = pd.Timestamp(C.WF_START, tz="UTC")
+    per_sym_cap = ACCOUNT / len(syms)
+    sim_trades = []
     for v, tt in wf_t.items():
         frames = []
         for sym in syms:
@@ -209,7 +254,23 @@ def main():
             frames.append(daily_frame(idx, res, reg[sym]))
             if v == "fused":
                 wf_sym[sym] = {"wf": bt.metrics(idx, res, idx >= wf_start), "oos": bt.metrics(idx, res, idx >= is_end)}
+            if v in ("fused", "loose"):
+                o = h1[sym].open.values
+                for s0, e0, dr, r in bt.trades(idx, res["pos"], res["pnl"]):
+                    e1 = min(e0 + 1, len(idx) - 1)
+                    sim_trades.append({"variant": v, "sym": sym, "dir": dr, "entry_t": str(idx[s0])[:16], "entry": round(float(o[s0]), 5),
+                                       "exit_t": str(idx[e1])[:16], "exit": round(float(o[e1]), 5), "hours": int(e1 - s0),
+                                       "ret": round(r, 5), "usd": round(r * per_sym_cap, 2), "regime": R.NAMES[reg[sym][max(s0 - 1, 0)]] if reg[sym][max(s0 - 1, 0)] >= 0 else "-"})
         wf_daily[v] = pool(frames)
+    sim_trades.sort(key=lambda x: x["entry_t"])
+    # устойчивост на обединения двигател: +1 час закъснение и двойни разходи
+    robust = {}
+    for v in ("fused", "loose"):
+        fr_d, fr_c = [], []
+        for sym in syms:
+            fr_d.append(daily_frame(h1[sym].index, bt.run(h1[sym], wf_t[v][sym], sym, delay=2, vol=vols[sym]), reg[sym]))
+            fr_c.append(daily_frame(h1[sym].index, bt.run(h1[sym], wf_t[v][sym], sym, cost_mult=2.0, vol=vols[sym]), reg[sym]))
+        robust[v] = (round(sr(pool(fr_d)["pnl"][lambda d: d.index >= wf_start]), 3), round(sr(pool(fr_c)["pnl"][lambda d: d.index >= wf_start]), 3))
     # купи и дръж (оразмерено по волатилност, без търговски разходи, с финансиране)
     bh = []
     for sym in syms:
@@ -238,13 +299,29 @@ def main():
     combined["fused"]["conflict_bars"] = conflicts
     combined["fused"]["dsr"] = S.deflated_sharpe(wf_daily["fused"]["pnl"][wf_daily["fused"].index >= wf_start].values, n_trials, sr_var)
     combined["fused"]["boot_p"] = S.bootstrap_p(wf_daily["fused"]["pnl"][wf_daily["fused"].index >= wf_start].values)
+    for v in ("fused", "loose"):
+        combined[v]["delay_sharpe"], combined[v]["cost2_sharpe"] = robust[v]
+    combined["loose"]["dsr"] = S.deflated_sharpe(wf_daily["loose"]["pnl"][wf_daily["loose"].index >= wf_start].values, n_trials, sr_var)
+    combined["loose"]["boot_p"] = S.bootstrap_p(wf_daily["loose"]["pnl"][wf_daily["loose"].index >= wf_start].values)
+    # всеки 6-месечен прозорец = една симулация "на сляпо" (обучение само върху миналото)
+    for i, h in enumerate(history):
+        r0 = pd.Timestamp(h["refit"], tz="UTC")
+        r1 = pd.Timestamp(history[i + 1]["refit"], tz="UTC") if i + 1 < len(history) else last + pd.Timedelta("1D")
+        h["to"] = str(min(r1, last).date())
+        for v, key in (("fused", ""), ("loose", "loose_")):
+            fd = wf_daily[v]
+            seg = fd[(fd.index >= r0) & (fd.index < r1)]
+            h[key + "result"] = round(float(seg["pnl"].sum()), 4)
+            h[key + "usd"] = round(float(seg["pnl"].sum()) * ACCOUNT, 2)
+            h[key + "trades"] = int(seg["ntr"].sum())
     per_module_wf = []
     for (m, tf), segs in mod_wf.items():
         d = pd.concat(segs)
         d = d[~d.index.duplicated()]
         per_module_wf.append({"module": m, "tf": tf, "family": MODULES[m][1], **dstats(d)})
     per_module_wf.sort(key=lambda x: -x["sharpe"])
-    log("обединен WF Sharpe:", combined["fused"]["wf"]["sharpe"], "holdout:", combined["fused"]["holdout"]["sharpe"],
+    log("обединен (строг скептик) WF Sharpe:", combined["fused"]["wf"]["sharpe"], "сделки", combined["fused"]["wf"].get("trades"),
+        "| хлабав (v1):", combined["loose"]["wf"]["sharpe"], "holdout:", combined["fused"]["holdout"]["sharpe"],
         "| равни тегла:", combined["equal"]["wf"]["sharpe"], "| най-добрият от миналото:", combined["best"]["wf"]["sharpe"],
         "| купи-и-дръж:", combined["buyhold"]["wf"]["sharpe"])
 
@@ -274,7 +351,8 @@ def main():
               "wf_history": history, "model_now": model_now, "n_trials": n_trials,
               "corr_instruments": {"cols": list(corr_i.columns), "rows": corr_i.values.tolist()},
               "corr_modules": {"cols": list(corr_m.columns), "rows": corr_m.values.tolist()},
-              "news_events": len(cal)}
+              "news_events": len(cal), "account": ACCOUNT, "null": null, "sim_trades": sim_trades[-400:], "sim_trades_total": len(sim_trades),
+              "module_curves_oos": {f"{r['module']} {r['tf']}": curve(pooled[(r["module"], r["tf"], r["param"])]["pnl"][lambda d: d.index >= is_end], "ME") for r in modules_out}}
     with open(os.path.join(C.OUT, "report.json"), "w") as f:
         json.dump(report, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if hasattr(o, "item") else str(o))
     log("готово ->", os.path.join(C.OUT, "report.json"))

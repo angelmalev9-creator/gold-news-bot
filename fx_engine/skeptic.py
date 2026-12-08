@@ -21,7 +21,9 @@ N = NormalDist()
 
 
 def lookahead_check(fn, df, ctx, params, cuts=8, seed=1):
-    full = np.asarray(fn(df, ctx, **params), dtype=float)
+    """Сигналът (и стопът) на бар t, сметнат върху данни само до t, трябва да е същият като върху всички данни."""
+    from .streams import raw_signature
+    fe, fs = raw_signature(fn(df, ctx, **params))
     rng = np.random.default_rng(seed)
     lo = max(400, len(df) // 3)
     idx = sorted(rng.integers(lo, len(df) - 1, size=cuts))
@@ -30,9 +32,8 @@ def lookahead_check(fn, df, ctx, params, cuts=8, seed=1):
         t_end = df.index[c - 1]
         c2 = dict(ctx)
         c2["other"] = {k: v[v.index <= t_end] for k, v in ctx.get("other", {}).items()}
-        part = np.asarray(fn(df.iloc[:c], c2, **params), dtype=float)
-        a, b = np.nan_to_num(part[-1]), np.nan_to_num(full[c - 1])
-        if a != b:
+        pe, ps = raw_signature(fn(df.iloc[:c], c2, **params))
+        if pe[-1] != fe[c - 1] or abs(ps[-1] - fs[c - 1]) > 1e-9 * max(1.0, abs(fs[c - 1])):
             bad += 1
     return {"checked": len(idx), "mismatch": bad, "ok": bad == 0}
 
@@ -107,6 +108,19 @@ def verdict(m):
     if m.get("top_sym_share") and m["top_sym_share"] > 0.6 and oos["sharpe"] > 0:
         notes.append(("medium", f"{int(m['top_sym_share'] * 100)}% от печалбата идва от {m['top_sym']}"))
         sev += 10
+    npct = m.get("null_pct")
+    if npct is not None and oos["sharpe_gross"] > 0 and npct < 0.95:
+        notes.append(("medium", f"Сигналът преди разходи (Sharpe {oos['sharpe_gross']:+.2f}) не е по-добър от 95% от случайните "
+                                f"стратегии (по-добър е от {npct * 100:.0f}%)"))
+        sev += 10
+    pc = m.get("paper_consistency")
+    if pc is not None and pc < 0.98:
+        notes.append(("medium", f"Paper сигналът (последните ~3 години история) съвпада с бектеста само в {pc * 100:.0f}% от часовете - зависи от началото на данните"))
+        sev += 10
+    rs = m.get("regime_stable")
+    if rs is not None and oos["sharpe"] > 0 and rs < 2:
+        notes.append(("medium", f"Печели стабилно (и in-sample, и out-of-sample) само в {rs} от 4 режима"))
+        sev += 5
     if m.get("top_year_share") and m["top_year_share"] > 0.6 and oos["sharpe"] > 0:
         notes.append(("medium", f"{int(m['top_year_share'] * 100)}% от печалбата е от {m['top_year']} г."))
         sev += 10

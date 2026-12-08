@@ -99,6 +99,29 @@ def day_minutes_to_hours(sym, d):
     return res
 
 
+def hour_from_ticks(sym, h0):
+    """Един час от тиковия файл (bid/ask) -> ({t: bid o,h,l,c,v}, {t: ask o,h,l,c,v}). Обемът е сумата на
+    bid обемите (както при свещите на Dukascopy)."""
+    s = C.SYMBOLS[sym]
+    g = time.gmtime(h0)
+    raw = _get(f"{BASE}{s['duka']}/{g.tm_year}/{g.tm_mon - 1:02d}/{g.tm_mday:02d}/{g.tm_hour:02d}h_ticks.bi5")
+    if raw is None:
+        return None
+    if not raw:
+        return [{}, {}]
+    r = lzma.decompress(raw)
+    asks, bids, vol = [], [], 0.0
+    for i in range(len(r) // 20):
+        ms, a, b, av, bv = struct.unpack(">3i2f", r[i * 20:i * 20 + 20])
+        asks.append(a / s["scale"])
+        bids.append(b / s["scale"])
+        vol += bv
+    if not bids:
+        return [{}, {}]
+    return [{h0: (bids[0], max(bids), min(bids), bids[-1], round(vol, 2))},
+            {h0: (asks[0], max(asks), min(asks), asks[-1], round(vol, 2))}]
+
+
 def _merge(bid, ask):
     rows = {}
     nan = float("nan")
@@ -197,10 +220,16 @@ def prices(since="2016-01", recent_days=None, only=None):
             n = max(1, min(recent_days, gap))
         else:
             n = today.day
-        for i in range(n + 1):
+        for i in range(2, n + 1):                  # завършени дни: 1-мин свещи
             d = today - timedelta(days=i)
             if d.weekday() != 5:
                 jobs.append(("D", sym, d))
+        # вчера и днес: дневният файл излиза със закъснение -> часовете от тиковите файлове (~1 час закъснение)
+        now_h = int(time.time()) // 3600 * 3600
+        y0 = int(datetime(today.year, today.month, today.day, tzinfo=timezone.utc).timestamp()) - 86400
+        for h0 in range(y0, now_h, 3600):
+            if h0 not in have[sym] and datetime.fromtimestamp(h0, timezone.utc).weekday() != 5:
+                jobs.append(("H", sym, h0))
     print(f"заявки: {len(jobs)}")
 
     def run(j):
@@ -220,6 +249,8 @@ def prices(since="2016-01", recent_days=None, only=None):
                     d += timedelta(days=1)
                 r = [bid, ask]
             return j, r
+        if kind == "H":
+            return j, hour_from_ticks(sym, a)
         return j, day_minutes_to_hours(sym, a)
 
     fails, done, t0 = 0, 0, time.time()
@@ -266,7 +297,8 @@ COT_CODES = {"EUR": "099741", "GBP": "096742", "JPY": "097741", "AUD": "232741",
              "XAU": "088691", "XAG": "084691", "NDX": "209742"}
 COT_URL = ("https://publicreporting.cftc.gov/resource/6dca-aqww.json?cftc_contract_market_code={}"
            "&$where=report_date_as_yyyy_mm_dd%20%3E%3D%20%272014-01-01T00:00:00%27"
-           "&$select=report_date_as_yyyy_mm_dd,noncomm_positions_long_all,noncomm_positions_short_all,open_interest_all"
+           "&$select=report_date_as_yyyy_mm_dd,noncomm_positions_long_all,noncomm_positions_short_all,open_interest_all,"
+           "comm_positions_long_all,comm_positions_short_all"
            "&$order=report_date_as_yyyy_mm_dd&$limit=5000")
 
 
@@ -293,16 +325,60 @@ def macro():
         try:
             rows = json.loads(raw)
             cot[cur] = [[r["report_date_as_yyyy_mm_dd"][:10], float(r["noncomm_positions_long_all"]),
-                         float(r["noncomm_positions_short_all"]), float(r["open_interest_all"])] for r in rows]
+                         float(r["noncomm_positions_short_all"]), float(r["open_interest_all"]),
+                         float(r.get("comm_positions_long_all", "nan")), float(r.get("comm_positions_short_all", "nan"))] for r in rows]
             print("OK COT", cur, len(cot[cur]), cot[cur][-1] if cot[cur] else None)
         except Exception as e:
             print("ERR COT", cur, str(e)[:120])
+    # дневни лихви на централните банки (BIS, официални решения) - по-точни и по-актуални от месечните на OECD
+    bis = {"US": "USD", "XM": "EUR", "GB": "GBP", "JP": "JPY", "AU": "AUD", "CA": "CAD"}
+    raw = _get("https://stats.bis.org/api/v1/data/WS_CBPOL/D." + "+".join(bis) + "/all?startPeriod=2012-01-01&format=csv", tries=4)
+    if raw:
+        rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8", "replace"))))
+        for area, cur in bis.items():
+            ser = []
+            for r in rows:
+                if r.get("REF_AREA") == area and r.get("OBS_VALUE") not in (None, "", "NaN"):
+                    try:
+                        ser.append([r["TIME_PERIOD"], float(r["OBS_VALUE"])])
+                    except ValueError:
+                        pass
+            ser.sort()
+            if ser:
+                # дневната серия се сгъстява до промените (по-малък файл)
+                comp = [ser[0]] + [x for a, x in zip(ser, ser[1:]) if x[1] != a[1]] + [ser[-1]]
+                out[f"policy_{cur}"] = comp
+                print("OK BIS", cur, len(ser), ser[-1])
+    else:
+        print("ERR BIS")
     if out:
         with open(os.path.join(C.DATA, "macro.json"), "w") as f:
             json.dump(out, f, separators=(",", ":"))
     if cot:
         with open(os.path.join(C.DATA, "cot.json"), "w") as f:
             json.dump(cot, f, separators=(",", ":"))
+
+
+YAHOO = {"EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X", "USDJPY": "JPY=X", "AUDUSD": "AUDUSD=X", "USDCAD": "CAD=X",
+         "XAUUSD": "GC=F", "XAGUSD": "SI=F", "NAS100": "^NDX"}
+
+
+def crosscheck():
+    """Независим източник (Yahoo Finance, дневни затваряния) за проверка на достоверността на цените."""
+    out = {}
+    p2 = int(time.time())
+    for sym, y in YAHOO.items():
+        raw = _get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(y)}?period1=1451606400&period2={p2}&interval=1d", tries=3)
+        try:
+            j = json.loads(raw)["chart"]["result"][0]
+            ts, cl = j["timestamp"], j["indicators"]["quote"][0]["close"]
+            out[sym] = [[t, c] for t, c in zip(ts, cl) if c]
+            print("OK Yahoo", sym, len(out[sym]))
+        except Exception as e:
+            print("ERR Yahoo", sym, str(e)[:100])
+    if out:
+        with open(os.path.join(C.DATA, "crosscheck.json"), "w") as f:
+            json.dump(out, f, separators=(",", ":"))
 
 
 if __name__ == "__main__":
@@ -313,3 +389,4 @@ if __name__ == "__main__":
         prices(recent_days=10)
     elif cmd == "macro":
         macro()
+        crosscheck()

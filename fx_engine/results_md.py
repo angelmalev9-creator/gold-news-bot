@@ -35,25 +35,45 @@ def main():
     L.append("## Накратко\n")
     L.append(f"* {n_pos} от {len(real)} модула/интервала са на печалба out-of-sample; Скептикът пуска **{n_pass}**, "
              f"съмнителни {n_dub}, отхвърля {len(real) - n_pass - n_dub}.")
-    L.append(f"* Обединеният двигател (walk-forward): Sharpe **{f(fu['wf']['sharpe'])}**, годишно {p(fu['wf']['ret_pa'])}, "
-             f"макс. спад {fu['wf']['maxdd'] * 100:.1f}%, {fu['wf'].get('trades', '-')} сделки; само out-of-sample периодът: Sharpe {f(fu['holdout']['sharpe'])}. "
-             f"Deflated Sharpe {fu.get('dsr')}, bootstrap p {fu.get('boot_p')}.")
-    L.append(f"* За сравнение (същия период): равни тегла {f(c['equal']['wf']['sharpe'])}, "
-             f"„най-добрият модул от миналото“ {f(c['best']['wf']['sharpe'])}, купи-и-дръж {f(c['buyhold']['wf']['sharpe'])}.")
+    acc = r.get("account", 10000.0)
+
+    def usd(k):
+        cv = c[k].get("curve") or [[None, 0.0]]
+        return f"${acc * (1 + cv[-1][1]):,.0f}".replace(",", " ")
+    tmin = r.get("model_now", {}).get("t_min")
+    L.append(f"* **Обединеният двигател (строг Скептик, праг t ≥ {tmin})** в walk-forward от {per['wf_start'][:4]}: Sharpe **{f(fu['wf']['sharpe'])}**, "
+             f"{fu['wf'].get('trades', '-')} сделки, $10 000 → **{usd('fused')}**. Ако нито един модул не мине прага, двигателят не търгува.")
+    if "loose" in c:
+        lo = c["loose"]
+        L.append(f"* Старата версия v1 (праг t ≥ 1, без поправка за многото опити): Sharpe **{f(lo['wf']['sharpe'])}**, годишно {p(lo['wf']['ret_pa'])}, "
+                 f"{lo['wf'].get('trades', '-')} сделки, $10 000 → **{usd('loose')}**; само 2022+: Sharpe {f(lo['holdout']['sharpe'])}; "
+                 f"+1 час: {f(lo.get('delay_sharpe'))}; 2× разходи: {f(lo.get('cost2_sharpe'))}.")
+    L.append(f"* За сравнение (същия период): равни тегла {f(c['equal']['wf']['sharpe'])} ({usd('equal')}), "
+             f"„най-добрият модул от миналото“ {f(c['best']['wf']['sharpe'])} ({usd('best')}), купи-и-дръж {f(c['buyhold']['wf']['sharpe'])} ({usd('buyhold')}).")
+    nl = r.get("null")
+    if nl:
+        above = [m for m in real if m["oos"].get("sharpe_gross", -9) > nl["gross_p95"]]
+        L.append(f"* Контролна група от 20 стратегии със случайни сделки: OOS Sharpe преди разходи медиана {f(nl['gross_p50'])}, 95-ти перцентил {f(nl['gross_p95'])} "
+                 f"(след разходи {f(nl['net_p50'])} / {f(nl['net_p95'])}). Над 95-ия перцентил преди разходи: {len(above)} от {len(real)} модула"
+                 + (f" ({', '.join(fam[m['module']] + ' ' + m['tf'] for m in above)})." if above else "."))
     if rnd:
         L.append(f"* Контрола: случайни входове OOS Sharpe {f(rnd['oos']['sharpe'])} (бруто {f(rnd['oos']['sharpe_gross'])}): толкова струват разходите.")
-    ok = fu["wf"]["sharpe"] > 0.5 and (fu.get("dsr") or 0) > 0.95
+    ok = fu["wf"]["sharpe"] > 0.5 and (fu.get("dsr") or 0) > 0.95 and fu["wf"].get("trades", 0) > 0
     L.append("* **Извод:** " + ("двигателят минава статистическия праг в бектеста; нужни са месеци paper търговия преди каквото и да е доверие."
                                  if ok else "няма надеждно доказано предимство. Системата не е готова за реални пари и не трябва да се продава като печеливша.") + "\n")
     L.append("## Всеки модул (параметър, избран само in-sample)\n")
-    L.append("| Модул | Инт. | Параметър | IS Sharpe | OOS Sharpe | OOS бруто | OOS год. | Сделки OOS | Разходи x | +1 час | DSR | p | Присъда |")
-    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    L.append("| Модул | Инт. | Параметър | Вярност | IS Sharpe | OOS Sharpe | OOS бруто | OOS год. | $10 000 → (OOS) | Сделки OOS | Разходи x | +1 час | DSR | p | Бие случайни | Присъда |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    mc = r.get("module_curves_oos", {})
     for m in mods:
         o = m["oos"]
-        L.append(f"| {fam[m['module']]} | {m['tf']} | `{m['param']}` | {f(m['is']['sharpe'])} | {f(o['sharpe'])} | {f(o['sharpe_gross'])} | "
-                 f"{p(o['ret_pa'])} | {o.get('trades', '-')} | {m['breakeven_cost'] if m['breakeven_cost'] is not None else '-'} | "
-                 f"{f(m['delay_sharpe'])} | {m['dsr'] if m['dsr'] is not None else '-'} | {m['boot_p'] if m['boot_p'] is not None else '-'} | {m['status']} |")
-    L.append("\n„Разходи x“ = бруто печалба / разходи (под 1 = губи дори преди суапа). „+1 час“ = OOS Sharpe при 1 час закъснение. "
+        cv = mc.get(f"{m['module']} {m['tf']}") or [[None, 0.0]]
+        np_ = m.get("null_pct")
+        L.append(f"| {fam[m['module']]} | {m['tf']} | `{m['param']}` | {m.get('fidelity', '-')} | {f(m['is']['sharpe'])} | {f(o['sharpe'])} | {f(o['sharpe_gross'])} | "
+                 f"{p(o['ret_pa'])} | ${r.get('account', 10000.0) * (1 + cv[-1][1]):,.0f} | {o.get('trades', '-')} | {m['breakeven_cost'] if m['breakeven_cost'] is not None else '-'} | "
+                 f"{f(m['delay_sharpe'])} | {m['dsr'] if m['dsr'] is not None else '-'} | {m['boot_p'] if m['boot_p'] is not None else '-'} | "
+                 f"{'-' if np_ is None else f'{np_ * 100:.0f}%'} | {m['status']} |")
+    L.append("\n„Вярност“ = доколко правилата следват описаната методология (виж AUDIT.md). „Бие случайни“ = какъв дял от 20-те случайни стратегии модулът бие преди разходи (нужно ≥ 95%). „Разходи x“ = бруто печалба / разходи (под 1 = губи дори преди суапа). „+1 час“ = OOS Sharpe при 1 час закъснение. "
              "DSR = Deflated Sharpe Ratio (вероятност резултатът да не е случаен след всички опити; праг 0.95).\n")
     L.append("## Всеки модул сам в същия walk-forward\n")
     L.append("| Модул | Инт. | Sharpe | Годишно | Макс. спад |")
@@ -65,8 +85,9 @@ def main():
     yrs = sorted(fu["by_year"])
     L.append("| Система | " + " | ".join(yrs) + " |")
     L.append("|---|" + "---|" * len(yrs))
-    for name, k in (("Обединен", "fused"), ("Равни тегла", "equal"), ("Най-добрият от миналото", "best"), ("Купи и дръж", "buyhold")):
-        L.append(f"| {name} | " + " | ".join(p(c[k]["by_year"].get(y)) for y in yrs) + " |")
+    for name, k in (("Обединен (строг)", "fused"), ("v1 (хлабав праг)", "loose"), ("Равни тегла", "equal"), ("Най-добрият от миналото", "best"), ("Купи и дръж", "buyhold")):
+        if k in c:
+            L.append(f"| {name} | " + " | ".join(p(c[k]["by_year"].get(y)) for y in yrs) + " |")
     L.append("\nWF Sharpe по режими: " + ", ".join(f"{k}: {f(v)}" for k, v in fu.get("by_regime", {}).items()) + "\n")
     L.append("## Какво каза Скептикът (най-важното)\n")
     for m in real[:8]:
@@ -75,6 +96,15 @@ def main():
     la_bad = [m for m in mods if not m["lookahead"]["ok"]]
     L.append(f"* Look-ahead тест: {'всички модули минават' if not la_bad else 'ГРЕШКА в ' + ', '.join(m['module'] + ' ' + m['tf'] for m in la_bad)} "
              f"({sum(m['lookahead']['checked'] for m in mods)} проверки).\n")
+    if r.get("wf_history"):
+        L.append("## История на walk-forward (всеки 6 месеца, $ върху $10 000)\n")
+        L.append("| Търговия | Обучение | Строг: модули | Строг $ | v1: модули | v1 $ | v1 сделки |")
+        L.append("|---|---|---|---|---|---|---|")
+        for h in r["wf_history"]:
+            sl = lambda a: ", ".join(f"{x['module']} {x['tf']}" for x in a) or "нищо"
+            L.append(f"| {h['refit'][:10]} .. {h.get('to', '')[:10]} | {h['train']} | {sl(h.get('streams', []))} | {h.get('usd', 0):+.2f} | "
+                     f"{sl(h.get('loose_streams', []))} | {h.get('loose_usd', 0):+.2f} | {h.get('loose_trades', 0)} |")
+        L.append("")
     last = r["wf_history"][-1] if r["wf_history"] else None
     if last:
         L.append(f"## Текущ модел за paper търговията (обучение {r['model_now']['from']} .. {r['model_now']['to']})\n")
@@ -89,8 +119,10 @@ def main():
     L.append("|---|---|---|---|---|---|")
     for s, i in r["instruments"].items():
         L.append(f"| {i['name']} | {i['from']} | {i['to'][:10]} | {i['bars']} | {i.get('gaps', '-')} | {i['spread_median']:.5g} |")
+    txt = "\n".join(L) + "\n"
+    txt = txt.replace("$10,", "$10 ").replace("$9,", "$9 ").replace("$8,", "$8 ").replace("$7,", "$7 ").replace("$6,", "$6 ").replace("$5,", "$5 ").replace("$4,", "$4 ").replace("$11,", "$11 ").replace("$12,", "$12 ")
     with open(os.path.join(os.path.dirname(__file__), "RESULTS.md"), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(L) + "\n")
+        fh.write(txt)
     print("RESULTS.md готов")
 
 

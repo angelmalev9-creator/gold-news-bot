@@ -2,7 +2,9 @@
 
 fit(): само върху обучителния прозорец (без поглед напред):
   - за всеки модул/интервал избира параметъра с най-добър Sharpe (общо за 8-те инструмента);
-  - Skeptic филтър: t-stat >= T_MIN, разходите могат да нараснат поне BE_MIN пъти, без look-ahead грешка;
+  - Skeptic филтър: t-stat >= праг с корекция за многото кандидати (Bonferroni, 10%; ~2.7 за 30 кандидата;
+    версия 1 ползваше 1.0 - това пропуска ~16% от безполезните модули по чиста случайност),
+    разходите могат да нараснат поне BE_MIN пъти, без look-ahead грешка;
   - тегло за всеки режим = max(0, Sharpe в този режим) * доверие (брой сделки);
   - инструментът се изключва за модула, ако там модулът е губил (Sharpe < SYM_MIN).
 combine(): на всеки бар претеглено гласуване -> позиция с хистерезис; вето при противоречие.
@@ -10,7 +12,8 @@ combine(): на всеки бар претеглено гласуване -> п�
 import numpy as np
 import pandas as pd
 
-T_MIN = 1.0
+T_MIN = 1.0          # старият (хлабав) праг - оставен за сравнение
+T_STRICT = None      # строг праг: Bonferroni за броя кандидати (сметнат във fit), виж AUDIT.md
 BE_MIN = 1.25
 SYM_MIN = -0.3
 ENTER, EXIT = 0.30, 0.10
@@ -29,13 +32,22 @@ def _t(x):
     return float(x.mean() / s * np.sqrt(len(x))) if s > 0 and len(x) > 20 else 0.0
 
 
-def fit(pooled, per_sym, lookahead_ok, t0, t1, exclude=("random",), gate=True):
+def bonferroni_t(n_candidates, alpha=0.10):
+    """t-праг, над който поне един от n кандидата би минал по случайност само с вероятност alpha."""
+    from statistics import NormalDist
+    return NormalDist().inv_cdf(1 - alpha / max(n_candidates, 1))
+
+
+def fit(pooled, per_sym, lookahead_ok, t0, t1, exclude=("random",), gate=True, t_min=None):
     """pooled[(m, tf, pk)] = DataFrame (дни x колони pnl, gross, cost, r0..r3, ntr) средно за инструментите.
     per_sym[(m, tf, pk)][sym] = същото за един инструмент. Връща модела (dict)."""
     model = {"from": str(t0.date()), "to": str(t1.date()), "streams": [], "rejected": []}
     groups = {}
     for (m, tf, pk) in pooled:
         groups.setdefault((m, tf), []).append(pk)
+    if t_min is None:
+        t_min = bonferroni_t(len([g for g in groups if g[0] not in exclude]))
+    model["t_min"] = round(t_min, 2)
     for (m, tf), pks in sorted(groups.items()):
         best, best_sr = None, -9
         for pk in pks:
@@ -54,8 +66,8 @@ def fit(pooled, per_sym, lookahead_ok, t0, t1, exclude=("random",), gate=True):
             reason = "контролна група"
         elif not lookahead_ok.get((m, tf), True):
             reason = "look-ahead грешка"
-        elif gate and t < T_MIN:
-            reason = f"t-stat {t:.2f} < {T_MIN}"
+        elif gate and t < t_min:
+            reason = f"t-stat {t:.2f} < {t_min:.2f} (праг за {len(groups) - 1} кандидата)"
         elif gate and be < BE_MIN:
             reason = f"разходи: печалба/разходи {be:.2f} < {BE_MIN}"
         if reason:
