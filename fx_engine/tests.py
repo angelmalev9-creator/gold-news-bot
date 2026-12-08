@@ -556,6 +556,25 @@ class TestData(unittest.TestCase):
             self.assertTrue((x.spread > 0).all(), sym)
             self.assertLess(x.index[-1], pd.Timestamp.now(tz="UTC"), "бар от бъдещето")
 
+    def test_timestamps_are_utc_known_events(self):
+        """Времевите печати са реално UTC: най-голямото движение в първия петък на месеца е в часа на
+        NFP (8:30 Ню Йорк), а при Nasdaq - в часа на отварянето (9:30 Ню Йорк), и при лятно, и при зимно време.
+        Грешна часова зона или изместване с час би преместило пика."""
+        x = real_h1("EURUSD")
+        ny = x.index.tz_convert("America/New_York")
+        r = pd.Series(np.abs(np.log(x.close.values[1:] / x.close.values[:-1])), index=x.index[1:])
+        m = (ny[1:].dayofweek == 4) & (ny[1:].day <= 7)
+        by_h = r[m].groupby(ny[1:][m].hour).median()
+        self.assertEqual(int(by_h.idxmax()), 8, f"пикът на NFP е в {by_h.idxmax()}:00 Ню Йорк, а не в 8:00")
+        self.assertGreater(by_h[8], 2 * by_h.loc[0:6].median())
+        if "NAS100" in D.available():
+            n = real_h1("NAS100")
+            nyn = n.index.tz_convert("America/New_York")
+            rn = pd.Series(np.abs(np.log(n.close.values[1:] / n.close.values[:-1])), index=n.index[1:])
+            bn = rn.groupby(nyn[1:].hour).median()
+            self.assertIn(int(bn.idxmax()), (9, 10), f"пикът на Nasdaq е в {bn.idxmax()}:00 Ню Йорк")
+            self.assertGreater(bn[9], 2 * bn[0])
+
     @unittest.skipUnless(os.environ.get("FX_TEST_FRESH") == "1", "само в GitHub Actions след сваляне")
     def test_data_is_fresh_on_weekdays(self):
         now = pd.Timestamp.now(tz="UTC")
@@ -609,6 +628,7 @@ LABELS = {
     "test_pure_noise_is_rejected_by_strict_gate": "Чист шум НЕ минава строгия праг (отрицателна контрола)",
     "test_bars_are_hourly_sorted_unique_and_sane": "Свещите са часови, подредени, без дубликати",
     "test_data_is_fresh_on_weekdays": "Данните са свежи (под 4 часа в работен ден)",
+    "test_timestamps_are_utc_known_events": "Часовете са верни: пикът е в часа на NFP (8:30 Н.Й.) и отварянето на Nasdaq (9:30 Н.Й.)",
 }
 
 

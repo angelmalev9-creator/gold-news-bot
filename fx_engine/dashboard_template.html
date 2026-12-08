@@ -146,6 +146,7 @@ code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:
       <a href="#modules" data-p="modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Модули</a>
       <a href="#history" data-p="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>История на симулациите</a>
       <a href="#data" data-p="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Данни</a>
+      <a href="#audit" data-p="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8.4-8 9-4.6-.6-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Одит и тестове</a>
       <a href="#how" data-p="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Как работи</a>
       <div class="sep">За напреднали</div>
       <a href="#advanced" data-p="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Технически показатели</a>
@@ -223,6 +224,24 @@ code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:
       </div>
     </section>
 
+    <!-- ОДИТ -->
+    <section class="page" id="p-audit">
+      <h2 class="ph">Независим технически одит</h2>
+      <p class="lead">Проверено е дали симулаторът възпроизвежда вярно методологиите, разходите, времето на свещите и пазарните данни. Всяко разминаване е доказано с числа и е покрито с автоматичен тест, който се пуска при всяко обновяване в GitHub. Критериите за одобрение на стратегия не са променяни, за да се получи печалба.</p>
+      <div id="au-hero"></div>
+      <div class="grid g4" id="au-kpis"></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Грешки в имплементацията</h3><p class="sub">Намерени и поправени. Всяка има доказателство „преди/след“ и тест.</p><div id="au-bugs" class="fam"></div></div>
+        <div class="card" style="align-self:start;position:sticky;top:76px"><h3>Липса на статистическо предимство</h3><p class="sub">Какво остава, след като грешките са поправени, и защо това не е грешка.</p><div id="au-edge"></div></div>
+      </div>
+      <div class="card mt"><h3>Резултати по версии</h3><p class="sub">Резултатите от всички версии се пазят (data/fx_engine/versions). Една и съща симулация „на сляпо“ от 2019 г. върху $10 000; различават се кодът и данните, а критериите са записани до всяка версия.</p><div id="au-ver"></div></div>
+      <div class="card mt"><h3>Автоматични тестове</h3><p class="sub" id="au-tsub"></p><div id="au-tests"></div></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Проверено и вярно</h3><p class="sub">Части, в които не беше открита грешка.</p><div id="au-ok"></div></div>
+        <div class="card"><h3>Известни ограничения</h3><p class="sub">Не са грешки, но влияят на тълкуването.</p><div id="au-lim"></div></div>
+      </div>
+    </section>
+
     <!-- КАК РАБОТИ -->
     <section class="page" id="p-how">
       <h2 class="ph">Как работи и какво промени одитът</h2>
@@ -245,6 +264,7 @@ code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:
             <li><b>Скрито „надничане в бъдещето“</b> в размера на позицията и в месечния моментум – поправено.</li>
             <li><b>Виртуалните поръчки</b>: стари чакащи поръчки не се отменяха, нямаше суап, а всяка позиция използваше целия баланс вместо 1/8 като в бектеста. Поправено; всяка поръчка вече има история.</li>
             <li><b>Данните</b>: последната свещ закъсняваше ~21 ч. Добавени са тиковите файлове за последните часове, сверка с Yahoo и проверка за дупки.</li>
+            <li><b>Технически одит (v3)</b>: свещи по търговски сесии, суап по реалните лихви, стопове на къси позиции по ask, решението на живо = бектеста, автоматични тестове при всяко обновяване. Подробно: <a href="#audit">Одит и тестове</a> и <code>fx_engine/TECH_AUDIT.md</code>.</li>
           </ul></div>
       </div>
       <div class="card mt"><h3>Как да четете резултатите</h3>
@@ -470,17 +490,17 @@ function overview() {
   $("#hero").innerHTML = inModel ? `<div class="hero good"><div class="icon">✓</div><div><h2>Двигателят търгува с ${inModel} одобрени модула</h2><p>Одобрени от проверката на ${dstr(ts(mn.to || R.generated))}: ${(mn.streams || []).map(s => esc(s.module + " " + s.tf)).join(", ")}. Всичко е виртуално.</p></div></div>`
     : `<div class="hero warn"><div class="icon">!</div><div><h2>Двигателят стои извън пазара – нито една стратегия не доказа предимство</h2><p>От ${nS.length} проверени варианта на ${fams} стратегии ${pass.length ? pass.length + " преминават" : "нито един не премина"} строгата проверка${doubt.length ? ` (${doubt.length} са „съмнителни“ – печелят малко, но не убедително)` : ""}. Затова виртуалната сметка не отваря сделки. Това е правилното поведение: при липса на доказано предимство всяка сделка само плаща разходи.</p></div></div>`;
   const acc = (P.equity || ACC) + (P.open_pnl || 0), ch = acc - ACC, npos = Object.keys(P.pos || {}).length, npend = Object.keys(P.pending || {}).length;
-  const dcs = Object.values((D.dc || {}).symbols || {}), age = P.data_age_h, bad = dcs.filter(x => x.status == "проблем").length;
+  const dcs = Object.values((D.dc || {}).symbols || {}), FD = feed(), age = FD.age, bad = dcs.filter(x => x.status == "проблем").length;
   $("#kpis").innerHTML =
     kpi("Виртуален баланс", usd(acc), `<span class="${cls(ch)}">${susd(ch)} (${pct(ch / ACC, 2)})</span> <span class="xs">от ${P.started ? dstr(ts(P.started)) : "–"}</span>`) +
     kpi("Отворени позиции", npos, npos ? "по " + Object.keys(P.pos).map(INAME).join(", ") : '<span class="zero">няма</span>') +
     kpi("Чакащи поръчки", npend, npend ? "ще се изпълнят на следващата свещ" : '<span class="zero">няма</span>') +
-    kpi("Данни", ago(age), (age != null && age <= 3 ? '<span class="pill good"><span class="ic">✓</span>актуални</span>' : '<span class="pill warn"><span class="ic">!</span>закъсняват</span>') + (bad ? ` <span class="pill bad"><span class="ic">✕</span>${bad} с проблем</span>` : ""));
+    kpi("Последна свещ", ago(age), feedPill(FD) + (bad ? ` <span class="pill bad"><span class="ic">✕</span>${bad} с проблем</span>` : ""));
   const keys = ["fused", "loose", "equal", "best", "buyhold"].filter(k => C[k] && C[k].curve);
   const ser = keys.map(k => ({name: VAR[k][0], color: VAR[k][1], dash: k == "buyhold", pts: C[k].curve.map(p => [ts(p[0]), ACC * (1 + p[1])])}));
   $("#ov-legend").innerHTML = legend(keys.map((k, i) => ({n: VAR[k][0], c: VAR[k][1], v: usd(ser[i].pts[ser[i].pts.length - 1][1], 0)})));
   lineChart($("#ov-chart"), ser, {h: 320, base: ACC, yfmt: v => usd(v, 0), label: "Стойност на $10 000 по варианти"});
-  const yrs = C.fused && C.fused.wf ? C.fused.wf.days / 313 : 8;
+  const yrs = C.fused && C.fused.wf ? C.fused.wf.days / 260 : 8;
   const rows = keys.map(k => { const c = C[k], tot = c.curve[c.curve.length - 1][1]; return {k, n: VAR[k][0], c: VAR[k][1], usd: ACC * tot, tot, pa: c.wf.ret_pa, dd: c.wf.maxdd, tr: c.wf.trades}; });
   table($("#ov-table"), [
     {k: "n", l: "Вариант", f: r => `<span style="display:inline-flex;gap:8px;align-items:center"><i class="sw" style="background:var(${r.c})"></i>${esc(r.n)}</span>`},
@@ -491,7 +511,9 @@ function overview() {
     {k: "tr", l: "Сделки", r: 1, f: r => r.tr == null ? "–" : nf(r.tr, 0)}], rows, {sort: null});
   const L = C.loose, BH = C.buyhold, nl = R.null || {};
   const learn = [];
-  learn.push(`<li><b>Строгият двигател не е търгувал нито веднъж</b> в целия период от 2019 г., защото в нито един 6-месечен прозорец модул не мина прага. Затова линията му е равна на $10 000.</li>`);
+  const F0 = C.fused && C.fused.wf;
+  if (F0 && !F0.trades) learn.push(`<li><b>Строгият двигател не е търгувал нито веднъж</b> в целия период от 2019 г., защото в нито един 6-месечен прозорец модул не мина прага. Затова линията му е равна на $10 000.</li>`);
+  else if (F0) learn.push(`<li><b>Строгият двигател</b> е търгувал ${nf(F0.trades, 0)} пъти, когато модул е минал прага в съответния 6-месечен прозорец. Резултат: <b class="${cls(C.fused.curve[C.fused.curve.length - 1][1])}">${usd(ACC * (1 + C.fused.curve[C.fused.curve.length - 1][1]), 0)}</b>.</li>`);
   if (L) learn.push(`<li><b>Старата версия (v1)</b> с по-хлабав праг е търгувала ${nf(L.wf.trades, 0)} пъти и би превърнала $10 000 в <b class="${cls(L.curve[L.curve.length - 1][1])}">${usd(ACC * (1 + L.curve[L.curve.length - 1][1]), 0)}</b>. Това показва защо прагът беше вдигнат: модулите, които „изглеждаха добре“ в миналото, губят в бъдещето.</li>`);
   if (nl.gross_p95 != null) { const above = nS.filter(m => ((m.oos || {}).sharpe_gross || -9) > nl.gross_p95);
     learn.push(`<li><b>Случайните сделки</b> преди разходите постигат Sharpe до ${num(nl.gross_p95)} (95-ти перцентил на 20 случайни стратегии). ` + (above.length
@@ -579,6 +601,7 @@ function openMod(m) {
       <div>Проверка за надничане</div><div>${m.lookahead && m.lookahead.ok ? "✓ чисто" : "✕ проблем"} (${m.lookahead ? m.lookahead.checked : 0} проверки)</div>
       <div>Бие случайните (преди разходи)</div><div>${m.null_pct == null ? "–" : Math.round(m.null_pct * 100) + "%"}</div>
       <div>Paper = бектест</div><div>${m.paper_consistency == null ? "–" : Math.round(m.paper_consistency * 100) + "% от часовете"}</div>
+      <div>Решение на живо = бектест</div><div>${lpStr(m)}</div>
       <div>Пробвани варианти</div><div>${(m.params_tried || []).map(p => `${esc(p.param)}: ${num(p.is_sharpe)} → ${num(p.oos_sharpe)}`).join("<br>")}</div></div>`;
   $("#drawer").innerHTML = h; $("#drawer").classList.add("on"); $("#dbg").classList.add("on"); $("#drawer").scrollTop = 0;
   $("#dx").onclick = closeD;
@@ -624,15 +647,15 @@ function data() {
   const S = (D.dc || {}).symbols || {}, rows = Object.entries(S).map(([s, x]) => ({s, ...x}));
   const st = {"добро": ["good", "✓", "Добро"], "внимание": ["warn", "!", "Внимание"], "проблем": ["bad", "✕", "Проблем"]};
   const sp = s => { const x = st[s] || ["neu", "•", s]; return `<span class="pill ${x[0]}"><span class="ic">${x[1]}</span>${x[2]}</span>`; };
-  const cc = rows.filter(r => r.crosscheck), miss = rows.reduce((a, r) => a + (r.missing_months || []).length, 0), age = Math.max(...rows.map(r => r.age_h || 0));
+  const cc = rows.filter(r => r.crosscheck), miss = rows.reduce((a, r) => a + (r.missing_months || []).length, 0), FD = feed(), age = FD.age;
   $("#dc-kpis").innerHTML = kpi("Инструменти", rows.length, rows.filter(r => r.status == "добро").length + " без забележки") +
-    kpi("Последна свещ", ago(age), rows.every(r => r.fresh) ? '<span class="pill good"><span class="ic">✓</span>актуални</span>' : '<span class="pill warn"><span class="ic">!</span>закъсняват</span>') +
+    kpi("Последна свещ", ago(age), feedPill(FD) + `<div class="xs" style="margin-top:4px">смята се сега, в браузъра</div>`) +
     kpi("Липсващи месеци", miss, miss ? rows.filter(r => (r.missing_months || []).length).map(r => `${esc(r.name)}: ${r.missing_months.join(", ")}`).join("; ") : "пълна история от 2016 г.") +
     kpi("Сверка с Yahoo", cc.length ? Math.round(Math.min(...cc.map(r => r.crosscheck.ret_corr)) * 1000) / 10 + "%" : "–", cc.length ? "най-ниска корелация на дневните движения" : "ще се изпълни при следващото обновяване в GitHub");
   $("#dc-sub").textContent = `Проверено на ${dtime((D.dc || {}).generated)}. „Резки обрати“ са свещи с голямо движение и връщане; проверени са на ръка (COVID 03.2020, ЕЦБ 21.07.2022, CPI 12.01.2023 и др.) и са реални пазарни събития, затова са само информативни.`;
   table($("#dc-table"), [{k: "name", l: "Инструмент", f: r => `<b>${esc(r.name)}</b>`}, {k: "status", l: "Статус", f: r => sp(r.status)},
     {k: "bars", l: "Часови свещи", r: 1, f: r => nf(r.bars, 0) + `<div class="xs">от ${esc((r.first || "").slice(0, 4))} г.</div>`},
-    {k: "last", l: "Последна свещ", f: r => `${dtime(r.last)}<div class="xs">${ago(r.age_h)}</div>`},
+    {k: "last", l: "Последна свещ", f: r => `${dtime(r.last)}<div class="xs">${ago(liveAge(r.last))}</div>`},
     {k: "miss", l: "Липси", v: r => (r.missing_months || []).length + (r.gaps || []).length, f: r => (r.missing_months || []).length || (r.gaps || []).length ? `${(r.missing_months || []).join(", ")}${(r.gaps || []).map(g => `<div class="xs">дупка от ${esc(g[0])}: ${num(g[1], 1)} дни</div>`).join("")}` : '<span class="zero">няма</span>'},
     {k: "cc", l: "Сверка с Yahoo", v: r => r.crosscheck ? r.crosscheck.ret_corr : null, f: r => r.crosscheck ? `корелация ${num(r.crosscheck.ret_corr * 100, 1)}%` + (r.crosscheck.median_diff_pct != null ? `<div class="xs">разлика в цената ${num(r.crosscheck.median_diff_pct, 3)}%</div>` : '<div class="xs">фючърс – само корелация</div>') : '<span class="xs">още не е сверено</span>'},
     {k: "int", l: "Цялост", v: r => r.integrity ? r.integrity.high_lt_low + r.integrity.close_outside : 0, f: r => r.integrity ? `${r.integrity.high_lt_low + r.integrity.close_outside ? '<span class="dn">' + (r.integrity.high_lt_low + r.integrity.close_outside) + " невъзможни свещи</span>" : '<span class="up">✓ без невъзможни свещи</span>'}<div class="xs">${r.integrity.spikes} резки обрати · ${r.integrity.big_moves} големи движения</div>` : "–"},
@@ -712,7 +735,7 @@ function advanced(tab) {
     el.innerHTML = `<div class="grid g2"><div class="card"><h3>Периоди и разходи</h3><div class="kv">
       <div>Начало на данните</div><div>${esc(p.start)}</div><div>Обучение (IS)</div><div>${esc(p.start)} – ${esc(p.is_end)}</div><div>На сляпо (OOS)</div><div>${esc(p.is_end)} – ${esc(String(p.last).slice(0, 10))}</div>
       <div>Walk-forward</div><div>от ${esc(p.wf_start)}, обучение 3 г., преобучение на 6 мес.</div><div>Изпълнение</div><div>на отварянето на следващата часова свещ (закъснение ${c.delay_bars} свещ)</div>
-      <div>Спред</div><div>реален (ask − bid) от Dukascopy + приплъзване на страна</div><div>Суап</div><div>${upct(c.financing_pa, 0)} годишно от позицията</div>
+      <div>Спред</div><div>реален (ask − bid) от Dukascopy + приплъзване на страна</div><div>Суап</div><div>${c.swap_model == "rates" ? "лихвена разлика между централните банки (BIS) + надценка " + upct((c.swap_markup || {}).EURUSD || .01, 1) + " (Nasdaq " + upct((c.swap_markup || {}).NAS100 || .025, 1) + ")" : upct(c.financing_pa, 0) + " годишно от позицията"}</div>
       <div>Размер</div><div>цел ${upct(c.target_vol, 0)} годишна волатилност на инструмент, 1/8 от капитала на инструмент</div><div>Пробвани варианти</div><div>${R.n_trials}</div>
       <div>Генерирано</div><div>${esc(R.generated)} за ${R.runtime_s} с</div></div></div>
       <div class="card"><h3>Инструменти и спредове</h3><div id="a1"></div></div></div>`;
@@ -721,15 +744,90 @@ function advanced(tab) {
   }
 }
 
+/* ---------- свежест на данните: смята се на живо ---------- */
+function marketClosed(t) {     // уикенд: петък 17:00 – неделя 17:00 Ню Йорк
+  const f = new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false}).formatToParts(new Date(t));
+  const wd = (f.find(x => x.type == "weekday") || {}).value, h = +((f.find(x => x.type == "hour") || {}).value) % 24;
+  return wd == "Sat" || (wd == "Fri" && h >= 17) || (wd == "Sun" && h < 17);
+}
+const liveAge = last => { const t = ts(last); return isNaN(t) ? null : Math.max(0, (Date.now() - t - 3600e3) / 3600e3); };   // от затварянето на свещта
+function feed() {
+  const S = Object.entries((D.dc || {}).symbols || {}).map(([s, x]) => [s, liveAge(x.last)]).filter(x => x[1] != null);
+  if (!S.length) return {age: P.data_age_h, lag: [], closed: marketClosed(Date.now())};
+  const age = Math.min(...S.map(x => x[1]));
+  return {age, lag: S.filter(x => x[1] > 4).map(x => x[0]), closed: marketClosed(Date.now())};
+}
+function feedPill(FD) {
+  if (FD.age == null) return '<span class="pill neu">няма данни</span>';
+  if (FD.closed) return '<span class="pill neu" title="Форекс пазарът е затворен от петък 17:00 до неделя 17:00 (Ню Йорк)">пазарът е затворен</span>';
+  if (FD.age <= 3 && !FD.lag.length) return '<span class="pill good"><span class="ic">✓</span>актуални</span>';
+  return `<span class="pill ${FD.age <= 3 ? "warn" : "bad"}" title="${FD.lag.length ? "Закъсняват: " + FD.lag.map(INAME).join(", ") : ""}"><span class="ic">!</span>закъсняват${FD.lag.length && FD.age <= 3 ? " (" + FD.lag.length + ")" : ""}</span>`;
+}
+const lpStr = m => { const l = m.live_parity; if (!l || !l.checked) return "–"; const ok = l.checked - l.mismatch;
+  return `${ok} от ${l.checked} съвпадат ${l.mismatch ? '<span class="dn">✕</span>' : '<span class="up">✓</span>'}${(l.examples || []).length ? `<div class="xs">напр. ${esc(l.examples[0][0])}: на живо ${l.examples[0][1]}, бектест ${l.examples[0][2]}</div>` : ""}`; };
+
+/* ---------- ОДИТ ---------- */
+function audit() {
+  const A = D.audit || {}, T = D.tests || {}, V = D.versions || [], PV = D.parity || {}, rows = T.tests || [];
+  const tst = name => rows.find(r => r.test == name);
+  const tIcon = name => { const r = tst(name); if (!r) return `<span class="pill neu" title="${esc(name)}">тест</span>`;
+    const x = r.status == "ok" ? ["good", "✓"] : r.status == "skip" ? ["neu", "–"] : ["bad", "✕"];
+    return `<span class="pill ${x[0]}" title="${esc(r.label)}${r.msg ? " — " + esc(r.msg) : ""}"><span class="ic">${x[1]}</span>${esc(r.label.length > 46 ? r.label.slice(0, 44) + "…" : r.label)}</span>`; };
+  const nS = MODS.filter(m => m.module != "random"), pass = nS.filter(m => m.status == "ПРЕМИНАВА"), doubt = nS.filter(m => m.status == "СЪМНИТЕЛЕН");
+  const lp = nS.reduce((a, m) => { const l = m.live_parity; if (l) { a[0] += l.checked; a[1] += l.mismatch; } return a; }, [0, 0]);
+  const C = R.combined || {}, fz = C.fused, fzEnd = fz && fz.curve ? fz.curve[fz.curve.length - 1][1] : 0;
+  const ctlPos = tst("test_planted_trend_edge_is_detected"), ctlNeg = tst("test_pure_noise_is_rejected_by_strict_gate");
+  const failed = rows.filter(r => r.status == "fail" || r.status == "error");
+  $("#au-hero").innerHTML = failed.length
+    ? `<div class="hero warn"><div class="icon">!</div><div><h2>${failed.length} автоматични теста не минават</h2><p>${failed.map(r => esc(r.label)).join("; ")}. Резултатите по-долу може да са засегнати, докато това не се поправи.</p></div></div>`
+    : `<div class="hero good"><div class="icon">✓</div><div><h2>Симулаторът минава всички проверки. Отрицателният резултат е реален, а не грешка.</h2><p>Намерени и поправени са ${(A.bugs || []).length} грешки в имплементацията (по-долу). След поправките ${pass.length ? pass.length + " от " + nS.length + " варианта минават" : "нито един от " + nS.length + " варианта не минава"} строгата проверка. Двигателят открива заложено предимство на изкуствен пазар и отхвърля чист шум, така че ако имаше реално предимство в тези 13 метода, тестът щеше да го види.</p></div></div>`;
+  $("#au-kpis").innerHTML =
+    kpi("Автоматични тестове", `${T.passed || 0} от ${(T.passed || 0) + (T.failed || 0)}`, (T.failed ? `<span class="pill bad"><span class="ic">✕</span>${T.failed} падат</span>` : '<span class="pill good"><span class="ic">✓</span>минават</span>') + ` <span class="xs">${T.skipped ? T.skipped + " пропуснати · " : ""}${esc(T.time || "")}</span>`) +
+    kpi("На живо = бектест", lp[0] ? `${lp[0] - lp[1]} от ${lp[0]}` : "–", lp[0] ? (lp[1] ? `<span class="dn">${lp[1]} разминавания</span>` : '<span class="up">без разминавания</span>') + (PV.v2 ? ` <span class="xs">(v2: ${PV.v2.mismatch} от ${PV.v2.checked} грешни)</span>` : "") : "проверява се при пълното изследване") +
+    kpi("Контроли", ctlPos && ctlNeg ? (ctlPos.status == "ok" && ctlNeg.status == "ok" ? "2 от 2" : "проблем") : "–", "заложено предимство се открива, шумът се отхвърля") +
+    kpi("Версии в архива", V.length, V.map(v => esc(v.version)).join(", "));
+  const bugs = A.bugs || [];
+  $("#au-bugs").innerHTML = bugs.map((b, i) => `<div class="ex"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span class="pill neu">${esc(b.area)}</span><b>${i + 1}. ${esc(b.title)}</b></div>
+    <div><b class="dn">Преди:</b> ${esc(b.before)}</div><div style="margin-top:4px"><b class="up">След:</b> ${esc(b.after)}</div>
+    ${(b.tests || []).length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${b.tests.map(tIcon).join("")}</div>` : ""}</div>`).join("") || '<div class="empty">Няма данни.</div>';
+  const nl = R.null || {}, above = nS.filter(m => ((m.oos || {}).sharpe_gross || -9) > (nl.gross_p95 == null ? 99 : nl.gross_p95));
+  const be = nS.filter(m => m.breakeven_cost != null && m.breakeven_cost >= .5 && (m.oos || {}).sharpe < 0);
+  const edge = [];
+  edge.push(`<li><b>Строга проверка след поправките:</b> ${pass.length} минават, ${doubt.length} са „съмнителни“, ${nS.length - pass.length - doubt.length} са отхвърлени (от ${nS.length} варианта на 13 метода).</li>`);
+  if (fz) edge.push(`<li><b>Двигателят „на сляпо“ от 2019 г.:</b> ${fz.wf.trades ? nf(fz.wf.trades, 0) + " сделки, " : "нито една сделка, "}$10 000 → <b class="${cls(fzEnd)}">${usd(ACC * (1 + fzEnd), 0)}</b>.</li>`);
+  if (nl.gross_p95 != null) edge.push(`<li><b>Преди разходите</b> ${above.length} от ${nS.length} варианта бият 95% от случайните стратегии (Sharpe > ${num(nl.gross_p95)}). Останалите не се различават от късмет дори без нито цент разходи.</li>`);
+  edge.push(`<li><b>При по-евтин брокер:</b> ${be.length ? be.length + " губещи варианта биха били на нула или на печалба при разходи под половината от сегашните (" + be.slice(0, 4).map(m => esc(m.module + " " + m.tf)).join(", ") + (be.length > 4 ? "…" : "") + "), но без да минат статистическата проверка" : "нито един губещ вариант не става печеливш дори при половината от сегашните разходи"}.</li>`);
+  edge.push(`<li><b>Положителна контрола:</b> на изкуствен пазар със заложен тренд двигателят открива предимството ${ctlPos ? (ctlPos.status == "ok" ? '<span class="up">✓</span>' : '<span class="dn">✕</span>') : ""}. <b>Отрицателна:</b> на чист шум строгият праг не пуска нищо ${ctlNeg ? (ctlNeg.status == "ok" ? '<span class="up">✓</span>' : '<span class="dn">✕</span>') : ""} (старият праг от v1 пуска шум в част от случаите).</li>`);
+  edge.push(`<li><b>Извод:</b> отрицателният резултат не идва от грешка в симулатора – грешките, които го изкривяваха, са поправени и резултатът не се промени съществено. Тези методи, приложени честно и с реални разходи, нямат доказуемо предимство на тези пазари.</li>`);
+  $("#au-edge").innerHTML = `<ul class="notes">${edge.join("")}</ul>`;
+  const H = v => v.headline || {}, fx = (o, k) => o && o[k] ? o[k] : null;
+  table($("#au-ver"), [
+    {k: "version", l: "Версия", f: v => `<b>${esc(v.version)}</b><div class="xs">${esc(v.generated || "")}${v.code ? " · код " + esc(String(v.code).slice(0, 7)) : ""}</div>`},
+    {k: "crit", l: "Критерий и данни", nosort: 1, f: v => `<span class="small">${esc((v.criteria || {}).gate_t || "")}</span><div class="xs">${esc((v.criteria || {}).bars || "")}<br>${esc((v.criteria || {}).costs || "")}</div>`},
+    {k: "mods", l: "Модули ✓ / ! / ✕", r: 1, nosort: 1, f: v => `${H(v).pass || 0} / ${H(v).doubtful || 0} / ${H(v).rejected || 0}`},
+    {k: "fused", l: "Строг двигател", r: 1, nosort: 1, f: v => { if (v.version == "v1") return '<span class="xs">нямаше строг праг</span>'; const x = fx(H(v), "fused"); return x ? `<b class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</b><div class="xs">Sharpe ${num(x.sharpe)} · ${nf(x.trades || 0, 0)} сделки</div>` : "–"; }},
+    {k: "loose", l: "Хлабав праг (v1)", r: 1, nosort: 1, f: v => { const x = fx(H(v), "loose") || (v.version == "v1" ? fx(H(v), "fused") : null); return x ? `<b class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</b><div class="xs">Sharpe ${num(x.sharpe)} · ${nf(x.trades || 0, 0)} сделки</div>` : "–"; }},
+    {k: "eq", l: "Равни тегла", r: 1, nosort: 1, f: v => { const x = fx(H(v), "equal"); return x ? `<span class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</span><div class="xs">Sharpe ${num(x.sharpe)}</div>` : "–"; }},
+    {k: "bh", l: "Купи и дръж", r: 1, nosort: 1, f: v => { const x = fx(H(v), "buyhold"); return x ? `<span class="${cls(x.usd_end - ACC)}">${usd(x.usd_end, 0)}</span><div class="xs">Sharpe ${num(x.sharpe)}</div>` : "–"; }},
+    {k: "data", l: "Данни до", f: v => `<span class="small">${esc(String(H(v).data_last || "").slice(0, 16))}</span>`}], V, {sort: null});
+  const groups = [...new Set(rows.map(r => r.group))];
+  $("#au-tsub").innerHTML = rows.length ? `Пуснати на ${esc(T.time)} (${num(T.seconds, 0)} с)${T.real_data ? " върху реалните данни" : " без реални данни"}. Пускат се автоматично в GitHub Actions при всяко обновяване; ако някой падне, обновяването се отбелязва като неуспешно. Локално: <code>python -m fx_engine.tests</code>.` : "Тестовете още не са пускани в GitHub Actions.";
+  $("#au-tests").innerHTML = groups.map(g => `<h3 style="font-size:14px;margin:14px 0 6px">${esc(g)}</h3>` + rows.filter(r => r.group == g).map(r => {
+    const x = r.status == "ok" ? ["good", "✓", "минава"] : r.status == "skip" ? ["neu", "–", "пропуснат"] : ["bad", "✕", "пада"];
+    return `<div style="display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--border-2)"><span class="pill ${x[0]}" style="min-width:92px"><span class="ic">${x[1]}</span>${x[2]}</span><div><div>${esc(r.label)}</div>${r.status != "ok" && r.msg ? `<div class="xs">${esc(r.msg)}</div>` : ""}</div></div>`; }).join("")).join("");
+  $("#au-ok").innerHTML = `<ul class="notes">${(A.verified || []).map(v => `<li><b>${esc(v.area)}: ${esc(v.title)}.</b> ${esc(v.evidence)}</li>`).join("")}</ul>`;
+  $("#au-lim").innerHTML = `<ul class="notes">${(A.limits || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+
 /* ---------- навигация ---------- */
-const TITLES = {overview: "Обзор", account: "Виртуална сметка", modules: "Модули", history: "История на симулациите", data: "Данни", how: "Как работи", advanced: "Технически показатели"};
+const TITLES = {overview: "Обзор", account: "Виртуална сметка", modules: "Модули", history: "История на симулациите", data: "Данни", audit: "Одит и тестове", how: "Как работи", advanced: "Технически показатели"};
 const done = {};
 function route() {
   const [pg, sub] = (location.hash.slice(1) || "overview").split("/"), p = TITLES[pg] ? pg : "overview";
   document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id == "p-" + p));
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p == p));
   $("#title").textContent = TITLES[p]; closeD();
-  const f = {overview, account, modules, history, data}[p];
+  const f = {overview, account, modules, history, data, audit}[p];
   try { if (f && !done[p]) { f(); done[p] = 1; } if (p == "advanced") advanced(sub || "sum"); }
   catch (e) { console.error(e); document.getElementById("p-" + p).insertAdjacentHTML("beforeend", `<div class="empty">Грешка при показване: ${esc(e.message)}</div>`); }
   RENDER.forEach(([h, d]) => { if (h.offsetParent && h.dataset.w != h.clientWidth) { h.dataset.w = h.clientWidth; d(); } });
@@ -738,7 +836,9 @@ function route() {
 window.addEventListener("hashchange", route);
 let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => RENDER.forEach(([h, d]) => { if (h.offsetParent) d(); }), 150); });
 const upd = P.updated || R.generated;
-$("#upd").innerHTML = `Обновено ${upd ? dtime(upd) : "–"} · <span title="GitHub Actions обновява данните и PAPER стъпката всеки час, а пълното изследване – всяка неделя">автоматично всеки час</span>`;
+const drawUpd = () => { const FD = feed();
+  $("#upd").innerHTML = `${feedPill(FD)} <span title="Изчислено сега, в браузъра: колко време е минало от затварянето на последната часова свещ">последна свещ ${ago(FD.age)}</span> · обновено ${upd ? dtime(upd) : "–"}`; };
+drawUpd(); setInterval(drawUpd, 60 * 1000);
 $("#foot").innerHTML = `Изследване: ${esc(R.generated || "–")}<br>Само симулация. Не е инвестиционен съвет.`;
 if (/^https?:/.test(location.protocol)) setTimeout(() => location.reload(), 15 * 60 * 1000);
 if (!DATA) document.querySelector(".main").insertAdjacentHTML("afterbegin", '<div class="empty" style="margin:20px">Няма данни: стартирайте <code>python -m fx_engine.research</code> и <code>python -m fx_engine.dashboard</code>.</div>');

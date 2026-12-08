@@ -1,0 +1,259 @@
+{
+ "what": "Решение на живо (история само до момента t, последните 26000 часа) срещу решението на бектеста за същия час. EURUSD, 10 случайни момента в последните 8000 часа, първият параметър от решетката.",
+ "v2_code": "f8e0961",
+ "v3_code": "working tree v3",
+ "v2": {
+  "d1_per_year": 312.9,
+  "d1_weekend_bars": 569,
+  "checked": 110,
+  "mismatch": 23
+ },
+ "v3": {
+  "d1_per_year": 260.4,
+  "d1_weekend_bars": 0,
+  "checked": 110,
+  "mismatch": 0
+ },
+ "modules": {
+  "breakout:D1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 10,
+    "live_nonzero": 0,
+    "backtest_nonzero": 10,
+    "examples": [
+     [
+      "2025-09-22 07:00",
+      0,
+      1
+     ],
+     [
+      "2025-12-09 21:00",
+      0,
+      1
+     ],
+     [
+      "2026-01-15 11:00",
+      0,
+      -1
+     ]
+    ]
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 10,
+    "backtest_nonzero": 10,
+    "examples": []
+   }
+  },
+  "trend:D1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 10,
+    "backtest_nonzero": 10,
+    "examples": []
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 8,
+    "backtest_nonzero": 8,
+    "examples": []
+   }
+  },
+  "momentum:D1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 10,
+    "backtest_nonzero": 10,
+    "examples": []
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 10,
+    "backtest_nonzero": 10,
+    "examples": []
+   }
+  },
+  "price_action:H4": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 0,
+    "backtest_nonzero": 0,
+    "examples": []
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 0,
+    "backtest_nonzero": 0,
+    "examples": []
+   }
+  },
+  "support_resistance:D1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 6,
+    "live_nonzero": 0,
+    "backtest_nonzero": 6,
+    "examples": [
+     [
+      "2025-10-20 00:00",
+      0,
+      -1
+     ],
+     [
+      "2025-12-04 14:00",
+      0,
+      1
+     ],
+     [
+      "2026-03-24 14:00",
+      0,
+      -1
+     ]
+    ]
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 6,
+    "backtest_nonzero": 6,
+    "examples": []
+   }
+  },
+  "market_structure:H4": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 6,
+    "backtest_nonzero": 6,
+    "examples": []
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 6,
+    "backtest_nonzero": 6,
+    "examples": []
+   }
+  },
+  "mean_reversion:H4": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 1,
+    "backtest_nonzero": 1,
+    "examples": []
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 2,
+    "backtest_nonzero": 2,
+    "examples": []
+   }
+  },
+  "liquidity:H1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 3,
+    "live_nonzero": 0,
+    "backtest_nonzero": 3,
+    "examples": [
+     [
+      "2025-08-28 00:00",
+      0,
+      1
+     ],
+     [
+      "2025-11-06 07:00",
+      0,
+      1
+     ],
+     [
+      "2026-09-21 00:00",
+      0,
+      1
+     ]
+    ]
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 3,
+    "backtest_nonzero": 3,
+    "examples": []
+   }
+  },
+  "volume:D1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 0,
+    "backtest_nonzero": 0,
+    "examples": []
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 0,
+    "backtest_nonzero": 0,
+    "examples": []
+   }
+  },
+  "correlation:D1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 1,
+    "backtest_nonzero": 1,
+    "examples": []
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 1,
+    "backtest_nonzero": 1,
+    "examples": []
+   }
+  },
+  "random:D1": {
+   "v2": {
+    "checked": 10,
+    "mismatch": 4,
+    "live_nonzero": 0,
+    "backtest_nonzero": 4,
+    "examples": [
+     [
+      "2025-10-15 20:00",
+      0,
+      -1
+     ],
+     [
+      "2026-06-03 17:00",
+      0,
+      1
+     ],
+     [
+      "2026-06-03 19:00",
+      0,
+      1
+     ]
+    ]
+   },
+   "v3": {
+    "checked": 10,
+    "mismatch": 0,
+    "live_nonzero": 2,
+    "backtest_nonzero": 2,
+    "examples": []
+   }
+  }
+ }
+}

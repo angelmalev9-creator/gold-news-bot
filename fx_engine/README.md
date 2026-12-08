@@ -5,6 +5,8 @@
 
 Табло: `engine.html` (на GitHub Pages: https://angelmalev9-creator.github.io/gold-news-bot/engine.html след сливане в main).
 Резултати: [RESULTS.md](RESULTS.md). Одит (какво беше опростено и какво е поправено): [AUDIT.md](AUDIT.md).
+Независим технически одит v3 (грешки в симулатора срещу реална липса на предимство, доказателства, тестове, всички версии): [TECH_AUDIT.md](TECH_AUDIT.md).
+Автоматични тестове: `python -m fx_engine.tests` (пускат се и в GitHub Actions при всяко обновяване).
 
 ## Какво има вътре
 

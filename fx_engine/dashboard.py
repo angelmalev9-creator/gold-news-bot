@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Таблото: python -m fx_engine.dashboard -> engine.html (самостоятелен HTML, без външни библиотеки и без мрежа).
 
-Чете само готовите резултати (report.json, datacheck.json, paper_*.json) - нищо не изчислява наново
+Чете само готовите резултати (report.json, datacheck.json, paper_*.json, versions.json, tests.json,
+audit_findings.json) - нищо не изчислява наново
 и не вика LLM/API. Обновява се автоматично от GitHub Actions всеки час."""
 import json
 import os
@@ -44,7 +45,15 @@ def main():
             except ValueError:
                 continue
             log.append([e["t"][:16], e["equity"]])         # за графиката на баланса стига време + баланс
-    payload = json.dumps({"rep": rep, "paper": st, "trades": tr[-500:], "orders": orders[-300:], "log": log, "dc": dc},
+    vers = _load(os.path.join(out, "versions.json"), [])
+    for v in vers:
+        v.pop("modules", None)                             # таблото показва само обобщението на версиите
+    tests = _load(os.path.join(out, "tests.json"), {})
+    audit = _load(os.path.join(os.path.dirname(__file__), "audit_findings.json"), {})
+    parity = _load(os.path.join(out, "audit", "parity_v2_vs_v3.json"), {})
+    parity.pop("modules", None)
+    payload = json.dumps({"rep": rep, "paper": st, "trades": tr[-500:], "orders": orders[-300:], "log": log, "dc": dc,
+                          "versions": vers, "tests": tests, "audit": audit, "parity": parity},
                          ensure_ascii=False, separators=(",", ":"))
     tpl = open(os.path.join(os.path.dirname(__file__), "dashboard_template.html"), encoding="utf-8").read()
     html = tpl.replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
