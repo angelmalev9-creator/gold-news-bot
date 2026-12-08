@@ -22,206 +22,114 @@
   "EURUSD": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 1.0871,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 1,
-     "w": 0.0013
-    }
-   ]
+   "votes": []
   },
   "GBPUSD": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 1.29976,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": -1,
-     "w": 0.0013
-    }
-   ]
+   "votes": []
   },
   "USDJPY": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 160.333,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": -1,
-     "w": 0.0013
-    }
-   ]
+   "votes": []
   },
   "AUDUSD": {
-   "t": "2024-09-30 23:00:00+00:00",
-   "close": 0.69148,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": -1,
-     "w": 0.0
-    }
-   ]
+   "t": "2026-12-03 23:00:00+00:00",
+   "close": 0.66192,
+   "votes": []
   },
   "USDCAD": {
-   "t": "2023-06-30 20:00:00+00:00",
-   "close": 1.32431,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.0013
-    }
-   ]
+   "t": "2025-12-31 21:00:00+00:00",
+   "close": 1.37241,
+   "votes": []
   },
   "XAUUSD": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 3777.625,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.015
-    }
-   ]
+   "votes": []
   },
   "XAGUSD": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 45.346,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.0013
-    }
-   ]
+   "votes": []
   },
   "NAS100": {
    "t": "2026-12-06 23:00:00+00:00",
    "close": 27031.265,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.015
-    }
-   ]
+   "votes": []
   }
  },
- "module_live": {},
+ "module_live": {
+  "correlation D1": {
+   "n": 1,
+   "hits": 1,
+   "sum_bps": 427.49
+  }
+ },
  "started": "2026-12-08 18:31:42.851280+00:00",
  "open_pnl": 0.0,
- "updated": "2026-12-08 19:58:38.610217+00:00",
+ "updated": "2026-12-08 20:01:36.300665+00:00",
  "analysis": {
   "EURUSD": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 1.0871,
    "regime": "Диапазон / спокоен",
-   "score": 1.0,
+   "score": 0.0,
    "conflict": false,
-   "target": 1,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 1,
-     "w": 0.0013
-    }
-   ],
+   "target": 0,
+   "votes": [],
    "vol": 0.052332551957873376
   },
   "GBPUSD": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 1.29976,
    "regime": "Диапазон / спокоен",
-   "score": -1.0,
+   "score": 0.0,
    "conflict": false,
-   "target": -1,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": -1,
-     "w": 0.0013
-    }
-   ],
+   "target": 0,
+   "votes": [],
    "vol": 0.05072042768629289
   },
   "USDJPY": {
    "t": "2026-12-07 23:00:00+00:00",
    "close": 160.333,
    "regime": "Диапазон / спокоен",
-   "score": -1.0,
+   "score": 0.0,
    "conflict": false,
-   "target": -1,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": -1,
-     "w": 0.0013
-    }
-   ],
-   "vol": 0.05429304526688266
+   "target": 0,
+   "votes": [],
+   "vol": 0.05429304526672583
   },
   "AUDUSD": {
-   "t": "2024-09-30 23:00:00+00:00",
-   "close": 0.69148,
-   "regime": "Тренд / спокоен",
-   "score": 0.0,
-   "conflict": false,
-   "target": 0,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": -1,
-     "w": 0.0
-    }
-   ],
-   "vol": 0.08870203017329137
-  },
-  "USDCAD": {
-   "t": "2023-06-30 20:00:00+00:00",
-   "close": 1.32431,
-   "regime": "Диапазон / спокоен",
-   "score": 0.0,
-   "conflict": false,
-   "target": 0,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.0013
-    }
-   ],
-   "vol": 0.05667178121984572
-  },
-  "XAUUSD": {
-   "t": "2026-12-07 23:00:00+00:00",
-   "close": 3777.625,
+   "t": "2026-12-03 23:00:00+00:00",
+   "close": 0.66192,
    "regime": "Тренд / бурен",
    "score": 0.0,
    "conflict": false,
    "target": 0,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.015
-    }
-   ],
-   "vol": 0.33445694058705827
+   "votes": [],
+   "vol": 0.23395157646457534
+  },
+  "USDCAD": {
+   "t": "2025-12-31 21:00:00+00:00",
+   "close": 1.37241,
+   "regime": "Диапазон / спокоен",
+   "score": 0.0,
+   "conflict": false,
+   "target": 0,
+   "votes": [],
+   "vol": 0.03818753316275606
+  },
+  "XAUUSD": {
+   "t": "2026-12-07 23:00:00+00:00",
+   "close": 3777.625,
+   "regime": "Тренд / спокоен",
+   "score": 0.0,
+   "conflict": false,
+   "target": 0,
+   "votes": [],
+   "vol": 0.3046290590748464
   },
   "XAGUSD": {
    "t": "2026-12-07 23:00:00+00:00",
@@ -230,14 +138,7 @@
    "score": 0.0,
    "conflict": false,
    "target": 0,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.0013
-    }
-   ],
+   "votes": [],
    "vol": 0.5715579904725295
   },
   "NAS100": {
@@ -247,14 +148,7 @@
    "score": 0.0,
    "conflict": false,
    "target": 0,
-   "votes": [
-    {
-     "module": "correlation",
-     "tf": "D1",
-     "vote": 0,
-     "w": 0.015
-    }
-   ],
+   "votes": [],
    "vol": 0.3634862520504938
   }
  }

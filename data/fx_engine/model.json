@@ -1,289 +1,263 @@
 {
  "from": "2023-12-07",
  "to": "2026-12-08",
- "streams": [
-  {
-   "module": "correlation",
-   "tf": "D1",
-   "param": "z_in=1.5",
-   "sr": 0.58,
-   "t": 1.12,
-   "breakeven": 2.59,
-   "w": [
-    0.0,
-    0.015,
-    0.0013,
-    0.004
-   ],
-   "sym_sr": {
-    "EURUSD": -0.18,
-    "GBPUSD": 0.89,
-    "USDJPY": -0.18,
-    "AUDUSD": -0.47,
-    "USDCAD": 0.0,
-    "XAUUSD": 0.05,
-    "XAGUSD": 0.42,
-    "NAS100": 0.54
-   },
-   "allowed": [
-    "EURUSD",
-    "GBPUSD",
-    "USDJPY",
-    "USDCAD",
-    "XAUUSD",
-    "XAGUSD",
-    "NAS100"
-   ]
-  }
- ],
+ "streams": [],
  "rejected": [
   {
    "module": "breakout",
    "tf": "D1",
-   "param": "n=55",
-   "sr": 0.21,
-   "t": 0.4,
-   "why": "t-stat 0.40 < 1.0"
+   "param": "n=100",
+   "sr": -0.04,
+   "t": -0.09,
+   "why": "t-stat -0.09 < 1.0"
   },
   {
    "module": "breakout",
    "tf": "H1",
    "param": "n=100",
-   "sr": -0.26,
-   "t": -0.51,
-   "why": "t-stat -0.51 < 1.0"
+   "sr": -0.55,
+   "t": -1.05,
+   "why": "t-stat -1.05 < 1.0"
   },
   {
    "module": "breakout",
    "tf": "H4",
    "param": "n=100",
-   "sr": -0.11,
-   "t": -0.2,
-   "why": "t-stat -0.20 < 1.0"
+   "sr": -0.29,
+   "t": -0.57,
+   "why": "t-stat -0.57 < 1.0"
+  },
+  {
+   "module": "correlation",
+   "tf": "D1",
+   "param": "z_in=1.5",
+   "sr": 0.17,
+   "t": 0.33,
+   "why": "t-stat 0.33 < 1.0"
   },
   {
    "module": "correlation",
    "tf": "H1",
-   "param": "z_in=2.5",
-   "sr": 0.12,
-   "t": 0.23,
-   "why": "t-stat 0.23 < 1.0"
+   "param": "z_in=2.0",
+   "sr": -0.35,
+   "t": -0.67,
+   "why": "t-stat -0.67 < 1.0"
   },
   {
    "module": "correlation",
    "tf": "H4",
    "param": "z_in=2.0",
-   "sr": -0.07,
-   "t": -0.14,
-   "why": "t-stat -0.14 < 1.0"
+   "sr": -0.31,
+   "t": -0.59,
+   "why": "t-stat -0.59 < 1.0"
   },
   {
    "module": "cot",
    "tf": "D1",
-   "param": "kind=trend",
-   "sr": -0.19,
-   "t": -0.37,
-   "why": "t-stat -0.37 < 1.0"
+   "param": "kind=contrarian,zmax=2.0",
+   "sr": 0.19,
+   "t": 0.37,
+   "why": "t-stat 0.37 < 1.0"
   },
   {
    "module": "fundamental",
    "tf": "D1",
    "param": "kind=change,lb=1",
-   "sr": 0.14,
-   "t": 0.27,
-   "why": "t-stat 0.27 < 1.0"
+   "sr": -0.05,
+   "t": -0.1,
+   "why": "t-stat -0.10 < 1.0"
   },
   {
    "module": "liquidity",
    "tf": "H1",
    "param": "n=12,lb=24",
-   "sr": -2.28,
-   "t": -4.41,
-   "why": "t-stat -4.41 < 1.0"
+   "sr": -2.44,
+   "t": -4.72,
+   "why": "t-stat -4.72 < 1.0"
   },
   {
    "module": "liquidity",
    "tf": "H4",
    "param": "n=6,lb=72",
-   "sr": -0.11,
-   "t": -0.21,
-   "why": "t-stat -0.21 < 1.0"
+   "sr": -0.21,
+   "t": -0.4,
+   "why": "t-stat -0.40 < 1.0"
   },
   {
    "module": "market_structure",
    "tf": "D1",
    "param": "k=5",
-   "sr": 0.15,
-   "t": 0.28,
-   "why": "t-stat 0.28 < 1.0"
+   "sr": -0.14,
+   "t": -0.28,
+   "why": "t-stat -0.28 < 1.0"
   },
   {
    "module": "market_structure",
    "tf": "H1",
    "param": "k=5",
-   "sr": -1.05,
-   "t": -2.03,
-   "why": "t-stat -2.03 < 1.0"
+   "sr": -1.23,
+   "t": -2.38,
+   "why": "t-stat -2.38 < 1.0"
   },
   {
    "module": "market_structure",
    "tf": "H4",
    "param": "k=2",
-   "sr": -0.61,
-   "t": -1.18,
-   "why": "t-stat -1.18 < 1.0"
+   "sr": -0.67,
+   "t": -1.29,
+   "why": "t-stat -1.29 < 1.0"
   },
   {
    "module": "mean_reversion",
    "tf": "D1",
-   "param": "kind=rsi2",
-   "sr": 0.06,
-   "t": 0.11,
-   "why": "t-stat 0.11 < 1.0"
+   "param": "kind=bb,z=2.5",
+   "sr": -0.04,
+   "t": -0.07,
+   "why": "t-stat -0.07 < 1.0"
   },
   {
    "module": "mean_reversion",
    "tf": "H1",
    "param": "kind=bb,z=2.5",
-   "sr": -1.67,
-   "t": -3.22,
-   "why": "t-stat -3.22 < 1.0"
+   "sr": -1.64,
+   "t": -3.17,
+   "why": "t-stat -3.17 < 1.0"
   },
   {
    "module": "mean_reversion",
    "tf": "H4",
    "param": "kind=rsi2",
-   "sr": -0.01,
-   "t": -0.02,
-   "why": "t-stat -0.02 < 1.0"
+   "sr": 0.17,
+   "t": 0.32,
+   "why": "t-stat 0.32 < 1.0"
   },
   {
    "module": "momentum",
    "tf": "D1",
-   "param": "lb=120",
-   "sr": 0.08,
-   "t": 0.15,
-   "why": "t-stat 0.15 < 1.0"
+   "param": "lb=20",
+   "sr": -0.18,
+   "t": -0.35,
+   "why": "t-stat -0.35 < 1.0"
   },
   {
    "module": "momentum",
    "tf": "H1",
    "param": "lb=120",
-   "sr": -1.01,
-   "t": -1.95,
-   "why": "t-stat -1.95 < 1.0"
+   "sr": -1.15,
+   "t": -2.22,
+   "why": "t-stat -2.22 < 1.0"
   },
   {
    "module": "momentum",
    "tf": "H4",
    "param": "lb=120",
-   "sr": -0.27,
-   "t": -0.52,
-   "why": "t-stat -0.52 < 1.0"
+   "sr": -0.45,
+   "t": -0.88,
+   "why": "t-stat -0.88 < 1.0"
   },
   {
    "module": "news",
    "tf": "H1",
    "param": "mode=follow,n=4",
-   "sr": -0.17,
-   "t": -0.33,
-   "why": "t-stat -0.33 < 1.0"
+   "sr": -0.12,
+   "t": -0.23,
+   "why": "t-stat -0.23 < 1.0"
   },
   {
    "module": "price_action",
    "tf": "D1",
    "param": "pattern=engulf,n=6",
-   "sr": 0.05,
-   "t": 0.1,
-   "why": "t-stat 0.10 < 1.0"
+   "sr": -0.15,
+   "t": -0.29,
+   "why": "t-stat -0.29 < 1.0"
   },
   {
    "module": "price_action",
    "tf": "H1",
    "param": "pattern=pin,n=6",
-   "sr": -2.78,
-   "t": -5.36,
-   "why": "t-stat -5.36 < 1.0"
+   "sr": -3.0,
+   "t": -5.78,
+   "why": "t-stat -5.78 < 1.0"
   },
   {
    "module": "price_action",
    "tf": "H4",
    "param": "pattern=pin,n=6",
-   "sr": -0.22,
-   "t": -0.42,
-   "why": "t-stat -0.42 < 1.0"
+   "sr": -0.21,
+   "t": -0.41,
+   "why": "t-stat -0.41 < 1.0"
   },
   {
    "module": "random",
    "tf": "H1",
    "param": "n=12",
-   "sr": -1.14,
-   "t": -2.19,
+   "sr": -1.65,
+   "t": -3.19,
    "why": "контролна група"
   },
   {
    "module": "support_resistance",
    "tf": "D1",
    "param": "n=24",
-   "sr": -1.06,
-   "t": -2.04,
-   "why": "t-stat -2.04 < 1.0"
+   "sr": -1.37,
+   "t": -2.63,
+   "why": "t-stat -2.63 < 1.0"
   },
   {
    "module": "support_resistance",
    "tf": "H1",
    "param": "n=24",
-   "sr": -7.62,
-   "t": -14.7,
-   "why": "t-stat -14.70 < 1.0"
+   "sr": -8.54,
+   "t": -16.48,
+   "why": "t-stat -16.48 < 1.0"
   },
   {
    "module": "support_resistance",
    "tf": "H4",
    "param": "n=24",
-   "sr": -2.64,
-   "t": -5.1,
-   "why": "t-stat -5.10 < 1.0"
+   "sr": -2.81,
+   "t": -5.43,
+   "why": "t-stat -5.43 < 1.0"
   },
   {
    "module": "trend",
    "tf": "D1",
    "param": "fast=10,slow=30",
-   "sr": 0.38,
-   "t": 0.73,
-   "why": "t-stat 0.73 < 1.0"
+   "sr": 0.33,
+   "t": 0.63,
+   "why": "t-stat 0.63 < 1.0"
   },
   {
    "module": "trend",
    "tf": "H1",
    "param": "fast=50,slow=200",
-   "sr": -0.41,
-   "t": -0.8,
-   "why": "t-stat -0.80 < 1.0"
+   "sr": -0.53,
+   "t": -1.02,
+   "why": "t-stat -1.02 < 1.0"
   },
   {
    "module": "trend",
    "tf": "H4",
    "param": "fast=50,slow=200",
-   "sr": 0.26,
-   "t": 0.51,
-   "why": "t-stat 0.51 < 1.0"
+   "sr": 0.04,
+   "t": 0.09,
+   "why": "t-stat 0.09 < 1.0"
   },
   {
    "module": "volume",
    "tf": "H1",
    "param": "mode=follow,n=12",
-   "sr": -0.76,
-   "t": -1.47,
-   "why": "t-stat -1.47 < 1.0"
+   "sr": -1.29,
+   "t": -2.49,
+   "why": "t-stat -2.49 < 1.0"
   },
   {
    "module": "volume",
    "tf": "H4",
    "param": "mode=follow,n=6",
-   "sr": -0.53,
-   "t": -1.02,
-   "why": "t-stat -1.02 < 1.0"
+   "sr": -0.39,
+   "t": -0.76,
+   "why": "t-stat -0.76 < 1.0"
   }
  ]
 }
