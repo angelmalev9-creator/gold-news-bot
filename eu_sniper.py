@@ -52,9 +52,12 @@ STOCKS = ("USA500IDXUSD", "USATECHIDXUSD")                          # S&P 500 и
 UNIT = {"EURUSD": 0.0001, "AUDUSD": 0.0001, "USDJPY": 0.0134, "XAUUSD": 1.32, "USA500IDXUSD": 1.05, "USATECHIDXUSD": 4.57}
 SCALE = {"USDJPY": 1e3, "XAUUSD": 1e3, "USA500IDXUSD": 1e3, "USATECHIDXUSD": 1e3}             # делителят на цените в тиковете на Dukascopy
 SIGN = {"USDJPY": 1, "XAUUSD": -1, "USA500IDXUSD": -1, "USATECHIDXUSD": -1}               # силни данни за САЩ: доларът нагоре, златото и акциите надолу
-LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live", au=True, us=True, nq=True)
+LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live", au=True, us=True, nq=True, cl_fx=True)
+# cl_fx: молбите (Unemployment Claims) само на EUR/USD и USD/JPY. На златото, S&P 500 и Nasdaq те дават 73 сделки за +€504
+# (52-60% печеливши), а са половината от загубите. Без тях: 47 губещи вместо 79, печалбата -2%.
 SHOW = [("Снайперът: EUR/USD, USD/JPY, злато, S&P 500 + Nasdaq (по €50) и AUD/USD, вход 1 сек, стоп 5, трейлинг 3, до 5 мин", LIVE),
-        ("Без Nasdaq: S&P 500 с цели €100 (както до 08.12 следобед)", dict(LIVE, nq=False)),
+        ("Молбите и на златото, S&P 500 и Nasdaq (както до 08.12, 14:30)", dict(LIVE, cl_fx=False)),
+        ("Без Nasdaq: S&P 500 с цели €100 (както до 08.12, 14:00)", dict(LIVE, nq=False, cl_fx=False)),
         ("Без USD/JPY, златото, S&P 500 и Nasdaq (както до 08.12 сутринта)", dict(LIVE, us=False, nq=False)),
         ("Само EUR/USD (бекъпът v1)", dict(LIVE, au=False, us=False)),
         ("Само новините на BLS, само EUR/USD", dict(LIVE, news="bls", au=False, us=False)),
@@ -252,7 +255,8 @@ def markets(events, P):
     """[(двойка, час на новината, новините)] за варианта P."""
     out = [("EURUSD", T, v) for T, v in groups(events, P["news"]).items()]
     if P.get("us"):
-        out += [(m, T, v) for T, v in groups(events, P["news"]).items() for m in US_MK if m != "USATECHIDXUSD" or P.get("nq")]
+        out += [(m, T, v) for T, v in groups(events, P["news"]).items() for m in US_MK
+                if (m != "USATECHIDXUSD" or P.get("nq")) and not (P.get("cl_fx") and m != "USDJPY" and all(e["name"] == CLAIMS for e in v))]
     if P.get("au"):
         out += [("AUDUSD", T, v) for T, v in au_groups(events).items()]
     return sorted(out, key=lambda x: x[1])
