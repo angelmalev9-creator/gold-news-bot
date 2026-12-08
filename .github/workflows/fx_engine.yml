@@ -35,21 +35,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Seed from an earlier interrupted run (временно, докато се свали първата пълна история)
-        if: hashFiles(format('data/fx/{0}_H1.csv.gz', matrix.sym)) == ''
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: fx_${{ matrix.sym }}
-          path: seed
-          run-id: 48097001782
-          github-token: ${{ github.token }}
       - name: Download
         timeout-minutes: 85
         run: |
           mkdir -p data/fx
-          f=data/fx/${{ matrix.sym }}_H1.csv.gz
-          if [ -f seed/${{ matrix.sym }}_H1.csv.gz ] && [ ! -f $f ]; then cp seed/${{ matrix.sym }}_H1.csv.gz $f; fi
           if [ "${{ matrix.sym }}" = "MACRO" ]; then python -m fx_engine.download macro; else python -m fx_engine.download prices ${{ matrix.sym }}; fi
       - name: Commit
         if: always()
