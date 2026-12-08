@@ -1,0 +1,114 @@
+name: fx-engine
+
+# Adaptive Multi-Strategy Forex Intelligence Engine (само PAPER, без LLM, без брокер).
+#  - всеки час (в :07): сваля последните свещи и прави paper стъпка + таблото engine.html
+#  - всяка неделя и при промяна в кода: пълно изследване (бектест, out-of-sample, walk-forward)
+on:
+  schedule:
+    - cron: "7 * * * *"
+    - cron: "30 4 * * 0"
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-711o28]
+    paths: [fx_engine/**, .github/workflows/fx_engine.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fx-engine-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  # пълно/допълващо сваляне: по един паралелен job за инструмент (само липсващите месеци).
+  # Всеки job записва и пуска (commit) своя файл сам, за да не се губи свалено при прекъсване.
+  fetch:
+    if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        sym: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, XAUUSD, XAGUSD, NAS100, MACRO]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download
+        timeout-minutes: 85
+        run: |
+          mkdir -p data/fx
+          if [ "${{ matrix.sym }}" = "MACRO" ]; then python -m fx_engine.download macro; else python -m fx_engine.download prices ${{ matrix.sym }}; fi
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "fx-engine"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/fx 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "fx-engine data: ${{ matrix.sym }}"
+          B=${{ github.ref_name }}
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase -X theirs origin "$B" && git push -q origin "HEAD:$B" && exit 0; git rebase --abort 2>/dev/null || true; sleep $((i*7)); done
+          echo "push failed"; exit 1
+
+  run:
+    needs: fetch
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r fx_engine/requirements.txt
+      # последните дни се пазят в кеша на Actions, а не в git (иначе всеки час би трупал мегабайти в репото)
+      - uses: actions/cache@v4
+        with:
+          path: data/fx/recent
+          key: fx-recent-${{ github.run_id }}
+          restore-keys: fx-recent-
+      - name: Data
+        run: |
+          git pull -q origin ${{ github.ref_name }} || true
+          python -m fx_engine.download recent
+          ls -la data/fx data/fx/recent
+      - name: Research (full)
+        if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
+        env:
+          FX_RECORD: "1"        # записва резултата и в архива на версиите (data/fx_engine/versions*)
+        run: |
+          python -m fx_engine.research
+          python -m fx_engine.results_md
+      - name: Data check
+        run: python -m fx_engine.datacheck
+      # автоматични тестове на симулатора + свежест на данните; резултатът отива в таблото,
+      # а ако нещо падне, целият run става червен (след като резултатите са записани)
+      - name: Tests
+        id: tests
+        continue-on-error: true
+        env:
+          FX_TEST_FRESH: "1"
+        run: python -m fx_engine.tests --json data/fx_engine/tests.json
+      - name: Paper step + dashboard
+        run: |
+          python -m fx_engine.paper
+          python -m fx_engine.dashboard
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "fx-engine"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/fx data/fx_engine engine.html fx_engine/RESULTS.md 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "fx-engine: $(date -u +'%Y-%m-%d %H:%M') UTC"
+          B=${{ github.ref_name }}
+          for i in 1 2 3 4 5 6; do git pull -q --rebase -X theirs origin "$B" && git push -q origin "HEAD:$B" && exit 0; git rebase --abort 2>/dev/null || true; sleep $((i*5)); done
+          echo "push failed"; exit 1
+      - name: Tests failed?
+        if: steps.tests.outcome == 'failure'
+        run: |
+          echo "Има паднали тестове - виж data/fx_engine/tests.json и стъпката Tests"; exit 1

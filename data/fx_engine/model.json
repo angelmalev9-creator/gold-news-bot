@@ -1,0 +1,248 @@
+{
+ "from": "2023-12-08",
+ "to": "2026-12-08",
+ "streams": [],
+ "rejected": [
+  {
+   "module": "breakout",
+   "tf": "D1",
+   "param": "n=100,x=50",
+   "sr": 0.14,
+   "t": 0.25,
+   "why": "t-stat 0.25 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "breakout",
+   "tf": "H1",
+   "param": "n=100,x=50",
+   "sr": -0.2,
+   "t": -0.35,
+   "why": "t-stat -0.35 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "breakout",
+   "tf": "H4",
+   "param": "n=20,x=10",
+   "sr": -0.11,
+   "t": -0.2,
+   "why": "t-stat -0.20 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "correlation",
+   "tf": "D1",
+   "param": "z_in=2.5",
+   "sr": 0.36,
+   "t": 0.63,
+   "why": "t-stat 0.63 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "correlation",
+   "tf": "H1",
+   "param": "z_in=2.5",
+   "sr": -0.64,
+   "t": -1.12,
+   "why": "t-stat -1.12 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "correlation",
+   "tf": "H4",
+   "param": "z_in=2.0",
+   "sr": 0.32,
+   "t": 0.56,
+   "why": "t-stat 0.56 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "cot",
+   "tf": "D1",
+   "param": "kind=index,hi=90",
+   "sr": -0.13,
+   "t": -0.22,
+   "why": "t-stat -0.22 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "fundamental",
+   "tf": "D1",
+   "param": "kind=carry",
+   "sr": 0.32,
+   "t": 0.56,
+   "why": "t-stat 0.56 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "liquidity",
+   "tf": "H1",
+   "param": "kind=pdhl,rr=2.0",
+   "sr": -3.52,
+   "t": -6.19,
+   "why": "t-stat -6.19 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "liquidity",
+   "tf": "H4",
+   "param": "kind=pdhl,rr=2.0",
+   "sr": -2.7,
+   "t": -4.75,
+   "why": "t-stat -4.75 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "market_structure",
+   "tf": "D1",
+   "param": "k=3",
+   "sr": 0.39,
+   "t": 0.68,
+   "why": "t-stat 0.68 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "market_structure",
+   "tf": "H1",
+   "param": "k=5",
+   "sr": -1.9,
+   "t": -3.35,
+   "why": "t-stat -3.35 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "market_structure",
+   "tf": "H4",
+   "param": "k=5",
+   "sr": -0.39,
+   "t": -0.69,
+   "why": "t-stat -0.69 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "mean_reversion",
+   "tf": "D1",
+   "param": "kind=rsi2,lvl=5",
+   "sr": -0.11,
+   "t": -0.19,
+   "why": "t-stat -0.19 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "mean_reversion",
+   "tf": "H1",
+   "param": "kind=rsi2,lvl=5",
+   "sr": -1.99,
+   "t": -3.5,
+   "why": "t-stat -3.50 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "mean_reversion",
+   "tf": "H4",
+   "param": "kind=rsi2,lvl=10",
+   "sr": -0.14,
+   "t": -0.25,
+   "why": "t-stat -0.25 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "momentum",
+   "tf": "D1",
+   "param": "lb=63",
+   "sr": 0.13,
+   "t": 0.23,
+   "why": "t-stat 0.23 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "news",
+   "tf": "H1",
+   "param": "mode=fade,n=4",
+   "sr": -0.17,
+   "t": -0.31,
+   "why": "t-stat -0.31 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "price_action",
+   "tf": "D1",
+   "param": "pattern=engulf,context=trend",
+   "sr": 0.06,
+   "t": 0.11,
+   "why": "t-stat 0.11 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "price_action",
+   "tf": "H1",
+   "param": "pattern=engulf,context=trend",
+   "sr": -0.73,
+   "t": -1.29,
+   "why": "t-stat -1.29 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "price_action",
+   "tf": "H4",
+   "param": "pattern=pin,context=trend",
+   "sr": 0.79,
+   "t": 1.39,
+   "why": "t-stat 1.39 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "random",
+   "tf": "H1",
+   "param": "n=12",
+   "sr": -2.31,
+   "t": -4.06,
+   "why": "контролна група"
+  },
+  {
+   "module": "support_resistance",
+   "tf": "D1",
+   "param": "k=3,rr=2.0",
+   "sr": 0.15,
+   "t": 0.26,
+   "why": "t-stat 0.26 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "support_resistance",
+   "tf": "H1",
+   "param": "k=3,rr=2.0",
+   "sr": -4.76,
+   "t": -8.37,
+   "why": "t-stat -8.37 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "support_resistance",
+   "tf": "H4",
+   "param": "k=5,rr=2.0",
+   "sr": -0.86,
+   "t": -1.52,
+   "why": "t-stat -1.52 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "trend",
+   "tf": "D1",
+   "param": "fast=10,slow=30",
+   "sr": 0.43,
+   "t": 0.76,
+   "why": "t-stat 0.76 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "trend",
+   "tf": "H1",
+   "param": "fast=50,slow=200",
+   "sr": -0.28,
+   "t": -0.5,
+   "why": "t-stat -0.50 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "trend",
+   "tf": "H4",
+   "param": "fast=50,slow=200",
+   "sr": 0.3,
+   "t": 0.53,
+   "why": "t-stat 0.53 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "volume",
+   "tf": "H1",
+   "param": "mode=climax,rr=1.0",
+   "sr": 0.21,
+   "t": 0.36,
+   "why": "t-stat 0.36 < 2.70 (праг за 29 кандидата)"
+  },
+  {
+   "module": "volume",
+   "tf": "H4",
+   "param": "mode=climax,rr=1.0",
+   "sr": -0.15,
+   "t": -0.27,
+   "why": "t-stat -0.27 < 2.70 (праг за 29 кандидата)"
+  }
+ ],
+ "t_min": 2.7
+}

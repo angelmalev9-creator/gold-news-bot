@@ -1,0 +1,255 @@
+{
+ "time": "2026-12-08 21:51 UTC",
+ "seconds": 16.9,
+ "passed": 34,
+ "failed": 0,
+ "skipped": 1,
+ "real_data": true,
+ "tests": [
+  {
+   "group": "Положителна и отрицателна контрола",
+   "test": "test_planted_trend_edge_is_detected",
+   "label": "Заложено реално предимство се открива (положителна контрола)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Положителна и отрицателна контрола",
+   "test": "test_pure_noise_is_rejected_by_strict_gate",
+   "label": "Чист шум НЕ минава строгия праг (отрицателна контрола)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Пазарни данни",
+   "test": "test_bars_are_hourly_sorted_unique_and_sane",
+   "label": "Свещите са часови, подредени, без дубликати",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Пазарни данни",
+   "test": "test_data_is_fresh_on_weekdays",
+   "label": "Данните са свежи (под 4 часа в работен ден)",
+   "status": "skip",
+   "msg": "само в GitHub Actions след сваляне"
+  },
+  {
+   "group": "Пазарни данни",
+   "test": "test_timestamps_are_utc_known_events",
+   "label": "Часовете са верни: пикът е в часа на NFP (8:30 Н.Й.) и отварянето на Nasdaq (9:30 Н.Й.)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_financing_flat_and_rates",
+   "label": "Суапът се начислява точно за времето в позиция",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_long_round_trip_matches_real_fills",
+   "label": "Дълга сделка = ръчна сметка с ask/bid и допълнителен разход",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_open_trade_at_data_end_is_the_live_decision",
+   "label": "Отворена сделка в края на данните = решението на живо",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_short_round_trip_matches_real_fills",
+   "label": "Къса сделка = ръчна сметка с ask/bid и допълнителен разход",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_short_stop_triggers_on_ask",
+   "label": "Стопът на къса позиция се проверява по ask (bid + спред)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_stop_gap_fills_at_open_not_at_stop",
+   "label": "Гап през стопа се изпълнява на отварянето, не на стопа",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_swap_follows_rate_differential",
+   "label": "Суапът следва лихвената разлика (USDJPY, злато)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Изпълнение и разходи",
+   "test": "test_zero_costs_equal_gross",
+   "label": "При нулеви разходи нетното = брутното",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Независим бектест",
+   "test": "test_daily_trend_system_matches_independent_code",
+   "label": "Двигателят = независимо написан бектест (корелация > 0.9)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_bollinger_rules",
+   "label": "Болинджър ленти - правилата съвпадат",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_carry_follows_policy_rate_differential",
+   "label": "Кери - посоката следва разликата в лихвите",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_connors_rsi2_rules",
+   "label": "Връщане към средното (Connors RSI(2)) - правилата съвпадат",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_cot_index_briese",
+   "label": "COT индекс (Briese) - съвпада",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_dow_market_structure",
+   "label": "Пазарна структура (по-високи върхове/дъна) - съвпада",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_ema_cross_trend_rules",
+   "label": "Тренд (EMA + ADX) - правилата съвпадат",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_liquidity_sweep_of_previous_session",
+   "label": "Ликвидност (пробив на предишния ден и връщане) - съвпада",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_news_surprise_direction",
+   "label": "Новини - посоката следва изненадата спрямо прогнозата",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_pairs_trade_only_when_cointegrated",
+   "label": "Двойки - търгува само при коинтеграция",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_pin_bar_and_engulfing_definitions",
+   "label": "Свещни модели (пин бар, поглъщане) - дефинициите съвпадат",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_tsmom_monthly_sign_of_12m_return",
+   "label": "Моментум (TSMOM) - знак на 12-месечната доходност, месечно",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_turtle_breakout_rules",
+   "label": "Пробив (Turtle 20/10, 55/20) - правилата съвпадат с независим код",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Вярност към оригиналните методологии",
+   "test": "test_volume_climax_rules",
+   "label": "Обемен климакс - правилата съвпадат",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Без поглед в бъдещето / на живо = бектест",
+   "test": "test_live_decision_equals_backtest_every_module",
+   "label": "Решението на живо = решението в бектеста за всеки модул",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Без поглед в бъдещето / на живо = бектест",
+   "test": "test_no_lookahead_every_module",
+   "label": "Нито един модул не гледа в бъдещето (отрязана история)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Без поглед в бъдещето / на живо = бектест",
+   "test": "test_regime_live_equals_backtest",
+   "label": "Режимът на пазара на живо = в бектеста",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Времеви индекси",
+   "test": "test_d1_sessions_have_no_weekend_stubs",
+   "label": "Дневните свещи са по търговски сесии (~260 на година, без събота/неделя)",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Времеви индекси",
+   "test": "test_daily_pnl_uses_sessions",
+   "label": "Дневната печалба/загуба се брои по търговски дни",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Времеви индекси",
+   "test": "test_incomplete_last_bar_is_dropped",
+   "label": "Недовършената последна H4/D1 свещ не се използва",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Времеви индекси",
+   "test": "test_sunday_evening_belongs_to_monday",
+   "label": "Неделната вечер (след 17:00 Ню Йорк) е част от понеделник",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Времеви индекси",
+   "test": "test_tf_decision_known_only_at_close",
+   "label": "Решението на H4/D1 свещ се вижда едва при затварянето ѝ",
+   "status": "ok",
+   "msg": ""
+  }
+ ]
+}
