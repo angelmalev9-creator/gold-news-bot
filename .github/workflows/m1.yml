@@ -1,0 +1,31 @@
+name: eurusd-m1
+
+# 1-минутните свещи на EUR/USD (Dukascopy) за годината: за теста на FVG, ICT и нивата.
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/duka_m1.py]
+
+permissions:
+  contents: write
+
+jobs:
+  m1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/duka_m1.py ${{ matrix.shard }} 5
+      - run: |
+          git config user.name "gold-bot"
+          git config user.email "gold-bot@users.noreply.github.com"
+          git add data/snipe/m1
+          git commit -qm "EUR/USD 1-min candles, part ${{ matrix.shard }}"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase && git push -q && break; sleep $((i*7)); done
