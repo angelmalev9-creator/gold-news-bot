@@ -23,6 +23,7 @@ EUR/USD снайпер на новини (демо, без истински па
 """
 import bisect
 import calendar
+import glob
 import gzip
 import json
 import lzma
@@ -43,12 +44,20 @@ RISK_PCT = 1.0
 RISK = START * RISK_PCT / 100                                        # €100
 PIP = 0.0001
 AU_TICKS = os.path.join(gb.DATA, "snipe", "audusd_news.json.gz")
-LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live", au=True)
-SHOW = [("Снайперът: EUR/USD (BLS + молбите) и AUD/USD (инфлация и работни места на Австралия), вход 1 сек, стоп 5, трейлинг 3, до 5 мин", LIVE),
-        ("Само EUR/USD (бекъпът v1)", dict(LIVE, au=False)),
-        ("Само новините на BLS", dict(LIVE, news="bls", au=False)),
+US_TICKS = os.path.join(gb.DATA, "snipe", "us")                   # USD/JPY, злато и S&P 500 около същите новини
+US_MK = ("USDJPY", "XAUUSD", "USA500IDXUSD")
+# "Пипът" на всеки пазар е мащабиран по обичайния ход в първите 5 мин след новините (медианата спрямо EUR/USD за 12.2025-12.2026):
+# USD/JPY 1.34 пъти, златото $1.32, S&P 500 1.05 пункта. Така стоп 5 и трейлинг 3 са еднакво големи на всички пазари.
+UNIT = {"EURUSD": 0.0001, "AUDUSD": 0.0001, "USDJPY": 0.0134, "XAUUSD": 1.32, "USA500IDXUSD": 1.05}
+SCALE = {"USDJPY": 1e3, "XAUUSD": 1e3, "USA500IDXUSD": 1e3}             # делителят на цените в тиковете на Dukascopy
+SIGN = {"USDJPY": 1, "XAUUSD": -1, "USA500IDXUSD": -1}               # силни данни за САЩ: доларът нагоре, златото и акциите надолу
+LIVE = dict(lat=1, sl=5, be=5, trail=3, tp=None, hold=300, news="live", au=True, us=True)
+SHOW = [("Снайперът: EUR/USD, USD/JPY, злато и S&P 500 (BLS + молбите) и AUD/USD (Австралия), вход 1 сек, стоп 5, трейлинг 3, до 5 мин", LIVE),
+        ("Без USD/JPY, златото и S&P 500 (както до 08.12)", dict(LIVE, us=False)),
+        ("Само EUR/USD (бекъпът v1)", dict(LIVE, au=False, us=False)),
+        ("Само новините на BLS, само EUR/USD", dict(LIVE, news="bls", au=False, us=False)),
         ("Старите настройки: трейлинг 5 пипа, до 15 мин", dict(LIVE, trail=5, hold=900)),
-        ("Всички новини за USD и EUR (червени и средни), без Австралия", dict(LIVE, news="all", au=False)),
+        ("Всички новини за USD и EUR (червени и средни), само EUR/USD", dict(LIVE, news="all", au=False, us=False)),
         ("Вход 2 сек след новината", dict(LIVE, lat=2)),
         ("Вход 5 сек след новината", dict(LIVE, lat=5))]
 
@@ -107,7 +116,7 @@ AU = ("CPI m/m", "CPI y/y", "Trimmed Mean CPI m/m", "Employment Change", "Unempl
 AU_HEAVY = ("Employment Change", "CPI m/m", "CPI y/y")
 ABS_CPI = "https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/all?startPeriod={p}&format=csvfilewithlabels"
 ABS_LF = "https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M3+M13.3.1599.20.AUS.M?startPeriod={p}&format=csvfilewithlabels"
-PAIR = {"EURUSD": "EUR/USD", "AUDUSD": "AUD/USD"}
+PAIR = {"EURUSD": "EUR/USD", "AUDUSD": "AUD/USD", "USDJPY": "USD/JPY", "XAUUSD": "Злато", "USA500IDXUSD": "S&P 500"}
 UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)"}
 
 
@@ -230,6 +239,8 @@ def au_surprise(group):
 def markets(events, P):
     """[(двойка, час на новината, новините)] за варианта P."""
     out = [("EURUSD", T, v) for T, v in groups(events, P["news"]).items()]
+    if P.get("us"):
+        out += [(m, T, v) for T, v in groups(events, P["news"]).items() for m in US_MK]
     if P.get("au"):
         out += [("AUDUSD", T, v) for T, v in au_groups(events).items()]
     return sorted(out, key=lambda x: x[1])
@@ -239,7 +250,7 @@ def side_of(pair, group):
     if pair == "AUDUSD":
         return au_surprise(group)
     d, used = surprise(group)
-    return -d, used
+    return d * SIGN.get(pair, -1), used
 
 
 def abs_actuals(group, t):
@@ -296,7 +307,8 @@ def duka_hour(h0, sym="EURUSD"):
     if not raw:
         return []
     r = lzma.decompress(raw)
-    return [(h0 * 1000 + ms, ask / 1e5, bid / 1e5) for ms, ask, bid, _, _ in
+    k = SCALE.get(sym, 1e5)
+    return [(h0 * 1000 + ms, ask / k, bid / k) for ms, ask, bid, _, _ in
             (struct.unpack(">3i2f", r[i * 20:i * 20 + 20]) for i in range(len(r) // 20))]
 
 
@@ -326,15 +338,16 @@ def window(t, sym="EURUSD"):
 
 
 # ------------------------------------------------------------------ сделката
-def trade(sec, T, side, P):
+def trade(sec, T, side, P, pair="EURUSD"):
     """Вход P['lat'] сек след новината (ask при покупка, bid при продажба). Стоп, стоп на входа,
     трейлинг и изход по време. Ако в една секунда има и стоп, и нов връх, се брои стопът."""
     S0 = [x[0] for x in sec]
     i = bisect.bisect_left(S0, T + P["lat"])
     if i >= len(sec) or sec[i][0] > T + P["lat"] + 30:
         return None
-    sl, be = P["sl"] * PIP, (P["be"] * PIP if P["be"] else None)
-    tr, tp = (P["trail"] * PIP if P["trail"] else None), (P["tp"] * PIP if P["tp"] else None)
+    pip = UNIT.get(pair, PIP)
+    sl, be = P["sl"] * pip, (P["be"] * pip if P["be"] else None)
+    tr, tp = (P["trail"] * pip if P["trail"] else None), (P["tp"] * pip if P["tp"] else None)
     e = sec[i][1] if side > 0 else sec[i][2]
     stop, best, ex, why, mfe = e - sl * side, e, None, None, 0.0
     for x in sec[i:]:
@@ -362,9 +375,21 @@ def trade(sec, T, side, P):
         return None
     r = (ex - e) * side / sl
     return {"t": T, "entry_t": sec[i][0], "exit_t": x[0], "side": "BUY" if side > 0 else "SELL",
-            "entry": round(e, 5), "exit": round(ex, 5), "sl0": round(e - sl * side, 5), "pips": round((ex - e) * side / PIP, 1),
-            "best_pips": round(mfe / PIP, 1), "reason": why, "r": round(r, 2), "pnl": round(r * RISK, 2),
-            "lots": round(RISK * 1.16 / sl / 1e5, 2), "spread": round((sec[i][1] - sec[i][2]) / PIP, 1)}
+            "entry": round(e, 5), "exit": round(ex, 5), "sl0": round(e - sl * side, 5), "pips": round((ex - e) * side / pip, 1),
+            "best_pips": round(mfe / pip, 1), "reason": why, "r": round(r, 2), "pnl": round(r * RISK, 2),
+            "lots": round(RISK * 1.16 / sl / 1e5, 2), "size": size(pair, e, sl), "spread": round((sec[i][1] - sec[i][2]) / pip, 1)}
+
+
+def size(pair, e, sl):
+    """Колко се купува за риск €100 при този стоп (за таблицата)."""
+    usd = RISK * 1.16
+    if pair == "USDJPY":
+        return f"{usd * e / sl / 1e5:.2f} лота"
+    if pair == "XAUUSD":
+        return f"{usd / sl:.0f} унции"
+    if pair == "USA500IDXUSD":
+        return f"{usd / sl:.0f} CFD по $1 на пункт"
+    return f"{usd / sl / 1e5:.2f} лота"
 
 
 def path(sec, T):
@@ -385,6 +410,11 @@ def backtest(events):
     for pair, fn in (("EURUSD", TICKS), ("AUDUSD", AU_TICKS)):
         with gzip.open(fn, "rt") as f:
             DD[pair] = {int(k): v for k, v in json.load(f).items() if v}
+    for pair in US_MK:
+        DD[pair] = {}
+        for fn in sorted(glob.glob(os.path.join(US_TICKS, pair + "_*.json.gz"))):
+            with gzip.open(fn, "rt") as f:
+                DD[pair].update({int(k): v for k, v in json.load(f).items() if v})
     var = []
     for name, P in SHOW:
         tr = []
@@ -394,7 +424,7 @@ def backtest(events):
             side, used = side_of(pair, group)
             if not side:
                 continue
-            x = trade(DD[pair][T], T, side, P)
+            x = trade(DD[pair][T], T, side, P, pair)
             if x:
                 x["news"] = [u["name"] for u in used]
                 x["pair"] = pair
@@ -404,15 +434,20 @@ def backtest(events):
     last = var[0]["trades"][-1] if var[0]["trades"] else None
     D = DD["EURUSD"]
     return {"from": min(D), "to": max(D), "events": len(D), "events_au": len(DD["AUDUSD"]), "variants": var,
-            "paths": {str(x["t"]): rpath(DD[x["pair"]][x["t"]], x) for x in var[0]["trades"]},
+            "markets": {PAIR[k]: len(v) for k, v in DD.items()},
+            "paths": {pkey(x): rpath(DD[x["pair"]][x["t"]], x) for x in var[0]["trades"]},
             "last": {"trade": last, "path": path(DD[last["pair"]][last["t"]], last["t"])} if last else None}
+
+
+def pkey(x):
+    return str(x["t"]) if x.get("pair", "EURUSD") == "EURUSD" else f'{x["pair"]}:{x["t"]}'
 
 
 def rp(x):
     """Сделката накратко за реплея в таблото (резултатът е в R, таблото го смята за избрания депозит и риск)."""
     return {"t": x["t"], "e": x["entry_t"], "x": x["exit_t"], "s": 1 if x["side"] == "BUY" else -1, "r": x["r"], "p": x["pips"],
             "why": x["reason"], "en": x["entry"], "ex": x["exit"], "sp": x["spread"], "n": ", ".join(x.get("news", [])),
-            "pa": PAIR.get(x.get("pair", "EURUSD"))}
+            "pa": PAIR.get(x.get("pair", "EURUSD")), "pk": pkey(x)}
 
 
 def rpath(sec, x):
@@ -421,7 +456,7 @@ def rpath(sec, x):
     for s in sec:
         if x["t"] - 30 <= s[0] <= x["exit_t"] + 60:
             if s[0] - (last or 0) >= (1 if s[0] < x["t"] + 120 else 5):
-                out.append([s[0] - x["t"], round(((s[7] + s[8]) / 2 - x["entry"]) / PIP, 1)])
+                out.append([s[0] - x["t"], round(((s[7] + s[8]) / 2 - x["entry"]) / UNIT.get(x.get("pair"), PIP), 1)])
                 last = s[0]
     return out
 
@@ -459,6 +494,8 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
             group = [dict(e) for e in grp]
             if not all(e.get("actual") for e in group):
                 act = rec.get("act")                       # пазим факта, за да не питаме BLS отново (лимит 25/ден)
+                if act is None and pair in US_MK:          # USD/JPY, златото и S&P 500 ползват факта, взет за EUR/USD
+                    act = st["done"].get(str(T), {}).get("act")
                 if act is None and pair == "AUDUSD":
                     act = abs_actuals(group, T)
                 elif act is None:
@@ -484,7 +521,7 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
                 if not sec or sec[-1][0] < T + 900:
                     rec["note"] = "чака тиковете от Dukascopy (идват след края на часа)"
                     raise RuntimeError("no ticks yet")
-                x = trade(sec, T, d, LIVE)
+                x = trade(sec, T, d, LIVE, pair)
                 rec["path"] = path(sec, T)
                 if x:
                     x["news"], x["pair"] = [u["name"] for u in used], pair
@@ -506,8 +543,13 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
         bars = yahoo_eurusd()
     except Exception as e:
         print("EUR/USD цена: грешка", e)
-    upcoming = [{"t": T, "pair": PAIR[pair], "news": [{"name": e["name"], "forecast": e.get("forecast", ""), "previous": e.get("previous", "")} for e in grp]}
-                for pair, T, grp in MK if T > now - 1260 and T <= now + 14 * 86400]
+    up = {}
+    for pair, T, grp in MK:                                    # една новина = един ред, с пазарите, на които стреля
+        if now - 1260 < T <= now + 14 * 86400:
+            u = up.setdefault((T, tuple(e["name"] for e in grp)), {"t": T, "pair": [], "news": [
+                {"name": e["name"], "forecast": e.get("forecast", ""), "previous": e.get("previous", "")} for e in grp]})
+            u["pair"].append(PAIR[pair])
+    upcoming = [dict(u, pair=" · ".join(u["pair"])) for u in sorted(up.values(), key=lambda u: u["t"])]
     bt = None
     try:
         bt = backtest(cal["events"])
@@ -516,7 +558,7 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
     hist = sorted(st["done"].values(), key=lambda r: -r["t"])
     return {"params": LIVE, "risk_eur": RISK, "risk_pct": RISK_PCT, "start_balance": START, "started": st["started"],
             "trades": trades, "stats": gb.stats(trades, START), "balance": round(START + sum(t["pnl"] for t in trades), 2),
-            "history": hist[:30], "upcoming": upcoming, "bt": bt, "bars": bars[-400:], "tested": TESTED,
+            "history": hist[:60], "upcoming": upcoming, "bt": bt, "bars": bars[-400:], "tested": TESTED,
             "px": bars[-1][4] if bars else None, "ff_updated": cal.get("updated")}
 
 
