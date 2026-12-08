@@ -216,6 +216,7 @@ def main():
         x = h1[sym]
         o = x.open.values
         ret = np.r_[o[1:] / o[:-1] - 1, 0.0]
+        ret[:-1][np.diff(x.index.values.astype("datetime64[s]").astype(np.int64)) / 3600.0 > 96] = 0.0
         size = np.minimum(C.TARGET_VOL / np.maximum(vols[sym], 1e-6), C.MAX_LEVER)
         size = np.r_[size[0], size[:-1]]
         dt = np.r_[np.diff(x.index.values.astype("datetime64[s]").astype(np.int64)) / 3600.0, 1.0]
@@ -264,7 +265,7 @@ def main():
         x = h1[s]
         info[s] = {"name": C.SYMBOLS[s]["name"], "from": str(x.index[0].date()), "to": str(x.index[-1]), "bars": len(x),
                    "spread_median": float(x.spread.median()), "spread_p90": float(x.spread.quantile(0.9)),
-                   "extra": C.EXTRA[s], "regime_now": R.NAMES[reg[s][-1]] if reg[s][-1] >= 0 else "-",
+                   "extra": C.EXTRA[s], "gaps": int((np.diff(x.index.values.astype("datetime64[s]").astype(np.int64)) > 96 * 3600).sum()), "regime_now": R.NAMES[reg[s][-1]] if reg[s][-1] >= 0 else "-",
                    "regime_share": R.describe(x, reg[s])["share"]}
     report = {"generated": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M UTC"), "runtime_s": round(time.time() - T0),
               "periods": {"start": C.START, "is_end": C.IS_END, "wf_start": C.WF_START, "last": str(last)},

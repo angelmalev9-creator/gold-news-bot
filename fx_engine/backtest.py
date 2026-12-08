@@ -41,6 +41,8 @@ def run(h1, target, sym, delay=1, cost_mult=1.0, vol=None):
     o = h1.open.values
     ret = np.zeros(n)
     ret[:-1] = o[1:] / o[:-1] - 1                 # от отварянето на бара до отварянето на следващия
+    hrs = np.diff(h1.index.values.astype("datetime64[s]").astype(np.int64)) / 3600.0
+    ret[:-1][hrs > 96] = 0.0                      # дупка в данните (> 4 дни): не броим скока като печалба/загуба
     gross = pos * ret
     trade = np.abs(np.diff(np.r_[0.0, pos]))
     unit_cost = (h1.spread.values / 2 + C.EXTRA[sym]) / o
