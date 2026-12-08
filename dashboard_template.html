@@ -86,7 +86,7 @@
     <button data-tab="mm">Million Moves 1ч (демо + бектест)</button>
     <button data-tab="ro">Отварянето 18:00 NY (демо + бектест)</button>
     <button data-tab="cz">Зони 30м + 5м, Claudia (демо + бектест)</button>
-    <button data-tab="eu">EUR/USD снайпер на новини</button>
+    <button data-tab="eu">Снайпер на новини (EUR/USD + AUD/USD)</button>
     <button data-tab="ht">HalfTrend + новини + HVN + Time Machine</button>
     <button data-tab="ofb">Order flow с истински обем (Binance)</button>
     <button data-tab="oa">Order flow (Chris Creamer) 5м (демо + бектест за година)</button>
@@ -240,7 +240,7 @@
     </div>
   </div>
   <div id="euSec" style="display:none">
-    <div class="card"><h2>EUR/USD снайпер на новини - как работи</h2><div class="note" id="euNote"></div><div class="now" id="euNow" style="margin-top:8px"></div></div>
+    <div class="card"><h2>Снайпер на новини (EUR/USD + AUD/USD) - как работи</h2><div class="note" id="euNote"></div><div class="now" id="euNow" style="margin-top:8px"></div></div>
     <div class="card" id="rpCard"><h2>Реплей: как би търгувал снайперът в миналото</h2>
       <div class="rpbar">
         <span class="rpper"><button data-rp="1">Последния ден</button><button data-rp="7">Последната седмица</button><button data-rp="30">Последния месец</button><button data-rp="90">Последните 3 месеца</button><button data-rp="365">Последната година</button><button data-rp="all">Всичко</button></span>
@@ -435,7 +435,7 @@ if (['sb','mm','ro','tp','cz','pm','ga','pa','oa','ofb','ht','eu'].includes(tab)
 const ONLY = D.only || null, NEWS = !ONLY || ONLY.includes('news');
 if (ONLY) { const ok = ONLY.map(k=>k==='news'?'paper':k); if (!ok.includes(tab) && !(NEWS && tab==='bt')) tab = ok[0]; }
 
-const SNAME = {eu:'EUR/USD снайпер на новини (BLS)', ht:'HalfTrend (BigBeluga) 15 мин + новини Forex Factory + HVN + Time Machine + риск мениджър', ofb:'Chris Creamer с истински order flow (Binance)', oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
+const SNAME = {eu:'снайпер на новини: EUR/USD (BLS) + AUD/USD (ABS)', ht:'HalfTrend (BigBeluga) 15 мин + новини Forex Factory + HVN + Time Machine + риск мениджър', ofb:'Chris Creamer с истински order flow (Binance)', oa:'order flow на Chris Creamer (5 мин)', pa:'price action CHoCH + FVG на 1 мин', pm:'PMax на 5 мин', ga:'златен алгоритъм (3 стратегии, дневни)', cz:'зони 30м + 5м', tp:'тренд портфейл', mm:'Million Moves', ro:'отварянето 18:00 NY', sb:'Silver Bullet', wsb:'WSB 1ч'};
 if (!NEWS) $('#mode').textContent = ONLY.length === 1 ? `Стратегия: ${SNAME[ONLY[0]]||ONLY[0]} · демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')}` : `Стратегии: ${ONLY.map(k=>SNAME[k]||k).join(', ')} · отделна демо сметка €${D.cfg.start_balance.toLocaleString('bg-BG')} на всяка`;
 else $('#mode').textContent = (D.cfg.contrarian ? 'Режим: ОБРАТНО на новината' : 'Режим: ПО новината') +
   ` · риск €${D.cfg.risk_eur}/сделка · ` + (D.cfg.atr_stops ? `стоп ${D.cfg.atr_mult}×ATR` : `стоп ${D.cfg.stop_pct}%`) + ` (между ${D.cfg.stop_min_pct}% и ${D.cfg.stop_max_pct}%)` +
@@ -1149,32 +1149,32 @@ function renderEu(){
   const C = D.eu, B = C.bt, V = B ? B.variants : [], S = C.stats, v0 = V[0] ? V[0].stats : null, v2f = V.find(v=>v.params && v.params.lat===2), v2 = v2f ? v2f.stats : null, v5f = V.find(v=>v.params && v.params.lat===5);
   const nowS = Date.now()/1000, nx = (C.upcoming||[]).find(u=>u.t > nowS);
   const k = [['Баланс (демо)', eur(C.balance,false)], ['P&L на живо', `<span class="${cls(S.pnl)}">${eur(S.pnl)}</span> <span class="small muted">${S.n} сделки</span>`],
-    ['Следваща новина', nx ? `<span class="small">${fmtT(nx.t)}</span><div class="small muted">${nx.news.map(e=>esc(e.name)).slice(0,2).join(', ')}</div>` : '<span class="small muted">няма в следващите 2 седмици</span>'],
+    ['Следваща новина', nx ? `<span class="small">${fmtT(nx.t)} · ${esc(nx.pair||'EUR/USD')}</span><div class="small muted">${nx.news.map(e=>esc(e.name)).slice(0,2).join(', ')}</div>` : '<span class="small muted">няма в следващите 2 седмици</span>'],
     ['Риск на сделка', `€${C.risk_eur} <span class="small muted">${C.risk_pct}% от сметката</span>`]];
   if (v0) k.push(['Бектест: снайперът', `<span class="${cls(v0.pnl)}">${eur(v0.pnl)}</span> <span class="small muted">${v0.n} сд. · ${v0.winrate}%</span>`]);
   if (v2) k.push(['Ако влезе 1 сек по-късно', `<span class="${cls(v2.pnl)}">${eur(v2.pnl)}</span> <span class="small muted">${v2.n} сд. · ${v2.winrate}%</span>`]);
   kpiRow(k);
   const P = C.params;
   $('#euNote').innerHTML = `Отделна демо сметка €${C.start_balance.toLocaleString('bg-BG')}, риск <b>${C.risk_pct}%</b> (€${C.risk_eur}) на сделка. ` +
-    `<b>1. Кога стреля:</b> на силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане), инфлацията (CPI) и цените на производител (PPI), плюс седмичните молби за помощ при безработица (Unemployment Claims, в четвъртък), когато излизат сами. Около 4-5 пъти в месеца. Другите новини за USD и EUR са тествани (таблицата долу): дават много сделки, но почти без печалба и с по-голяма просадка. ` +
-    `<b>2. Посока:</b> фактът срещу прогнозата. Долар по-силен от очакваното = продава EUR/USD, по-слаб = купува. ` +
+    `<b>1. Кога стреля:</b> на силните новини на BLS за долара: заплатите (NFP, безработица, почасово заплащане), инфлацията (CPI) и цените на производител (PPI), плюс седмичните молби за помощ при безработица (Unemployment Claims, в четвъртък), когато излизат сами. На <b>AUD/USD</b>: инфлацията (CPI) и работните места на Австралия (фактът от официалното API на ABS). Около 6 сделки в месеца. Другите новини за USD и EUR и новините на Англия, Канада и Нова Зеландия са тествани: дават сделки, но почти без печалба. ` +
+    `<b>2. Посока:</b> фактът срещу прогнозата. Долар по-силен от очакваното = продава EUR/USD, по-слаб = купува. Австралийски долар по-силен от очакваното = купува AUD/USD. ` +
     `<b>3. Вход:</b> ${P.lat} секунда след новината, на истинската цена на брокера (ask при покупка, bid при продажба), затова спредът при новини е вътре в резултата. ` +
     `<b>4. Стоп и трейлинг тейк профит:</b> стоп ${P.sl} пипа. При +${Math.min(P.be,P.trail)} пипа стопът отива на входа, после се плъзга на ${P.trail} пипа зад най-добрата цена. Изход най-късно след ${P.hold/60} мин. ` +
-    `<b>Важно:</b> GitHub пуска бота на всеки 5 мин, а снайперът трябва да влезе за 1 секунда. Затова след всяка новина ботът взима факта от API на BLS (молбите - от FRED) и тиковете на EUR/USD от Dukascopy и записва сделката така, както би я направил снайпер, влязъл 1 сек след новината. На живо това изисква платен новинарски фийд и сървър до брокера.` + (v2 && v5f ? ` Скоростта е всичко: ако влезе 2 секунди по-късно, бектестът пада до ${eur(v2.pnl)}, а при 5 секунди е ${eur(v5f.stats.pnl)}.` : '');
+    `<b>Важно:</b> GitHub пуска бота на всеки 5 мин, а снайперът трябва да влезе за 1 секунда. Затова след всяка новина ботът взима факта от API на BLS (молбите - от FRED, Австралия - от ABS) и тиковете от Dukascopy и записва сделката така, както би я направил снайпер, влязъл 1 сек след новината. На живо това изисква платен новинарски фийд и сървър до брокера.` + (v2 && v5f ? ` Скоростта е всичко: ако влезе 2 секунди по-късно, бектестът пада до ${eur(v2.pnl)}, а при 5 секунди е ${eur(v5f.stats.pnl)}.` : '');
   $('#euNow').innerHTML = `<span class="pulse"></span>Работи от ${fmtT(C.started)} · проверява на всеки 5 мин` + (C.px ? ` · EUR/USD сега <b>${C.px.toFixed(5)}</b>` : '') +
-    (nx ? `<div class="why">Следваща новина: ${fmtT(nx.t)} · ${nx.news.map(e=>esc(e.name)+(e.forecast?' (прогноза '+esc(e.forecast)+')':'')).join(', ')}</div>` : '');
-  $('#euNextT').innerHTML = '<tr><th>Час</th><th>Новини (прогноза)</th></tr>' + ((C.upcoming||[]).length ? C.upcoming.map(u=>`<tr><td style="white-space:nowrap">${fmtT(u.t)}</td><td class="small">${euNews(u.news)}</td></tr>`).join('') : '<tr><td colspan="2" class="muted">Няма новини на BLS в следващите 2 седмици.</td></tr>');
+    (nx ? `<div class="why">Следваща новина: ${fmtT(nx.t)} · ${esc(nx.pair||'EUR/USD')} · ${nx.news.map(e=>esc(e.name)+(e.forecast?' (прогноза '+esc(e.forecast)+')':'')).join(', ')}</div>` : '');
+  $('#euNextT').innerHTML = '<tr><th>Час</th><th>Новини (прогноза)</th></tr>' + ((C.upcoming||[]).length ? C.upcoming.map(u=>`<tr><td style="white-space:nowrap">${fmtT(u.t)}<div class="why">${esc(u.pair||'EUR/USD')}</div></td><td class="small">${euNews(u.news)}</td></tr>`).join('') : '<tr><td colspan="2" class="muted">Няма новини на BLS в следващите 2 седмици.</td></tr>');
   const H = C.history||[];
   $('#euHistT').innerHTML = '<tr><th>Час</th><th>Факт срещу прогноза</th><th>Сделка</th><th class="num">P&L</th></tr>' + (H.length ? H.map(r=>{ const x=r.trade;
-    return `<tr><td style="white-space:nowrap">${fmtT(r.t)}</td><td class="small">${r.news?euNews(r.news):'<span class="muted">чака факта</span>'}</td>` +
+    return `<tr><td style="white-space:nowrap">${fmtT(r.t)}<div class="why">${esc({AUDUSD:'AUD/USD'}[r.pair]||'EUR/USD')}</div></td><td class="small">${r.news?euNews(r.news):'<span class="muted">чака факта</span>'}</td>` +
       `<td class="small">${x?`<span class="side-${x.side}">${x.side==='BUY'?'▲ купува':'▼ продава'}</span> ${x.entry.toFixed(5)} → ${x.exit.toFixed(5)}<div class="why">${esc(x.reason)} · ${pip(x.pips)} · най-добре ${pip(x.best_pips)} · спред ${x.spread} п.</div>`:`<span class="muted">${esc(r.note|| (r.final?'-':'обработва се'))}</span>`}</td>` +
       `<td class="num ${x?cls(x.pnl):''}">${x?eur(x.pnl):''}</td></tr>`; }).join('') : '<tr><td colspan="4" class="muted">Още няма новини след старта. Първата е в таблицата вляво.</td></tr>');
   $('#euBtT').innerHTML = '<tr><th>Вариант</th><th class="num">Сделки</th><th class="num">Печеливши</th><th class="num">P&L (риск €' + C.risk_eur + ')</th><th class="num">Макс. просадка</th><th class="num">PF</th></tr>' +
     V.map(v=>`<tr><td>${esc(v.name)}</td><td class="num">${v.stats.n}</td><td class="num">${v.stats.winrate}%</td><td class="num ${cls(v.stats.pnl)}">${eur(v.stats.pnl)}</td><td class="num">${eur(-v.stats.dd)}</td><td class="num">${v.stats.pf ?? '-'}</td></tr>`).join('') +
-    (B ? `<tr><td colspan="6" class="note">${B.events} новини за USD и EUR от ${fmtD(B.from)} до ${fmtD(B.to)}, за които Dukascopy върна тиковете (част от часовете не дойдоха). Пробата е малка, затова резултатът е ориентир, не гаранция. Спредът при новините е средно 1.4 пипа срещу 0.3 нормално.</td></tr>` : '');
+    (B ? `<tr><td colspan="6" class="note">${B.events} новини за USD и EUR${B.events_au?' и '+B.events_au+' за Австралия':''} от ${fmtD(B.from)} до ${fmtD(B.to)}, за които Dukascopy върна тиковете (част от часовете не дойдоха). Пробата е малка, затова резултатът е ориентир, не гаранция. Спредът при новините е средно 1.4 пипа срещу 0.3 нормално.</td></tr>` : '');
   const bt = V[0] ? V[0].trades.slice().reverse() : [];
   $('#euTrT').innerHTML = '<tr><th>Новина</th><th>Посока</th><th class="num">Вход → изход</th><th>Изход</th><th class="num">P&L</th></tr>' +
-    bt.map(x=>`<tr><td style="white-space:nowrap">${fmtT(x.t)}<div class="why">${(x.news||[]).map(esc).join(', ')}</div></td><td class="side-${x.side}">${x.side==='BUY'?'▲ BUY':'▼ SELL'}<div class="why">${x.lots} лота · спред ${x.spread} п.</div></td>` +
+    bt.map(x=>`<tr><td style="white-space:nowrap">${fmtT(x.t)} <span class="badge">${x.pair==='AUDUSD'?'AUD/USD':'EUR/USD'}</span><div class="why">${(x.news||[]).map(esc).join(', ')}</div></td><td class="side-${x.side}">${x.side==='BUY'?'▲ BUY':'▼ SELL'}<div class="why">${x.lots} лота · спред ${x.spread} п.</div></td>` +
       `<td class="num">${x.entry.toFixed(5)} → ${x.exit.toFixed(5)}</td><td>${esc(x.reason)}<div class="why">${pip(x.pips)} за ${Math.max(0,x.exit_t-x.entry_t)} сек · ${x.r>0?'+':''}${x.r}R</div></td><td class="num ${cls(x.pnl)}">${eur(x.pnl)}</td></tr>`).join('');
   $('#euIdT').innerHTML = '<tr><th>Идея</th><th class="num">Сделки</th><th class="num">Печеливши</th><th class="num">P&L (риск €100)</th><th class="num">Макс. просадка</th></tr>' +
     (C.tested||[]).map(([n,k,w,p,dd])=>`<tr><td>${esc(n)}</td><td class="num">${k}</td><td class="num">${w}%</td><td class="num ${cls(p)}">${eur(p)}</td><td class="num">${dd?eur(-dd):'-'}</td></tr>`).join('') +
@@ -1185,7 +1185,7 @@ function drawEuPath(){
   const C = D.eu, live = (C.history||[]).find(r=>r.trade && r.path && r.path.length), L = live ? {trade:live.trade, path:live.path} : (C.bt && C.bt.last);
   const svg = $('#euPath'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:64,r:16,t:30,b:28};
   if (!L || !L.path.length || Wd < 200) { svg.innerHTML=''; return; }
-  $('#euPathH').textContent = (live ? 'Последната новина на живо' : 'Последната новина от бектеста') + ', секунда по секунда (' + fmtT(L.trade.t) + ')';
+  $('#euPathH').textContent = (live ? 'Последната новина на живо' : 'Последната новина от бектеста') + ', секунда по секунда (' + (L.trade.pair==='AUDUSD'?'AUD/USD':'EUR/USD') + ', ' + fmtT(L.trade.t) + ')';
   const x0 = L.trade.t, pts = L.path.filter(p=>p[0] <= Math.max(L.trade.exit_t + 120, x0 + 180)), T0 = pts[0][0], T1 = pts[pts.length-1][0];
   let lo=Math.min(...pts.map(p=>p[1]), L.trade.sl0), hi=Math.max(...pts.map(p=>p[1]), L.trade.sl0); const pad=(hi-lo)*.08; lo-=pad; hi+=pad;
   const X = t => m.l + (t-T0)/(T1-T0||1)*(Wd-m.l-m.r), Y = v => m.t + (1-(v-lo)/(hi-lo))*(H-m.t-m.b);
@@ -1211,12 +1211,12 @@ function drawEuChart(){
   for (let g=0; g<=4; g++){ const v=lo+(hi-lo)*g/4; s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2a2a"/><text x="${m.l-6}" y="${Y(v)+4}" fill="#9c9c9c" font-size="11" text-anchor="end">${v.toFixed(4)}</text>`; }
   for (let d=Math.ceil(T0/86400)*86400; d<T1; d+=86400) s+=`<text x="${X(d)}" y="${H-8}" fill="#9c9c9c" font-size="11" text-anchor="middle">${new Date(d*1000).toLocaleDateString('bg-BG',{day:'2-digit',month:'2-digit'})}</text>`;
   s+=`<path d="M${bars.map(b=>X(b[0]+150).toFixed(1)+' '+Y(b[4]).toFixed(1)).join(' L')}" fill="none" stroke="#5f9fe0" stroke-width="1.5"/>`;
-  const ev = (C.history||[]).map(r=>r.t).concat((C.upcoming||[]).map(u=>u.t)).filter(t=>t>=T0&&t<=T1);
+  const ev = (C.history||[]).filter(r=>r.pair!=='AUDUSD').map(r=>r.t).concat((C.upcoming||[]).filter(u=>(u.pair||'EUR/USD')==='EUR/USD').map(u=>u.t)).filter(t=>t>=T0&&t<=T1);
   [...new Set(ev)].forEach(t=>{ s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="#e76624" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${X(t)+3}" y="${m.t+10}" fill="#e76624" font-size="10">BLS</text>`; });
   s+=`<line x1="${X(D.generated)}" x2="${X(D.generated)}" y1="${m.t}" y2="${H-m.b}" stroke="#555"/><text x="${X(D.generated)-4}" y="${m.t+10}" fill="#9c9c9c" font-size="10" text-anchor="end">сега</text>`;
   svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML = s;
 }
-// ---------------------------------------------------------------- реплей на EUR/USD снайпера
+// ---------------------------------------------------------------- реплей на снайпера
 const RP = Object.assign({per:'30', from:'', to:'', v:0, dep:10000, risk:1, mode:'fix', speed:1}, JSON.parse(localStorage.getItem('euRp')||'{}'));
 let rpAnim = null, rpInited = false;
 function rpSave(){ RPHOLD = Date.now(); localStorage.setItem('euRp', JSON.stringify(RP)); }
@@ -1244,7 +1244,7 @@ function rpData(){
   let tr = (v.rp||[]).slice();
   if (RP.v === 0) {                                   // сделките на живо след старта на демото
     const seen = new Set(tr.map(x=>x.t));
-    (C.trades||[]).forEach(x=>{ if (!seen.has(x.t)) tr.push({t:x.t, e:x.entry_t, x:x.exit_t, s:x.side==='BUY'?1:-1, r:x.r, p:x.pips, why:x.reason, en:x.entry, ex:x.exit, sp:x.spread, n:(x.news||[]).join(', '), live:1}); });
+    (C.trades||[]).forEach(x=>{ if (!seen.has(x.t)) tr.push({t:x.t, e:x.entry_t, x:x.exit_t, s:x.side==='BUY'?1:-1, r:x.r, p:x.pips, why:x.reason, en:x.entry, ex:x.exit, sp:x.spread, n:(x.news||[]).join(', '), pa:x.pair==='AUDUSD'?'AUD/USD':'EUR/USD', live:1}); });
   }
   tr.sort((a,b)=>a.e-b.e);
   const now = Date.now()/1000;
@@ -1279,14 +1279,14 @@ function rpRun(){
   if (last) rpPath(last, 1); else { $('#rpPath').innerHTML=''; $('#rpPathH').textContent='Цената по време на сделката (пипове от входа)'; }
   const sl = (R.v.params||C.params).sl, minEur = 0.01*sl*10/1.16, r0 = RP.dep*RP.risk/100;
   const before = R.all.filter(x=>x.e<R.a).pop(), after = R.all.find(x=>x.e>R.b), nx = (C.upcoming||[]).find(u=>u.t>Date.now()/1000);
-  $('#rpNote').innerHTML = (R.rows.length ? '' : `<b>В този период снайперът не е стрелял:</b> търгува само силните новини (около 4-5 пъти в месеца). ${before?'Последната сделка преди това е на '+fmtT(before.e)+'. ':''}${nx?'Следващата новина е на '+fmtT(nx.t)+'. ':''}`) +
+  $('#rpNote').innerHTML = (R.rows.length ? '' : `<b>В този период снайперът не е стрелял:</b> търгува само силните новини (около 6 пъти в месеца). ${before?'Последната сделка преди това е на '+fmtT(before.e)+'. ':''}${nx?'Следващата новина е на '+fmtT(nx.t)+'. ':''}`) +
     `Рискът на сделка е ${RP.risk}% ${RP.mode==='fix'?`от вложените €${RP.dep.toLocaleString('bg-BG')}, т.е. винаги ${eur(r0,false)}`:'от текущата сметка, т.е. расте с печалбата и пада със загубата'}. ` +
     (r0 < minEur ? `<b>Внимание:</b> най-малкият лот при брокерите е 0.01, а с ${sl} пипа стоп той рискува около ${eur(minEur,false)}. С депозит €${RP.dep} рискът реално ще е по-голям от ${RP.risk}%. ` : '') +
     `Сделките до ${fmtD(C.bt.to)} са от бектеста на истинските цени на брокера (вход 1 сек след новината), след това са сделките на живо в демото. Миналите резултати не гарантират бъдещите.`;
 }
 function rpTable(R, cur){
   $('#rpT').innerHTML = '<tr><th>Новина</th><th>Посока</th><th class="num">Вход → изход</th><th>Изход</th><th class="num">Риск</th><th class="num">P&L</th><th class="num">Сметката</th></tr>' +
-    R.rows.map((x,i)=>`<tr class="${i===cur?'cur':''}" id="rpRow${i}"><td style="white-space:nowrap">${fmtT(x.t)}${x.live?' <span class="badge">на живо</span>':''}<div class="why">${esc(x.n)}</div></td><td class="side-${x.s>0?'BUY':'SELL'}">${x.s>0?'▲ BUY':'▼ SELL'}</td>` +
+    R.rows.map((x,i)=>`<tr class="${i===cur?'cur':''}" id="rpRow${i}"><td style="white-space:nowrap">${fmtT(x.t)} <span class="badge">${esc(x.pa||'EUR/USD')}</span>${x.live?' <span class="badge">на живо</span>':''}<div class="why">${esc(x.n)}</div></td><td class="side-${x.s>0?'BUY':'SELL'}">${x.s>0?'▲ BUY':'▼ SELL'}</td>` +
       `<td class="num">${x.en.toFixed(5)} → ${x.ex.toFixed(5)}</td><td>${esc(x.why)}<div class="why">${x.p>0?'+':''}${x.p} п. за ${Math.max(0,x.x-x.e)} сек · ${x.r>0?'+':''}${x.r}R</div></td>` +
       `<td class="num">${eur(x.risk,false)}</td><td class="num ${cls(x.pnl)}">${eur(x.pnl)}</td><td class="num">${eur(x.bal,false)}</td></tr>`).join('') ||
     '<tr><td colspan="7" class="muted">Няма сделки в избрания период.</td></tr>';
@@ -1313,7 +1313,7 @@ function rpEq(R, upto){
 function rpPath(x, frac){
   const svg = $('#rpPath'), Wd = svg.clientWidth, H = svg.clientHeight, m = {l:44,r:12,t:24,b:26};
   const P = (D.eu.bt.paths||{})[String(x.t)];
-  $('#rpPathH').textContent = `Цената по време на сделката (пипове от входа): ${fmtT(x.t)}`;
+  $('#rpPathH').textContent = `Цената по време на сделката (пипове от входа): ${esc(x.pa||'EUR/USD')}, ${fmtT(x.t)}`;
   if (!P || RP.v !== 0 || Wd < 150) { svg.innerHTML = `<text x="10" y="30" fill="#9c9c9c" font-size="12">${RP.v!==0?'Анимацията на цената е за сегашния вариант.':'Няма секундни цени за тази сделка.'}</text>`; return; }
   const sl = (D.eu.params||{}).sl || 5, T0 = P[0][0], T1 = P[P.length-1][0], tEnd = T0 + (T1-T0)*frac;
   let lo = Math.min(-sl-1, ...P.map(p=>p[1]*x.s)), hi = Math.max(3, ...P.map(p=>p[1]*x.s)); const pad=(hi-lo)*.08; lo-=pad; hi+=pad;
@@ -1776,7 +1776,7 @@ function highlight(k, scroll){
   if (scroll) { const r=document.querySelector(`#tradesT tr[data-i="${k}"]`); if(r) r.scrollIntoView({block:'center',behavior:'smooth'}); }
 }
 
-const FOOT = {eu:'EUR/USD: тикове bid/ask от Dukascopy, фактът от API на BLS, прогнозата от Forex Factory. Входът 1 сек след новината е симулиран.', ht:'HalfTrend: 15-мин свещи, всяка сделка рискува около €' + D.cfg.risk_eur + '. Новини: календарът на Forex Factory. Time Machine: симулация от собствените свещи на златото за последните 60 дни, не прогноза.', pm:'PMax: 5-мин бари, всяка сделка рискува около €' + D.cfg.risk_eur + '.',
+const FOOT = {eu:'Снайперът: тикове bid/ask от Dukascopy, фактът от API на BLS, FRED и ABS (Австралия), прогнозата от Forex Factory. Входът 1 сек след новината е симулиран.', ht:'HalfTrend: 15-мин свещи, всяка сделка рискува около €' + D.cfg.risk_eur + '. Новини: календарът на Forex Factory. Time Machine: симулация от собствените свещи на златото за последните 60 дни, не прогноза.', pm:'PMax: 5-мин бари, всяка сделка рискува около €' + D.cfg.risk_eur + '.',
   oa:'Order flow (Chris Creamer): 5-мин бари, по €' + D.cfg.risk_eur + ' риск.', ofb:'Order flow с Binance: 5-мин свещи с delta, по €' + D.cfg.risk_eur + ' риск.',
   pa:'Price action: 1-мин бари, по €' + D.cfg.risk_eur + ' риск на сделка.', ga:'Златният алгоритъм: дневни бари, без ливъридж, по 1/3 от сметката на стратегия.'};
 if (!NEWS) $('#foot').textContent = 'Цени: Yahoo Finance GC=F (фючърс на злато, почти 1:1 със спот XAUUSD). ' + ONLY.map(k=>FOOT[k]||'').join(' ') + ' Това е демо: миналите резултати не гарантират нищо.';
