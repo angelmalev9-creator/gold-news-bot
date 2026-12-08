@@ -974,7 +974,7 @@ function live() {
       {k: "ch", l: "Днес", r: 1, f: r => r.ch == null ? "–" : `<span class="${cls(r.ch)}">${pct(r.ch, 2)}</span>`},
       {k: "sp", l: "Последни часове", nosort: 1, f: r => r.spark.length > 1 ? spark(r.spark.map((p, i) => [i, p[1] / r.spark[0][1] - 1]), 110, 30) : ""},
       {k: "t", l: "Време на котировката", f: r => r.t ? `${dtime(r.t)}<div class="xs">${ago((Date.now() - ts(r.t)) / 3.6e6)} · ${esc(r.src || "")}</div>` : "–"},
-      {k: "duk", l: "Двигател (Dukascopy H1)", r: 1, f: r => r.duk ? `${num(r.duk.close, DEC(r.s))}<div class="xs">свещ ${esc(String(r.duk.t).slice(11, 16))} UTC</div>` : "–"},
+      {k: "duk", l: "Двигател (Dukascopy H1)", r: 1, f: r => r.duk ? `${num(r.duk.close, DEC(r.s))}<div class="xs">свещ ${esc(String(r.duk.t).slice(8, 10) + "." + String(r.duk.t).slice(5, 7) + " " + String(r.duk.t).slice(11, 16))} UTC</div>` : "–"},
       {k: "ecb", l: "ЕЦБ референтен", r: 1, f: r => r.ecb ? `${num(r.ecb.rate, DEC(r.s))}<div class="xs">${esc(r.ecb.date)}${r.px ? " · разлика " + pct(r.px / r.ecb.rate - 1, 2) : ""}</div>` : '<span class="xs">не е валута на ЕЦБ</span>'}], rows, {sort: null});
     $("#lv-sub").innerHTML = q ? `Yahoo Finance (около 1 минута закъснение), обновява се на всеки 30 секунди. Втори източник: официалните курсове на ЕЦБ. Злато и сребро са фючърси (COMEX), Nasdaq 100 – индексът.` : `Котировките на живо не са достъпни в момента (${esc(e1 && e1.message)}). Показани са последните свещи на двигателя.`;
     const up = rows.filter(r => r.ch > 0).length, dn = rows.filter(r => r.ch < 0).length, FD = feed();

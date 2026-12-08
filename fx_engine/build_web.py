@@ -55,7 +55,7 @@ def build():
     os.makedirs(os.path.join(OUT, "api"), exist_ok=True)
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
         f.write(tpl)
-    for n in ("loader.js", "config.js", "vercel.json"):
+    for n in ("loader.js", "config.js", "vercel.json", "vercel-build.sh"):
         shutil.copy(os.path.join(SRC, n), os.path.join(OUT, n))
     for n in os.listdir(os.path.join(SRC, "api")):
         shutil.copy(os.path.join(SRC, "api", n), os.path.join(OUT, "api", n))
