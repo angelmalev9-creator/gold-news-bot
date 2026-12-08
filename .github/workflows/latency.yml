@@ -1,0 +1,43 @@
+name: news-latency
+
+# Измерване: колко секунди след американската новина безплатните източници дават новото число.
+# Стартира се 20-50 мин преди новината (на ръка или от cron) и чака самата новина.
+on:
+  workflow_dispatch:
+    inputs:
+      t:
+        description: "Unix време на новината (празно = следващата новина на BLS)"
+        required: false
+      dry:
+        description: "1 = проба на връзките сега, без да чака новината"
+        required: false
+  schedule:
+    - cron: "41 12 10 12 *"
+    - cron: "4 13 10 12 *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-latency
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/latency.py ${{ github.event.inputs.t }}
+        env:
+          DRY: ${{ github.event.inputs.dry }}
+      - run: |
+          git config user.name "gold-bot"
+          git config user.email "gold-bot@users.noreply.github.com"
+          git add data/latency 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "latency: measurement"
+          for i in 1 2 3 4 5 6 7 8 9 10; do git pull -q --rebase && git push -q && break; sleep $((i*5)); done
