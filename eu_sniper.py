@@ -47,6 +47,19 @@ SHOW = [("Снайперът: BLS + молбите за помощ при без
         ("Вход 2 сек след новината", dict(LIVE, lat=2)),
         ("Вход 5 сек след новината", dict(LIVE, lat=5))]
 
+# Идеи, тествани на 1-минутните цени на EUR/USD за годината (12.2025-12.2026, риск €100, вход 1 сек след новината).
+# Филтрите гледат само цените преди новината. Никой не добави пари: вдигат процента печеливши, но режат печелившите сделки.
+TESTED = [("Снайперът без филтри (сделките, за които има 1-мин цени)", 48, 81, 7860, None),
+          ("+ FVG в посоката на сделката (неизпълнен гап на 5 мин, последните 6 ч)", 20, 90, 2742, None),
+          ("+ тренд (цената над/под EMA20 на 1 час)", 26, 88, 3886, None),
+          ("+ ICT premium/discount (купува под средата на вчерашния диапазон)", 24, 75, 4636, None),
+          ("+ място до нивото (поне 10 пипа до вчерашния/днешния връх или дъно)", 35, 80, 6266, None),
+          ("+ прибрана ликвидност (sweep) в последния час преди новината", 5, 100, 780, None),
+          ("+ поне 3 от горните 5 потвърждения", 19, 89, 3092, None),
+          ("ICT/SMC 5 мин без новини: sweep + смяна на структурата + order block", 182, 26, -1168, 3437),
+          ("ICT/SMC 5 мин без новини: breaker block", 186, 24, -3288, 5672),
+          ("ICT Silver Bullet: sweep + FVG между 10 и 11 ч. Ню Йорк", 21, 19, -1411, 1411)]
+
 INV = ("Unemployment Rate", "Unemployment Claims")                   # по-високо = по-слаб долар
 HEAVY = ("Non-Farm Employment Change", "CPI m/m", "Core CPI m/m", "Federal Funds Rate", "Core PCE")
 BLS = {"Non-Farm Employment Change": ("CES0000000001", "chg"),
@@ -385,7 +398,7 @@ def run_step(cfg=gb.CFG, px=None, fx=None):
     hist = sorted(st["done"].values(), key=lambda r: -r["t"])
     return {"params": LIVE, "risk_eur": RISK, "risk_pct": RISK_PCT, "start_balance": START, "started": st["started"],
             "trades": trades, "stats": gb.stats(trades, START), "balance": round(START + sum(t["pnl"] for t in trades), 2),
-            "history": hist[:30], "upcoming": upcoming, "bt": bt, "bars": bars[-400:],
+            "history": hist[:30], "upcoming": upcoming, "bt": bt, "bars": bars[-400:], "tested": TESTED,
             "px": bars[-1][4] if bars else None, "ff_updated": cal.get("updated")}
 
 
