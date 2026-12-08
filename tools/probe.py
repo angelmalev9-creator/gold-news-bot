@@ -1,16 +1,13 @@
-"""Проверка: стига ли GitHub до страниците с факта на новините (за снайпера на EUR/USD)."""
-import time, urllib.request
-URLS = ["https://www.forexfactory.com/calendar?day=dec5.2026",
-        "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
-        "https://www.bls.gov/news.release/empsit.nr0.htm",
-        "https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1m",
-        "https://datafeed.dukascopy.com/datafeed/EURUSD/2026/11/05/13h_ticks.bi5"]
-for u in URLS:
-    t0 = time.time()
-    try:
-        r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Accept": "text/html,application/json,*/*"}), timeout=30)
-        b = r.read()
-        txt = b[:200000].decode("utf-8", "replace")
-        print(u, r.status, len(b), round(time.time() - t0, 1), "s", "calendarComponentStates" in txt, '"actual"' in txt, flush=True)
-    except Exception as e:
-        print(u, "ERR", str(e)[:120], round(time.time() - t0, 1), "s", flush=True)
+"""Проверка: официалното API на BLS (факта на NFP, CPI, PPI) от GitHub."""
+import json, time, urllib.request
+body = json.dumps({"seriesid": ["CES0000000001", "LNS14000000", "CUSR0000SA0", "WPSFD4"], "startyear": "2026", "endyear": "2026"}).encode()
+t0 = time.time()
+try:
+    r = urllib.request.urlopen(urllib.request.Request("https://api.bls.gov/publicAPI/v1/timeseries/data/", data=body,
+                               headers={"Content-Type": "application/json", "User-Agent": "gold-news-bot demo"}), timeout=30)
+    d = json.loads(r.read())
+    print("bls", d.get("status"), d.get("message"), round(time.time() - t0, 1), "s")
+    for s in d["Results"]["series"]:
+        print(s["seriesID"], [(x["year"], x["period"], x["value"], x.get("latest")) for x in s["data"][:3]])
+except Exception as e:
+    print("bls ERR", str(e)[:200])
