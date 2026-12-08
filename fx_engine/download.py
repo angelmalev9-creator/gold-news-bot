@@ -354,9 +354,23 @@ def macro():
     if out:
         with open(os.path.join(C.DATA, "macro.json"), "w") as f:
             json.dump(out, f, separators=(",", ":"))
+        _fetch_log("macro")
     if cot:
         with open(os.path.join(C.DATA, "cot.json"), "w") as f:
             json.dump(cot, f, separators=(",", ":"))
+        _fetch_log("cot")
+
+
+def _fetch_log(key):
+    """Кога последно източникът е дал данни успешно (за таблото: актуалност на източниците)."""
+    p = os.path.join(C.DATA, "fetch_log.json")
+    try:
+        d = json.load(open(p)) if os.path.exists(p) else {}
+    except ValueError:
+        d = {}
+    d[key] = time.strftime("%Y-%m-%d %H:%M:%S+00:00", time.gmtime())
+    with open(p, "w") as f:
+        json.dump(d, f, indent=1)
 
 
 YAHOO = {"EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X", "USDJPY": "JPY=X", "AUDUSD": "AUDUSD=X", "USDCAD": "CAD=X",
@@ -379,6 +393,7 @@ def crosscheck():
     if out:
         with open(os.path.join(C.DATA, "crosscheck.json"), "w") as f:
             json.dump(out, f, separators=(",", ":"))
+        _fetch_log("crosscheck")
 
 
 if __name__ == "__main__":

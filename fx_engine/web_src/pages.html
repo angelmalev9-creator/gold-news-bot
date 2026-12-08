@@ -1,0 +1,68 @@
+    <!-- ПАЗАР НА ЖИВО -->
+    <section class="page" id="p-live">
+      <h2 class="ph">Пазар на живо</h2>
+      <p class="lead">Котировки от два независими източника и графики със свещите, по които работи двигателят. Само за наблюдение – няма връзка с брокер и не се изпращат поръчки.</p>
+      <div class="grid g4" id="lv-kpis"></div>
+      <div class="card mt"><h3>Котировки</h3><p class="sub" id="lv-sub">Зареждане…</p><div id="lv-quotes"></div></div>
+      <div class="card mt">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+          <div><h3>Графика</h3><p class="sub" id="lv-csub" style="margin:0">Свещи bid от Dukascopy (същите, по които се смятат сигналите).</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="lv-sym" class="sel" aria-label="Инструмент"></select>
+            <div class="seg" id="lv-tf"><button data-v="H1" class="on">H1</button><button data-v="D1">D1</button></div>
+            <div class="seg" id="lv-rng"></div></div>
+        </div>
+        <div id="lv-chart" class="chart mt"></div>
+        <div id="lv-state" class="mt"></div>
+      </div>
+    </section>
+
+    <!-- FORWARD TEST -->
+    <section class="page" id="p-forward">
+      <h2 class="ph">Forward testing в реално време</h2>
+      <p class="lead">Всеки час двигателят записва прогнозата на всеки модул за всеки инструмент <b>преди</b> следващата свещ да съществува. Час по-късно прогнозата се сравнява с реалното движение, с разходите. Нищо не се преизчислява назад – това е проверка върху напълно нови данни.</p>
+      <div class="grid g4" id="fw-kpis"></div>
+      <div class="card mt"><h3>Натрупан резултат на живо, базисни точки</h3><p class="sub">Ако всеки източник се следва с равни суми във всички 8 инструмента, след разходите. 100 б.т. = 1%.</p><div id="fw-legend" class="legend"></div><div id="fw-chart" class="chart"></div></div>
+      <div class="card mt"><h3>Надеждност по източник</h3><p class="sub" id="fw-tsub"></p><div id="fw-table"></div></div>
+      <div class="card mt"><h3>История на прогнозите</h3><p class="sub">Последните часове: какво прогнозира двигателят и мнозинството от модулите и какво се случи после.</p>
+        <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center"><label class="small muted" for="fw-sym">Инструмент</label><select id="fw-sym" class="sel"></select></div>
+        <div id="fw-hist"></div></div>
+    </section>
+
+    <!-- АГЕНТИ -->
+    <section class="page" id="p-agents">
+      <h2 class="ph">Състояние на агентите</h2>
+      <p class="lead">Системата е верига от самостоятелни Python агенти, които се пускат автоматично в GitHub Actions. Тук се вижда какво е направил всеки при последното пускане.</p>
+      <div class="grid g3" id="ag-cards"></div>
+      <div class="card mt"><h3>Агент за режима – сега</h3><p class="sub">Тренд или диапазон, спокоен или бурен пазар, и решението на централния двигател по инструменти.</p><div id="ag-regime"></div></div>
+      <div class="card mt"><h3>Скептикът – присъди</h3><p class="sub">Кой модул е допуснат до решенията и защо останалите са отхвърлени.</p><div id="ag-skeptic"></div></div>
+    </section>
+
+    <!-- НОВИНИ И МАКРО -->
+    <section class="page" id="p-news">
+      <h2 class="ph">Икономически новини и макро данни</h2>
+      <p class="lead">Календар на събитията, официални съобщения на централните банки, лихви и позициониране на големите участници. Използват се за изследване и от модулите „Новини“, „Фундамент“ и „COT“.</p>
+      <div class="card"><h3>Икономически календар</h3><p class="sub" id="nw-csub">Forex Factory: средни и силни събития за валутите на инструментите.</p><div id="nw-cal"></div></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Централни банки – съобщения</h3><p class="sub">Последните прессъобщения на Фед и ЕЦБ (официални RSS канали).</p><div id="nw-cb"></div></div>
+        <div class="card"><h3>Лихви на централните банки</h3><p class="sub">BIS, официалните лихвени проценти. Разликата между тях определя суапа и кери стратегията.</p><div id="nw-pol-legend" class="legend"></div><div id="nw-pol" class="chart"></div></div>
+      </div>
+      <div class="card mt"><h3>САЩ: 2-год. лихва и реална 10-год. лихва</h3><p class="sub">FRED, %.</p><div id="nw-us-legend" class="legend"></div><div id="nw-us" class="chart"></div></div>
+      <div class="card mt"><h3>Позициониране (CFTC COT)</h3><p class="sub">Нетна позиция на големите спекуланти като % от отворения интерес и спрямо последните 3 години (0 = най-къси, 100 = най-дълги).</p><div id="nw-cot"></div></div>
+    </section>
+
+    <!-- ИЗТОЧНИЦИ И РАЗХОДИ -->
+    <section class="page" id="p-infra">
+      <h2 class="ph">Източници на данни и разходи</h2>
+      <p class="lead">Всички източници са безплатни и без API ключ. Инфраструктурата работи на безплатните планове. Никъде не се използва Claude или друг изкуствен интелект.</p>
+      <div class="grid g4" id="in-kpis"></div>
+      <div class="card mt"><h3>Източници на данни</h3><p class="sub" id="in-ssub"></p><div id="in-src"></div></div>
+      <div class="card mt"><h3>Инфраструктура и месечни разходи</h3><p class="sub" id="in-csub"></p><div id="in-cost"></div></div>
+      <div class="card mt"><h3>Как е изградена платформата</h3>
+        <ol class="steps">
+          <li><b>Python двигател (GitHub Actions, всеки час)</b>Сваля цените, проверява данните, пуска автоматичните тестове (36), PAPER стъпка, forward test и подготвя пакет с резултатите. Всяка неделя – пълно изследване. Отделен процес, без сървър и без разходи.</li>
+          <li><b>Supabase (база данни)</b>Изтегля пакета всеки час (edge функция по график) и пази историята: свещи, прогнози, резултати, версии, тестове.</li>
+          <li><b>Vercel (този сайт)</b>Чете от Supabase и показва котировки на живо през малки функции с кеш. При проблем с базата чете директно от GitHub.</li>
+          <li><b>Само PAPER</b>Няма брокерски API, ключове за търговия или реални поръчки никъде в системата.</li>
+        </ol></div>
+    </section>
+
