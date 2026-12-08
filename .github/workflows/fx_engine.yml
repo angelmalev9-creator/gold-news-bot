@@ -89,7 +89,9 @@ jobs:
           ls -la data/fx data/fx/recent
       - name: Research (full)
         if: github.event_name != 'schedule' || github.event.schedule == '30 4 * * 0'
-        run: python -m fx_engine.research
+        run: |
+          python -m fx_engine.research
+          python -m fx_engine.results_md
       - name: Paper step + dashboard
         run: |
           python -m fx_engine.paper
@@ -99,7 +101,7 @@ jobs:
         run: |
           git config user.name "fx-engine"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/fx data/fx_engine engine.html 2>/dev/null || true
+          git add -A data/fx data/fx_engine engine.html fx_engine/RESULTS.md 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -qm "fx-engine: $(date -u +'%Y-%m-%d %H:%M') UTC"
           B=${{ github.ref_name }}
