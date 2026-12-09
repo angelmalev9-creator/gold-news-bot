@@ -49,6 +49,14 @@ p{max-width:70ch;color:var(--dim);margin:0 0 12px}
 .note{border-left:3px solid var(--pink);padding:4px 0 4px 14px;color:var(--ink);max-width:70ch}
 .row3{display:grid;grid-template-columns:minmax(0,15em) repeat(3,minmax(0,1fr));gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.row3 .n{font-weight:600}.row3 .n small,.c small{display:block;font-weight:400;color:var(--dim);font-size:13px}.c b{font-size:22px;white-space:nowrap}.mini{height:6px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:4px}.mini i{display:block;height:100%;border-radius:3px}
 @media(max-width:600px){.row3{grid-template-columns:repeat(3,minmax(0,1fr))}.row3 .n{grid-column:1/-1}}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;margin-top:18px}
+.card{background:var(--panel);border-radius:12px;padding:18px 18px 10px}
+.card h3{margin:0 0 6px;font-size:20px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--dim)}
+.sum i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.sum b{font-size:16px;margin-left:4px}.sum small{margin-left:4px;font-size:13px}
+.fig{position:relative;min-height:260px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.legend.big{font-size:15px;color:var(--ink)}
 footer{color:var(--dim);font-size:14px}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 5em}.row .axis{grid-column:1/-1;order:3}}
 </style>
@@ -63,18 +71,24 @@ footer{color:var(--dim);font-size:14px}
 <section class="band">
   <h2>Къде сме сега</h2>
   <div class="status">
-    <div class="st"><b>Сваляне на данни</b><small>5-минутни свещи 2019-2026, 72 пазаро-години</small><div class="bar"><i style="width:90%"></i></div><small>65 от 72 готови · обновено 13:30</small></div>
+    <div class="st"><b>Сваляне на данни</b><small>5-минутни свещи 2019-2026, 72 пазаро-години</small><div class="bar"><i style="width:90%"></i></div><small>65 от 72 готови · обновено 13:45</small></div>
     <div class="st"><b>5 стратегии</b><small>написани и тествани на 9 пазара</small><div class="bar"><i style="width:100%"></i></div></div>
     <div class="st"><b>Пълен тест</b><small>параметри от 2019-2022, проверка на 2023-2026</small><div class="bar"><i style="width:90%"></i></div><small>предварителен готов, окончателен след досвалянето</small></div>
   </div>
 </section>
 
 <section class="band">
-  <h2>Предварително: FVG печели на злато и индекси, губи на валутите</h2>
-  <p>65 от 72 пазаро-години. Параметрите са избрани само на 2019-2022, а числата са от 2023-2026, които стратегиите не са „виждали“. R на сделка = печалба в рискове (1R = колкото рискуваш до стопа), след спред, комисионна и приплъзване.</p>
-  <div class="rows" id="rows"></div>
-  <div class="legend"><span style="--c:#8fd3ff">на печалба</span><span style="--c:#ff5c8a">на загуба</span></div>
-  <p class="note" style="margin-top:18px">Единственото на плюс е „FVG по тенденцията“ в нюйоркската сесия, и то само на злато и индекси. Държи при 16 варианта на настройките и при двойни разходи. Стратегията от видеото засега губи навсякъде. Окончателните числа идват след досвалянето на данните.</p>
+  <h2>Крива на печалбата: FVG печели на злато и индекси, губи на валутите</h2>
+  <p>Натрупани R след разходите, месец по месец, 2019-2026. Вляво от пунктира са годините, на които са избрани настройките. Вдясно (2023-2026) е честната проверка върху данни, които стратегията не е „виждала“. 1R = колкото рискуваш до стопа.</p>
+  <div class="legend big"><span style="--c:#c9a8ff">Валути (5 двойки)</span><span style="--c:#ffd166">Злато</span><span style="--c:#8fd3ff">Индекси (Nasdaq, S&amp;P 500, DAX)</span></div>
+  <div class="charts" id="charts"></div>
+  <p class="note" style="margin-top:18px">Единственото на плюс е „FVG по тенденцията“ в нюйоркската сесия, и то само на злато и индекси. Държи при 16 варианта на настройките и при двойни разходи. Стратегията от видеото губи навсякъде. Числата са предварителни (65 от 72 пазаро-години).</p>
+</section>
+
+<section class="band">
+  <h2>Как изглежда една сделка</h2>
+  <p>Последните сделки на „FVG по тенденцията“: 5-минутни свещи, FVG зоната е очертана, линиите са вход, стоп и цел (3R). Часът е по Ню Йорк.</p>
+  <div class="charts" id="ex"></div>
 </section>
 
 <section class="band">
@@ -88,15 +102,37 @@ footer{color:var(--dim);font-size:14px}
 
 <script>
 {
-const R=[
- {n:"FVG по тенденцията",d:"NY сесия, вход на ръба на FVG, цел 3R",v:[-.018,.184,.123],k:[4480,1130,3098]},
- {n:"Opening range + FVG",d:"пробив на първите 15 мин. в Ню Йорк",v:[-.089,-.012,.037],k:[1747,338,923]},
- {n:"Inverse FVG",d:"пробита FVG сменя ролята си",v:[-.182,-.102,-.117],k:[1063,399,1677]},
- {n:"Silver Bullet (ICT)",d:"10-11 ч. NY, обир на ликвидност + FVG",v:[-.229,-.300,-.113],k:[270,30,142]},
- {n:"Order flow (видеото)",d:"пробив и задържане отвъд вчерашната стойност",v:[-.351,-.477,-.127],k:[77,20,174]}
-];
-const M=["Валути","Злато","Индекси"],f=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2)+'R';
-document.getElementById('rows').innerHTML=R.map(r=>`<div class="row3"><div class="n">${r.n}<small>${r.d}</small></div>${r.v.map((x,i)=>`<div class="c"><small>${M[i]} · ${r.k[i]} сд.</small><b class="${x>=0?'pos':'neg'}">${f(x)}</b><div class="mini"><i style="width:${Math.min(100,Math.abs(x)/.5*100)}%;background:${x>=0?'#8fd3ff':'#ff5c8a'}"></i></div></div>`).join('')}</div>`).join('');
+const SRC='https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/claude/project-thread-pvdvf2/fvg/page/data.json';
+fetch(SRC+'?t='+Date.now()).then(r=>r.json()).then(D=>{const NS='http://www.w3.org/2000/svg',COL={"Валути":"#c9a8ff","Злато":"#ffd166","Индекси":"#8fd3ff"};
+const fx=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2)+'R';
+const ch=document.getElementById('charts');
+ch.innerHTML=D.strategies.map((st,k)=>`<div class="card"><h3>${st.name}</h3><div class="sum">${Object.entries(st.curves).map(([g,v])=>`<span><i style="background:${COL[g]}"></i>${g} <b class="${v.oos_avg>=0?'pos':'neg'}">${fx(v.oos_avg)}</b><small>/сделка, ${v.oos_n} сд.</small></span>`).join('')}</div><div class="fig"><svg id="eq${k}"></svg></div></div>`).join('');
+function drawEq(svg,st){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const pl=44,pr=10,pt=10,pb=24;
+ const ms=[...new Set(Object.values(st.curves).flatMap(v=>v.m))].sort(),ix=Object.fromEntries(ms.map((m,i)=>[m,i]));
+ const all=Object.values(st.curves).flatMap(v=>v.c).concat([0]),lo=Math.min(...all),hi=Math.max(...all),sp=(hi-lo)||1;
+ const X=i=>pl+i/(ms.length-1||1)*(W-pl-pr),Y=v=>pt+(hi-v)/sp*(H-pt-pb);
+ let o='';const oi=ix['2023-01']??ms.findIndex(m=>m>='2023-01');
+ if(oi>=0)o+=`<rect x="${X(oi)}" y="${pt}" width="${W-pr-X(oi)}" height="${H-pt-pb}" fill="rgba(143,211,255,.07)"/><line x1="${X(oi)}" x2="${X(oi)}" y1="${pt}" y2="${H-pb}" stroke="#a9bdd3" stroke-dasharray="4 4"/><text x="${X(oi)+6}" y="${pt+14}" fill="#a9bdd3" font-size="12">проверка</text>`;
+ o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.35)"/>`;
+ for(const v of [hi,lo]) if(Math.abs(v)>sp*.08) o+=`<text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" fill="#a9bdd3" font-size="12">${v>0?'+':''}${Math.round(v)}R</text>`;
+ o+=`<text x="${pl-6}" y="${Y(0)+4}" text-anchor="end" fill="#a9bdd3" font-size="12">0</text>`;
+ if(W>520)for(const y of ['2019','2021','2023','2025']){const i=ms.findIndex(m=>m.startsWith(y));if(i>=0)o+=`<text x="${X(i)}" y="${H-6}" fill="#a9bdd3" font-size="12">${y}</text>`}
+ for(const [g,v] of Object.entries(st.curves))o+=`<polyline fill="none" stroke="${COL[g]}" stroke-width="2.2" stroke-linejoin="round" points="${v.m.map((m,i)=>X(ix[m]).toFixed(1)+','+Y(v.c[i]).toFixed(1)).join(' ')}"/>`;
+ svg.innerHTML=o}
+const exEl=document.getElementById('ex');
+exEl.innerHTML=D.examples.map((e,k)=>`<div class="card"><h3>${({XAUUSD:'Злато',NAS100:'Nasdaq 100',EURUSD:'EUR/USD'})[e.sym]||e.sym} · ${e.day} · ${e.dir>0?'покупка':'продажба'}</h3><div class="sum"><span>резултат <b class="${e.r>=0?'pos':'neg'}">${fx(e.r)}</b></span></div><div class="fig"><svg id="cx${k}"></svg></div></div>`).join('');
+function drawEx(svg,e){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const pl=8,pr=62,pt=10,pb=22,n=e.o.length;
+ const lo=Math.min(...e.l,e.stop,e.tp),hi=Math.max(...e.h,e.stop,e.tp),sp=hi-lo||1;
+ const X=i=>pl+(i+.5)/n*(W-pl-pr),Y=v=>pt+(hi-v)/sp*(H-pt-pb),bw=Math.max(1.5,(W-pl-pr)/n*.6);
+ let o=`<rect x="${X(e.zi)-bw}" y="${Y(e.zone[1])}" width="${W-pr-X(e.zi)+bw}" height="${Math.max(2,Y(e.zone[0])-Y(e.zone[1]))}" fill="rgba(255,209,102,.22)" stroke="#ffd166" stroke-width="1"/>`;
+ o+=`<text x="${X(e.zi)}" y="${Y(e.zone[1])-4}" fill="#ffd166" font-size="12">FVG</text>`;
+ for(const [v,c,t] of [[e.tp,'#8fd3ff','цел'],[e.entry,'#ffffff','вход'],[e.stop,'#ff5c8a','стоп']])o+=`<line x1="${X(e.zi)}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="5 4"/><text x="${W-pr+6}" y="${Y(v)+4}" fill="${c}" font-size="12">${t}</text>`;
+ for(let i=0;i<n;i++){const up=e.c[i]>=e.o[i],c=up?'#8fd3ff':'#ff5c8a';o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(e.h[i])}" y2="${Y(e.l[i])}" stroke="${c}"/><rect x="${X(i)-bw/2}" y="${Y(Math.max(e.o[i],e.c[i]))}" width="${bw}" height="${Math.max(1,Math.abs(Y(e.o[i])-Y(e.c[i])))}" fill="${c}"/>`}
+ for(let i=0;i<n;i+=(W>520?12:24))o+=`<text x="${X(i)}" y="${H-6}" fill="#a9bdd3" font-size="12" text-anchor="middle">${e.t[i]}</text>`;
+ svg.innerHTML=o}
+const drawAll=()=>{D.strategies.forEach((st,k)=>drawEq(document.getElementById('eq'+k),st));D.examples.forEach((e,k)=>drawEx(document.getElementById('cx'+k),e))};
+const ro=new ResizeObserver(drawAll);ro.observe(document.body);drawAll();
+}).catch(()=>{document.getElementById('charts').textContent='Данните не се заредиха. Опитай пак след малко.'});
 const U=[
  ["FVG по тенденцията","Празнина между свещ 1 и свещ 3 на 5 минути, в посоката на часовата тенденция, в лондонската или нюйоркската сесия. Лимитен вход на ръба или в средата, стоп зад свещ 1, цел 1.5-3R."],
  ["Silver Bullet (ICT)","Между 10 и 11 ч. Ню Йорк: първо цената обира върха или дъното от 8:30-10:00, после първата FVG в обратна посока е входът. Стоп зад екстремума."],
