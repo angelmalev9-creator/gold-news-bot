@@ -26,7 +26,7 @@ for name, (fn, spec) in E.STRATS.items():
     # примерни сделки: последната сделка на злато и на Nasdaq за първата стратегия
     if name == "FVG по тенденцията":
         for s in ["XAUUSD", "NAS100", "EURUSD"]:
-            d = data[s]; trades = E.simulate(d, st[s], p["rr"], E.COST[s])
+            d = data[s]; trades = E.sim(d, st[s], p, E.COST[s])
             setups = {x[0]: x for x in st[s]}
             # намираме няколко последни сетъпа, които са сделки
             days = {t[1]: t for t in trades}
@@ -42,5 +42,7 @@ for name, (fn, spec) in E.STRATS.items():
                         "t": [str(x)[11:16] for x in c.ts.dt.tz_convert("America/New_York")],
                         "o": c.o.round(5).tolist(), "h": c.h.round(5).tolist(), "l": c.l.round(5).tolist(), "c": c.c.round(5).tolist()})
                     break
+mp = f"{E.ROOT}/fvg/page/meta.json"
+if os.path.exists(mp): out["meta"] = json.load(open(mp))
 json.dump(out, open(f"{E.ROOT}/fvg/page/data.json", "w"), ensure_ascii=False)
 print("ok", [(s["name"], {g: v["c"][-1] for g, v in s["curves"].items()}) for s in out["strategies"]], [(x["sym"], x["day"], x["r"]) for x in out["examples"]])

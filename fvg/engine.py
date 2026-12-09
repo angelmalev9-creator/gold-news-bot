@@ -181,7 +181,8 @@ STRATS = {
 
 # ---------- симулатор ----------
 
-def simulate(df, setups, rr, cost, max_per_day=2, flip=False, rng=None):
+def simulate(df, setups, rr, cost, max_per_day=2, flip=False, rng=None, pen=0.0):
+    """pen: лимитът се пълни само ако цената мине с pen отвъд него (опашката пред нас), вход пак на нивото."""
     """Връща списък сделки: (година, ден, R нето, R бруто, посока)."""
     h, l, c, mins, day, year = df.h.values, df.l.values, df.c.values, df.mins.values, df.day.values, df.year.values
     n = len(df)
@@ -204,7 +205,7 @@ def simulate(df, setups, rr, cost, max_per_day=2, flip=False, rng=None):
         # чакаме пълнене
         j = i0 + 1; fill = -1
         while j < n and j <= exp and day[j] == d0 and mins[j] < 960:
-            if (fd == 1 and l[j] <= e) or (fd == -1 and h[j] >= e):
+            if (fd == 1 and l[j] <= e - pen) or (fd == -1 and h[j] >= e + pen):
                 fill = j; break
             j += 1
         if fill < 0:
@@ -378,4 +379,6 @@ def sim(df, setups, p, cost, flip=False, rng=None):
     if "exit" in p:
         return simulate_trail(df, setups, cost, flip=flip, rng=rng or np.random.default_rng(0),
                               trail=p["exit"] == "trail", rr=None if p["exit"] == "trail" else 2.0)
-    return simulate(df, setups, p["rr"], cost, flip=flip, rng=rng)
+    # вход с лимит: на bid данни купувачът се пълни чак когато ask стигне нивото -> искаме цената да мине
+    # отвъд нивото с половината от разходите (~спреда). Само докосване не е достатъчно.
+    return simulate(df, setups, p["rr"], cost, flip=flip, rng=rng, pen=0.5 * cost)

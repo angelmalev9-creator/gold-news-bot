@@ -71,23 +71,23 @@ footer{color:var(--dim);font-size:14px}
 <section class="band">
   <h2>Къде сме сега</h2>
   <div class="status">
-    <div class="st"><b>Сваляне на данни</b><small>5-минутни свещи 2019-2026, 72 пазаро-години</small><div class="bar"><i style="width:90%"></i></div><small>65 от 72 готови · обновено 13:45</small></div>
+    <div class="st"><b>Сваляне на данни</b><small>5-минутни свещи 2019-2026, 72 пазаро-години</small><div class="bar"><i style="width:100%"></i></div><small id="s0">65 от 72 готови</small></div>
     <div class="st"><b>5 стратегии</b><small>написани и тествани на 9 пазара</small><div class="bar"><i style="width:100%"></i></div></div>
-    <div class="st"><b>Пълен тест</b><small>параметри от 2019-2022, проверка на 2023-2026</small><div class="bar"><i style="width:90%"></i></div><small>предварителен готов, окончателен след досвалянето</small></div>
+    <div class="st"><b>Пълен тест</b><small>параметри от 2019-2022, проверка на 2023-2026</small><div class="bar"><i style="width:100%"></i></div><small id="s2">предварителен готов</small></div>
   </div>
 </section>
 
 <section class="band">
-  <h2>Крива на печалбата: FVG печели на злато и индекси, губи на валутите</h2>
+  <h2 id="hl">Крива на печалбата: FVG печели на злато и индекси, губи на валутите</h2>
   <p>Натрупани R след разходите, месец по месец, 2019-2026. Вляво от пунктира са годините, на които са избрани настройките. Вдясно (2023-2026) е честната проверка върху данни, които стратегията не е „виждала“. 1R = колкото рискуваш до стопа.</p>
   <div class="legend big"><span style="--c:#c9a8ff">Валути (5 двойки)</span><span style="--c:#ffd166">Злато</span><span style="--c:#8fd3ff">Индекси (Nasdaq, S&amp;P 500, DAX)</span></div>
   <div class="charts" id="charts"></div>
-  <p class="note" style="margin-top:18px">Единственото на плюс е „FVG по тенденцията“ в нюйоркската сесия, и то само на злато и индекси. Държи при 16 варианта на настройките и при двойни разходи. Стратегията от видеото губи навсякъде. Числата са предварителни (65 от 72 пазаро-години).</p>
+  <p class="note" id="note" style="margin-top:18px">Зареждам…</p>
 </section>
 
 <section class="band">
   <h2>Как изглежда една сделка</h2>
-  <p>Последните сделки на „FVG по тенденцията“: 5-минутни свещи, FVG зоната е очертана, линиите са вход, стоп и цел (3R). Часът е по Ню Йорк.</p>
+  <p>Последните сделки на „FVG по тенденцията“: 5-минутни свещи, FVG зоната е очертана, линиите са вход, стоп и цел (3R). Лимитът се брои за изпълнен само ако цената мине отвъд него. Часът е по Ню Йорк.</p>
   <div class="charts" id="ex"></div>
 </section>
 
@@ -104,6 +104,7 @@ footer{color:var(--dim);font-size:14px}
 {
 const SRC='https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/claude/project-thread-pvdvf2/fvg/page/data.json';
 fetch(SRC+'?t='+Date.now()).then(r=>r.json()).then(D=>{const NS='http://www.w3.org/2000/svg',COL={"Валути":"#c9a8ff","Злато":"#ffd166","Индекси":"#8fd3ff"};
+if(D.meta){const m=D.meta;document.getElementById('s0').textContent=m.status[0];document.getElementById('s2').textContent=m.status[2];document.getElementById('hl').textContent=m.headline;document.getElementById('note').textContent=m.note}
 const fx=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2)+'R';
 const ch=document.getElementById('charts');
 ch.innerHTML=D.strategies.map((st,k)=>`<div class="card"><h3>${st.name}</h3><div class="sum">${Object.entries(st.curves).map(([g,v])=>`<span><i style="background:${COL[g]}"></i>${g} <b class="${v.oos_avg>=0?'pos':'neg'}">${fx(v.oos_avg)}</b><small>/сделка, ${v.oos_n} сд.</small></span>`).join('')}</div><div class="fig"><svg id="eq${k}"></svg></div></div>`).join('');
