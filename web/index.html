@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FX Engine · платформа за изследване (PAPER)</title>
+<title>FX ENGINE · PAPER симулатор</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23047857'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='800' text-anchor='middle' fill='white'%3EFX%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#047857">
 <style>
 :root{
   color-scheme:light;
@@ -145,6 +147,21 @@ code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:
 tr.sel td{background:var(--accent-soft)}
 .acc-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
 .acc-h h3{margin:0}
+
+/* Разпознаваем вид: изумрудена тема и голямо име, за да не се бърка с другите ботове */
+:root{--bg:#dcefe7;--brand:#047857;--brand-2:#065f46;--brand-3:#0f766e}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1f1a}}
+.side{background:linear-gradient(180deg,#053d31,#064e3b 55%,#0b3d39);border-right:none}
+.side .brand b{color:#fff;font-size:17px;letter-spacing:.02em} .side .brand span{color:#9fd8c3}
+.side .logo{width:38px;height:38px;font-size:15px;background:#fff;color:var(--brand);border-radius:10px}
+.side .nav a{color:#cdeadf} .side .nav a:hover{background:rgba(255,255,255,.09);color:#fff}
+.side .nav a.on{background:rgba(255,255,255,.17);color:#fff}
+.side .nav .sep{color:#8cc9b5} .side .foot{color:#9fd8c3} .side .foot a{color:#e6fff5}
+.mast{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 32px;color:#fff;
+  background:linear-gradient(100deg,var(--brand-2),var(--brand) 55%,var(--brand-3))}
+.mast .nm{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:.06em}
+.mast .tg{font-size:13px;font-weight:600;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.16);white-space:nowrap}
+@media (max-width:760px){.side{border-bottom:none}.mast{padding:12px 16px;gap:10px}.mast .nm{font-size:26px}}
 </style>
 <script src="/config.js"></script>
 <script src="/loader.js"></script>
@@ -174,6 +191,7 @@ tr.sel td{background:var(--accent-soft)}
     <div class="foot" id="foot"></div>
   </aside>
   <main class="main">
+    <div class="mast"><span class="nm">FX ENGINE</span><span class="tg">PAPER симулатор · без реални пари</span></div>
     <div class="top">
       <h1 id="title">Обзор</h1>
       <span class="pill paper" title="Само симулация. Няма връзка с брокер и не се изпращат реални поръчки.">● PAPER режим · без реални пари</span>
