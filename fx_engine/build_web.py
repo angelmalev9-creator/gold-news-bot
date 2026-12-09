@@ -20,6 +20,13 @@ CSS = """
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;font-size:13px;padding:5px 11px;border:none;background:var(--surface);color:var(--text-2);cursor:pointer}
 .seg button+button{border-left:1px solid var(--border)} .seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:4px 0 14px}
+.ctl label{font-size:13px;color:var(--text-2);display:inline-flex;gap:8px;align-items:center}
+.inp{font:inherit;width:110px;padding:5px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.why{font-size:12.5px;line-height:1.45;color:var(--text-2);max-width:560px}
+tr.sel td{background:var(--accent-soft)}
+.acc-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.acc-h h3{margin:0}
 """
 
 REFRESH = """

@@ -41,4 +41,6 @@
     try { return await sb("fx_meta"); } catch (e) { const b = await raw("bundle.json"); return {generated: b.generated}; }
   };
   window.FX_DB_USAGE = () => sb("fx_usage");
+  let SIMP = null;
+  window.FX_SIM = function () { return SIMP || (SIMP = raw("sim.json").catch(e => { SIMP = null; throw e; })); };
 })();

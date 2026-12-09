@@ -110,6 +110,8 @@ def update(state, fc, spreads, now):
                         bs[1] += int(d * ret > 0)
                     bs[2] = round(bs[2] + net, 3)
                     port.setdefault(src, []).append(net)
+        if prev and pd.Timestamp(f["t"]) <= pd.Timestamp(prev["t"]):
+            continue        # няма нова свещ: прогнозата за тази свещ вече е записана, чакащият ѝ разход се пази
         # нова прогноза (разходът се плаща, ако посоката се сменя спрямо предишната)
         hc = half_cost_bps(sym, f["close"], spreads.get(sym, 0.0))
         cost = {}
@@ -132,9 +134,46 @@ def update(state, fc, spreads, now):
         s["psum"] = round(s["psum"] + v, 4)
         s["psq"] = round(s["psq"] + v * v, 4)
         s["daily"][day] = round(s["daily"].get(day, 0.0) + v, 3)
-    row["forecasts"] = {sym: {"t": f["t"], "close": f["close"], "dirs": {k: v for k, v in f["dirs"].items() if v}}
-                        for sym, f in fc.items()}
+    row["forecasts"] = {sym: {"t": last[sym]["t"], "close": last[sym]["close"], "regime": last[sym].get("regime"),
+                              "dirs": {k: v for k, v in last[sym]["dirs"].items() if v}}
+                        for sym in fc if sym in last}
     return row
+
+
+def sources_in(rows):
+    """Всички източници, срещани в лога (гласовете в items са пълни - и нулевите)."""
+    out = set()
+    for r in rows:
+        for it in r.get("items", []):
+            out |= set(it.get("dirs", {}))
+        for f in r.get("forecasts", {}).values():
+            out |= set(f.get("dirs", {}))
+    return out
+
+
+def replay(rows, spread_at, srcs=None):
+    """Пресмята статистиката наново от записаните прогнози (без да ги променя): същите посоки и цени,
+    разходите - от спреда на съответната свещ. Връща (stats, last, новите редове за лога)."""
+    srcs = sorted(srcs or sources_in(rows))
+    st = {"stats": {}, "last": {}}
+    reg = {(it["sym"], it["t0"]): it.get("regime") for r in rows for it in r.get("items", [])}
+    out = []
+    for r in rows:
+        fc = {sym: {"t": f["t"], "close": f["close"], "regime": f.get("regime") or reg.get((sym, f["t"])),
+                    "dirs": {k: int(f["dirs"].get(k, 0)) for k in srcs}} for sym, f in r.get("forecasts", {}).items()}
+        st["model"] = r.get("model")
+        new = update(st, fc, {sym: spread_at(sym, f["t"]) for sym, f in fc.items()}, pd.Timestamp(r["t_eval"]))
+        out.append({**r, "port": new["port"]})
+    return st["stats"], st["last"], out
+
+
+def _spread_at(sym, t):
+    try:
+        sp = D.load_h1(sym).spread
+        t = pd.Timestamp(t)
+        return float(sp.loc[t]) if t in sp.index else float(sp[sp.index <= t].iloc[-1])
+    except Exception:
+        return 0.0
 
 
 MIN_HOURS = 50          # под толкова оценени часа t-статистиката не се смята за доказателство
@@ -193,6 +232,16 @@ def main():
         except Exception:
             spreads[sym] = 0.0
     state["n_sym"] = len(an)
+    if state.get("cost_fix") != 1 and os.path.exists(LOG):
+        # еднократно: при свещ без промяна чакащият разход се губеше (поправено в update); статистиката
+        # се пресмята наново от записаните прогнози - посоките и цените не се променят
+        rows = [json.loads(x) for x in open(LOG, encoding="utf-8").read().splitlines() if x.strip()]
+        if rows:
+            state["stats"], state["last"], rows2 = replay(rows, _spread_at)
+            with open(LOG, "w", encoding="utf-8") as f:
+                f.write("\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in rows2) + "\n")
+            print(f"forward: статистиката е пресметната наново от {len(rows)} записани часа (поправка на разходите)")
+        state["cost_fix"] = 1
     row = update(state, forecasts(an), spreads, now)
     state["updated"] = str(now)
     state["summary"] = summary(state)
