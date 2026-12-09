@@ -1,9 +1,10 @@
 /* ====================== уеб платформа: допълнителни страници (вмъква се от build_web.py) ====================== */
-const WEB_TITLES = {live: "Пазар на живо", forward: "Forward test", agents: "Агенти", news: "Новини и макро", infra: "Източници и разходи"};
+const WEB_TITLES = {sim: "PAPER симулатор", live: "Пазар на живо", forward: "Forward test", agents: "Агенти", news: "Новини и макро", infra: "Източници и разходи"};
 const API = path => fetch(path, {cache: "no-store"}).then(r => r.ok ? r.json() : Promise.reject(new Error(path + ": HTTP " + r.status)));
 const DEC = s => /JPY|XAU|NAS|XAG/.test(s) ? (/XAG/.test(s) ? 3 : 2) : 5;
 const FWN = D.forward || {}, FWS = FWN.summary || [];
 const ENG = "ДВИГАТЕЛ", BH = "КУПИ И ДРЪЖ";
+const HFMT = t => new Date(t).toLocaleString("bg-BG", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "UTC"}) + " UTC";
 const segInit = (host, vals, cur, cb) => { host.innerHTML = vals.map(v => `<button data-v="${esc(v[0])}" class="${v[0] == cur ? "on" : ""}">${esc(v[1])}</button>`).join("");
   host.querySelectorAll("button").forEach(b => b.onclick = () => { host.querySelectorAll("button").forEach(x => x.classList.toggle("on", x == b)); cb(b.dataset.v); }); };
 
@@ -38,6 +39,175 @@ function candleChart(host, bars, o = {}) {
     svg.addEventListener("mouseleave", () => { tip.style.display = "none"; cx.style.display = "none"; });
   };
   draw(); RENDER.push([host, draw]);
+}
+
+
+/* ---------- PAPER СИМУЛАТОР ---------- */
+const SIMST = {cap: 10000, lev: 1, grp: "all", sel: null, sym: "all", q: null, qt: 0, timer: null};
+const VERB = {потвърдена: ["good", "✓"], опровергана: ["bad", "✕"], шум: ["neu", "~"], "без прогноза": ["neu", "–"]};
+const vPill = v => { const x = VERB[v] || ["neu", "•"]; return `<span class="pill ${x[0]}"><span class="ic">${x[1]}</span>${esc(v)}</span>`; };
+const dirW = d => d > 0 ? "ръст" : "спад";
+const moveW = r => r > 0 ? "се покачи" : "се понижи";
+function simVerdict(d, ret, typ, hrs) {
+  if (!d) return "без прогноза";
+  if (Math.abs(ret) < 0.25 * typ * Math.sqrt(Math.max(hrs, 1))) return "шум";
+  return d * ret > 0 ? "потвърдена" : "опровергана";
+}
+function simWhy(S, src, it) {
+  const d = (it.dirs || {})[src] || 0, ret = it.ret_bps, hrs = (ts(it.t1) - ts(it.t0)) / 3.6e6, typ = (S.typ || {})[it.sym] || 5;
+  const r = Math.abs(ret) / (typ * Math.sqrt(Math.max(hrs, 1))), v = simVerdict(d, ret, typ, hrs), m = (S.meta || {})[src] || {}, out = [];
+  const mv = `${moveW(ret)} с ${nf(Math.abs(ret), 1)} б.т. (${nf(r, 1)}× обичайното за ${hrs > 1.5 ? nf(hrs, 0) + " ч" : "час"})`;
+  if (v == "без прогноза") out.push(`Агентът беше неутрален, а цената ${mv}.`);
+  else if (v == "шум") out.push(`Агентът очакваше ${dirW(d)}, но цената почти не помръдна: ${mv}. Това е твърде малко, за да се прецени прогнозата.`);
+  else if (v == "потвърдена") out.push(`Агентът очакваше ${dirW(d)} и цената ${mv}.`);
+  else out.push(`Агентът очакваше ${dirW(d)}, но цената ${mv}.`);
+  if (d && r > 2.5) out.push("Движението е необичайно силно.");
+  if ((it.ev || []).length) out.push(`В периода излязоха силни новини (${it.ev.slice(0, 2).map(esc).join("; ")}) – те обикновено движат цената повече от техническия сигнал.`);
+  const br = (m.by_regime || {})[it.regime];
+  if (d && br != null && it.regime) out.push(`В режим „${esc(it.regime)}“ този агент е ${br >= 0 ? "печелил" : "губил"} в проверката върху данните от 2022–2026 г.`);
+  if (hrs > 1.5) out.push(`Оценката обхваща ${nf(hrs, 0)} часа (пазарът е бил затворен или данните са закъснели).`);
+  return {v, d, txt: out.join(" ")};
+}
+function tradeWhy(t) {
+  const [sym, d, tin, pin, tout, pout, h, gross, cost, net, mfe, mae, reg, why, ev] = t, out = [];
+  out.push(`${d > 0 ? "Купува" : "Продава"} ${esc(INAME(sym))} на ${num(pin, DEC(sym))} и затваря на ${num(pout, DEC(sym))}, защото ${esc(why || "сигналът се смени")}.`);
+  out.push(`Държана ${nf(h, 0)} ч. Цената се движи ${gross >= 0 ? "в полза на" : "срещу"} позицията с ${nf(Math.abs(gross), 1)} б.т. (най-добро ${nf(mfe, 1)}, най-лошо ${nf(mae, 1)}).`);
+  if (net < 0 && gross > 0) out.push("Печелеше преди разходите, но спредът и приплъзването изядоха печалбата.");
+  else if (net < 0 && mfe > Math.max(2, Math.abs(net))) out.push(`Беше на печалба (+${nf(mfe, 1)} б.т.), но я върна, преди агентът да излезе.`);
+  else if (net > 0) out.push("Сделката е потвърдила прогнозата след разходите.");
+  if ((ev || []).length) out.push(`По време на сделката: ${ev.slice(0, 2).map(esc).join("; ")}.`);
+  if (reg) out.push(`Режим при входа: ${esc(reg)}.`);
+  return out.join(" ");
+}
+function simLive(S) { // корекция с котировките на живо: цената на Dukascopy × (Yahoo сега / Yahoo при затварянето на свещта)
+  const q = (SIMST.q || {}).quotes || {}, out = {};
+  Object.entries(((P.analysis) || {})).forEach(([sym, a]) => {
+    const x = q[sym]; if (!x || !x.price || !x.series || !x.series.length) return;
+    const tc = ts(a.t) + 3.6e6, pts = x.series.filter(p => ts(p[0]) <= tc);
+    if (!pts.length || tc - ts(pts[pts.length - 1][0]) > 9e5) return;
+    out[sym] = {px: a.close * x.price / pts[pts.length - 1][1], t: x.time};
+  });
+  return out;
+}
+async function sim() {
+  let S;
+  try { S = await FX_SIM(); } catch (e) { $("#sm-kpis").innerHTML = ""; $("#sm-acc").innerHTML = '<div class="empty">Данните на симулатора още не са готови. Появяват се след следващото часово обновяване.</div>'; return; }
+  const A = S.accounts || {}, M = S.meta || {}, NS = S.n_sym || 8, CH = FWN.curve_h || {};
+  const kindOrd = {engine: 0, bench: 1, control: 2, module: 3};
+  const grpOf = src => { const m = M[src] || {}; return m.kind == "module" ? (m.in_model ? "appr" : "rej") : "ctrl"; };
+  const nowSig = src => { let b = 0, s = 0; Object.values(P.analysis || {}).forEach(a => { const v = src == ENG ? a.target : src == BH ? 1 : ((a.votes || []).find(x => x.module + " " + x.tf == src) || {}).vote; if (v > 0) b++; else if (v < 0) s++; }); return [b, s]; };
+  const eqBps = (src, live) => { const a = A[src]; let e = a.equity_bps; if (live) Object.entries(a.open || {}).forEach(([sym, p]) => { const L = live[sym]; if (L) e += p.dir * (L.px / p.px_now - 1) * 1e4 / NS; }); return e; };
+  const $usd = bps => SIMST.cap * SIMST.lev * bps / 1e4, $sl = bps => SIMST.cap / NS * SIMST.lev * bps / 1e4;
+  segInit($("#sm-lev"), [["1", "1×"], ["10", "10×"], ["30", "30×"]], String(SIMST.lev), v => { SIMST.lev = +v; draw(); });
+  segInit($("#sm-grp"), [["all", "Всички"], ["ctrl", "Двигател и контроли"], ["appr", "Одобрени от Скептика"], ["rej", "Отхвърлени"]], SIMST.grp, v => { SIMST.grp = v; draw(); });
+  $("#sm-cap").value = SIMST.cap; $("#sm-cap").onchange = e => { SIMST.cap = Math.max(100, +e.target.value || 10000); draw(); };
+  const srcs = Object.keys(A).sort((a, b) => (kindOrd[(M[a] || {}).kind] ?? 9) - (kindOrd[(M[b] || {}).kind] ?? 9) || A[b].equity_bps - A[a].equity_bps);
+  if (!SIMST.sel || !A[SIMST.sel]) SIMST.sel = (A[ENG] && (A[ENG].n || Object.keys(A[ENG].open || {}).length)) ? ENG : srcs.filter(s => (M[s] || {}).kind == "module").sort((a, b) => A[b].equity_bps - A[a].equity_bps)[0] || srcs[0];
+  const fwHours = (FWS.find(x => x.source == ENG) || FWS[0] || {}).hours || 0;
+
+  function draw() {
+    const live = simLive(S), hasLive = Object.keys(live).length > 0;
+    const mods = srcs.filter(s => (M[s] || {}).kind == "module"), lead = mods.slice().sort((a, b) => eqBps(b, live) - eqBps(a, live))[0];
+    const blocked = []; Object.entries(P.analysis || {}).forEach(([sym, a]) => (a.votes || []).forEach(v => { if (v.vote && !v.in_model) blocked.push({sym, src: v.module + " " + v.tf, vote: v.vote}); }));
+    $("#sm-kpis").innerHTML =
+      kpi("Сметки", nf(srcs.length, 0), `${mods.length} модула + двигател, „купи и дръж“ и случайна контрола · от ${S.start ? dstr(ts(S.start)) : "–"}`) +
+      kpi("Двигател", A[ENG] ? usd(SIMST.cap + $usd(eqBps(ENG, live)), 2) : "–", A[ENG] && !A[ENG].n && !Object.keys(A[ENG].open || {}).length ? "не търгува: Скептикът не е одобрил модул" : `${nf((A[ENG] || {}).n || 0, 0)} сделки`) +
+      kpi("Водеща сметка засега", lead ? esc(lead) : "–", lead ? `<span class="${cls(eqBps(lead, live))}">${susd($usd(eqBps(lead, live)))}</span>` + (fwHours < 50 ? ` · твърде рано (${nf(fwHours, 0)} от 50 часа)` : "") : "") +
+      kpi("Блокирани сигнали сега", nf(blocked.length, 0), "от модули, които Скептикът не допуска до двигателя");
+    $("#sm-asub").innerHTML = `Кликнете върху сметка за подробности. Капитал ${usd(SIMST.cap, 0)} на сметка, разделен поравно между ${NS} инструмента${SIMST.lev > 1 ? `, ливъридж ${SIMST.lev}× (печалбите и загубите се умножават)` : ", без ливъридж"}. ${hasLive ? "Отворените позиции са оценени с котировките на живо." : "Отворените позиции са оценени по последната затворена свещ."}`;
+    const rows = srcs.filter(s => SIMST.grp == "all" || grpOf(s) == SIMST.grp).map(src => { const a = A[src], m = M[src] || {}, e = eqBps(src, live), sg = nowSig(src);
+      return {src, m, a, e, pl: $usd(e), win: a.n ? a.wins / a.n : null, open: Object.keys(a.open || {}).length, sg}; });
+    table($("#sm-acc"), [
+      {k: "src", l: "Сметка", f: r => `<b>${esc(r.m.kind == "engine" ? "Двигател" : r.m.kind == "bench" ? "Купи и дръж" : r.src)}</b><div class="xs">${esc(r.m.kind == "module" ? r.m.name : r.m.kind == "control" ? "случайни сделки (контрола)" : r.m.kind == "engine" ? "само одобрени модули" : "винаги купува")}</div>`},
+      {k: "st", l: "Скептик", v: r => r.m.status, f: r => r.m.kind == "module" || r.m.kind == "control" ? stPill(r.m.status) + (r.m.in_model ? ' <span class="pill good">в двигателя</span>' : "") : '<span class="pill neu">сравнение</span>'},
+      {k: "e", l: "Капитал", r: 1, f: r => usd(SIMST.cap + r.pl, 2)},
+      {k: "pl", l: "Печалба/загуба", r: 1, f: r => `<b class="${cls(r.pl)}">${susd(r.pl, 2)}</b><div class="xs">${pct(r.pl / SIMST.cap, 2)}</div>`},
+      {k: "n", l: "Сделки", r: 1, v: r => r.a.n, f: r => nf(r.a.n, 0)},
+      {k: "win", l: "Печеливши", r: 1, f: r => r.win == null ? "–" : Math.round(r.win * 100) + "%"},
+      {k: "open", l: "Отворени", r: 1},
+      {k: "sg", l: "Сигнал сега", nosort: 1, f: r => `<span class="up">▲${r.sg[0]}</span> <span class="dn">▼${r.sg[1]}</span>`}], rows,
+      {sort: null, maxh: 520, click: r => { SIMST.sel = r.src; draw(); $("#sm-detail").scrollIntoView({behavior: "smooth", block: "start"}); }});
+    $("#sm-acc").querySelectorAll("tr.click").forEach(tr => { const r = rows[+tr.dataset.i]; if (r && r.src == SIMST.sel) tr.classList.add("sel"); });
+    detail(live);
+    skeptic(blocked);
+  }
+
+  function detail(live) {
+    const src = SIMST.sel, a = A[src], m = M[src] || {}, e = eqBps(src, live), title = m.kind == "engine" ? "Двигател" : m.kind == "bench" ? "Купи и дръж" : src;
+    const realized = $sl(a.net), openBps = e * NS - a.net, syms = Object.keys(P.analysis || {});
+    const desc = m.kind == "module" || m.kind == "control" ? (PLAIN[m.module] || "") : m.kind == "engine" ? "Търгува само с модулите, одобрени от Скептика, с тегла според пазарния режим. Ако няма одобрени модули, стои извън пазара." : "Бенчмарк: купува всичките 8 инструмента и ги държи. Агент без предимство обикновено не го бие.";
+    let h = `<div class="acc-h"><h3>${esc(title)}</h3>${m.kind == "module" || m.kind == "control" ? stPill(m.status) : ""}${m.in_model ? '<span class="pill good">в двигателя</span>' : ""}</div>
+      <p class="sub">${esc(desc)}${m.why ? `<br><b>Скептикът:</b> ${esc(m.why)}` : ""}${m.oos_sharpe != null ? ` · проверка 2022–2026: Sharpe ${num(m.oos_sharpe, 2)}, t ${num(m.oos_t, 2)}` : ""}</p>
+      <div class="grid g4">` +
+      kpi("Капитал", usd(SIMST.cap + $usd(e), 2), `<span class="${cls(e)}">${susd($usd(e))} (${pct($usd(e) / SIMST.cap, 2)})</span>`) +
+      kpi("Реализирана печалба/загуба", `<span class="${cls(realized)}">${susd(realized)}</span>`, `${nf(a.n, 0)} затворени сделки · разходи ${susd(-$sl(a.cost))}`) +
+      kpi("Отворени позиции", `<span class="${cls(openBps)}">${susd($sl(openBps))}</span>`, `${Object.keys(a.open || {}).length} позиции${Object.keys(live).length ? " · на живо" : ""}`) +
+      kpi("Печеливши сделки", a.n ? Math.round(a.wins / a.n * 100) + "%" : "–", a.n ? `най-добра ${susd($sl(a.best))} · най-лоша ${susd($sl(a.worst))}` : "още няма затворени") + `</div>
+      <h3 class="mt">Капитал във времето</h3><div id="sm-legend" class="legend"></div><div id="sm-chart" class="chart"></div>
+      <div class="ctl mt"><label>Инструмент <span class="seg" id="sm-sym"></span></label></div>
+      <h3>Отворени позиции</h3><div id="sm-open"></div>
+      <h3 class="mt">Прогнози и какво последва</h3><p class="sub">Последните оценени часове, в които агентът е имал позиция. „Шум“ означава, че движението е под ¼ от обичайното за периода, т.е. твърде малко за присъда.</p><div id="sm-fc"></div>
+      <h3 class="mt">Затворени сделки</h3><p class="sub">Последните до 100 сделки на сметката (броячите горе са за целия период).</p><div id="sm-tr"></div>`;
+    $("#sm-detail").innerHTML = h;
+    // графика: сметката + „купи и дръж“ + случайната контрола
+    const toUsd = pts => pts.map(p => [ts(p[0]), SIMST.cap + $usd(p[1])]);
+    const ser = [[src, "--s1", false], [BH, "--s4", true], ["random H1", "--axis", true]].filter((x, i, arr) => A[x[0]] && arr.findIndex(y => y[0] == x[0]) == i).map(([s, c, dash]) => {
+      const pts = toUsd(CH[s] || []); pts.push([Date.now(), SIMST.cap + $usd(eqBps(s, live))]);
+      return {name: s == ENG ? "Двигател" : s == BH ? "Купи и дръж" : s, color: c, dash, pts}; });
+    $("#sm-legend").innerHTML = legend(ser.map(x => ({n: x.name, c: x.color, v: usd(x.pts[x.pts.length - 1][1], 0)})));
+    if (ser.some(x => x.pts.length > 2)) lineChart($("#sm-chart"), ser, {h: 260, yfmt: v => usd(v, 0), tfmt: v => usd(v, 2), dfmt: HFMT, label: "Капитал на сметката"});
+    else $("#sm-chart").innerHTML = '<div class="empty">Графиката се появява след първите няколко оценени часа.</div>';
+    segInit($("#sm-sym"), [["all", "Всички"], ...syms.map(s => [s, s])], SIMST.sym, v => { SIMST.sym = v; lists(live); });
+    lists(live);
+  }
+
+  function lists(live) {
+    const src = SIMST.sel, a = A[src], f = s => SIMST.sym == "all" || s == SIMST.sym;
+    const op = Object.entries(a.open || {}).filter(([s]) => f(s)).map(([sym, p]) => { const L = live[sym]; const lb = L ? p.gross + p.dir * (L.px / p.px_now - 1) * 1e4 : p.gross; return {sym, ...p, L, lb, net: lb - p.cost_in}; });
+    table($("#sm-open"), [
+      {k: "sym", l: "Инструмент", f: r => `<b>${esc(INAME(r.sym))}</b>`}, {k: "dir", l: "Посока", f: r => DIR(r.dir)},
+      {k: "t_in", l: "Вход", f: r => `${dtime(r.t_in)}<div class="xs">${num(r.px_in, DEC(r.sym))}</div>`},
+      {k: "px_now", l: "Последна свещ", r: 1, f: r => `${num(r.px_now, DEC(r.sym))}<div class="xs">${dtime(r.t_now)}</div>`},
+      {k: "L", l: "На живо", r: 1, nosort: 1, f: r => r.L ? `${num(r.L.px, DEC(r.sym))}<div class="xs">Yahoo, коригирано</div>` : '<span class="xs">–</span>'},
+      {k: "net", l: "Печалба/загуба", r: 1, f: r => `<b class="${cls(r.net)}">${susd($sl(r.net))}</b><div class="xs">${num(r.net, 1)} б.т. след разходи</div>`},
+      {k: "hours", l: "Часове", r: 1, f: r => nf(r.hours, 0)},
+      {k: "mfe", l: "Най-добро / най-лошо", r: 1, f: r => `<span class="up">${num(r.mfe, 1)}</span> / <span class="dn">${num(r.mae, 1)}</span> б.т.`},
+      {k: "events", l: "Новини по време на позицията", nosort: 1, f: r => `<span class="xs">${(r.events || []).slice(0, 2).map(esc).join("; ") || "–"}</span>`}],
+      op, {sort: null, empty: "Няма отворени позиции."});
+    const fc = [];
+    (FWN.recent || []).slice().reverse().forEach(row => (row.items || []).forEach(it => { if (!f(it.sym) || it.skipped || !(it.dirs || {})[src]) return; const w = simWhy(S, src, it); fc.push({...it, ...w}); }));
+    table($("#sm-fc"), [
+      {k: "t0", l: "Прогноза към", f: r => `${dtime(r.t0)}<div class="xs">оценена при свещ ${esc(String(r.t1).slice(11, 16))} UTC</div>`},
+      {k: "sym", l: "Инструмент", f: r => esc(INAME(r.sym))}, {k: "d", l: "Прогноза", f: r => DIR(r.d)},
+      {k: "ret_bps", l: "Движение", r: 1, f: r => `<span class="${cls(r.ret_bps)}">${num(r.ret_bps, 1)} б.т.</span>`},
+      {k: "v", l: "Оценка", f: r => vPill(r.v)}, {k: "txt", l: "Защо", nosort: 1, f: r => `<div class="why">${r.txt}</div>`}],
+      fc, {sort: null, maxh: 520, empty: src == ENG ? "Двигателят не е давал прогноза: няма одобрен модул." : "Още няма оценени прогнози с позиция."});
+    const tr = (a.trades || []).filter(t => f(t[0])).slice().reverse();
+    table($("#sm-tr"), [
+      {k: 4, l: "Затворена", v: t => t[4], f: t => `${dtime(t[4])}<div class="xs">отворена ${dtime(t[2])}</div>`},
+      {k: 0, l: "Инструмент", v: t => t[0], f: t => esc(INAME(t[0]))}, {k: 1, l: "Посока", v: t => t[1], f: t => DIR(t[1])},
+      {k: 9, l: "Печалба/загуба", r: 1, v: t => t[9], f: t => `<b class="${cls(t[9])}">${susd($sl(t[9]))}</b><div class="xs">${num(t[9], 1)} б.т. · разходи ${num(t[8], 1)}</div>`},
+      {k: 6, l: "Часове", r: 1, v: t => t[6], f: t => nf(t[6], 0)},
+      {k: 13, l: "Обяснение", nosort: 1, f: t => `<div class="why">${tradeWhy(t)}</div>`}],
+      tr, {sort: null, maxh: 560, empty: "Още няма затворени сделки."});
+  }
+
+  function skeptic(blocked) {
+    const sk = S.skeptic || {}, appr = sk.approved || [];
+    $("#sm-ssub").innerHTML = `Скептикът допуска до двигателя само модули с t ≥ ${num(sk.t_min, 2)} след корекцията за броя опити, които печелят и върху данни, невиждани при настройката, и бият случайни сделки. Сега ${appr.length ? `одобрени са ${appr.length}: ${appr.map(esc).join(", ")}` : "<b>няма одобрени модули</b>, затова двигателят не търгува"}. Отхвърлените модули продължават да „търгуват“ в сянка. Ако сянката им печели трайно, това е сигнал за преглед на правилата, а не за ръчно включване.`;
+    $("#sm-appr").innerHTML = "";
+    table($("#sm-blocked"), [
+      {k: "sym", l: "Инструмент", f: r => `<b>${esc(INAME(r.sym))}</b>`}, {k: "src", l: "Агент", f: r => esc(r.src)},
+      {k: "vote", l: "Сигнал", f: r => DIR(r.vote)}, {k: "st", l: "Статус", v: r => (M[r.src] || {}).status, f: r => stPill((M[r.src] || {}).status)},
+      {k: "why", l: "Защо е блокиран", nosort: 1, f: r => `<div class="why">${esc((M[r.src] || {}).why || "не е минал проверката")}</div>`},
+      {k: "sh", l: "Сянката досега", r: 1, v: r => A[r.src] ? A[r.src].equity_bps : null, f: r => A[r.src] ? `<span class="${cls(A[r.src].equity_bps)}">${susd($usd(A[r.src].equity_bps))}</span>` : "–"}],
+      blocked, {sort: null, maxh: 480, empty: "В момента няма блокирани сигнали."});
+  }
+
+  draw();
+  const poll = () => API("/api/quotes").then(q => { SIMST.q = q; if (location.hash == "#sim") draw(); }).catch(() => {});
+  if (Date.now() - SIMST.qt > 25000) { SIMST.qt = Date.now(); poll(); }
+  clearInterval(SIMST.timer); SIMST.timer = setInterval(() => { if (location.hash != "#sim") return; SIMST.qt = Date.now(); poll(); }, 30000);
 }
 
 /* ---------- ПАЗАР НА ЖИВО ---------- */
@@ -102,7 +272,7 @@ function forward() {
   const ser = pick.map((x, i) => ({name: x.source == ENG ? "Двигател" : x.source == BH ? "Купи и дръж (8 инструмента)" : x.source, color: cols[i] || "--s2", dash: x.source == BH || /^random/.test(x.source),
     pts: ((CH[x.source] || []).length > 1 ? CH[x.source] : (x.curve || [])).map(p => [ts(p[0]), p[1]])}));
   $("#fw-legend").innerHTML = legend(ser.map((s, i) => ({n: s.name, c: s.color, v: nf(PN(pick[i]), 1) + " б.т."})));
-  if (ser.some(x => x.pts.length > 1)) lineChart($("#fw-chart"), ser, {h: 280, base: 0, yfmt: v => nf(v, 0), tfmt: v => nf(v, 1) + " б.т.", label: "Forward test: натрупан резултат"});
+  if (ser.some(x => x.pts.length > 1)) lineChart($("#fw-chart"), ser, {h: 280, base: 0, yfmt: v => nf(v, 0), tfmt: v => nf(v, 1) + " б.т.", dfmt: HFMT, label: "Forward test: натрупан резултат"});
   else $("#fw-chart").innerHTML = '<div class="empty">Кривата се появява след първите оценени часове с новия запис по часове. Числата до момента са в легендата и в таблицата.</div>';
   $("#fw-tsub").innerHTML = `${S.length} източника. Сумите са за портфейл с равни тегла във всичките 8 инструмента (както на графиката). „Познати“ = посоката е съвпаднала с движението до следващата оценка. t се показва след поне 50 оценени часа. p = вероятност този процент да е случаен (под 0,05 е интересно, но при ~30 източника някои ще изглеждат добре по случайност). Модел: ${esc((FWN.model || {}).version || "–")}, изследване от ${esc((FWN.model || {}).report || "–")}.`;
   table($("#fw-table"), [
@@ -206,4 +376,4 @@ function infra() {
     kpi("Claude / LLM", "0", "извиквания – двигателят е чист Python");
   if (window.FX_DB_USAGE) FX_DB_USAGE().then(u => { if (!u) return; $("#in-db").textContent = u.size_pretty || "–"; $("#in-dbs").textContent = `${nf(u.rows || 0, 0)} реда · синхронизирано ${u.synced ? dtime(u.synced) : "–"}`; }).catch(() => {});
 }
-const WEB_PAGES = {live, forward, agents, news, infra};
+const WEB_PAGES = {sim, live, forward, agents, news, infra};

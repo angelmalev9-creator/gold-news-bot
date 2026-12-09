@@ -376,7 +376,7 @@ function lineChart(host, series, o = {}) {
     for (let y = ya; y <= yb + 1; y++) { const t = Date.UTC(y, 0, 1); if (t < x0 || t > x1 || (y - ya) % every) continue;
       s += `<line x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 4}" style="stroke:var(--axis)"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--text-3)">${y}</text>`; }
     if (x1 - x0 < 3.2e10) { const n = 4; for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n;
-      s += `<text x="${X(t)}" y="${H - 8}" text-anchor="${i == 0 ? "start" : i == n ? "end" : "middle"}" font-size="11" style="fill:var(--text-3)">${new Date(t).toLocaleDateString("bg-BG", {day:"numeric", month:"short", timeZone:"UTC"})}</text>`; } }
+      s += `<text x="${X(t)}" y="${H - 8}" text-anchor="${i == 0 ? "start" : i == n ? "end" : "middle"}" font-size="11" style="fill:var(--text-3)">${x1 - x0 < 2.6e8 ? new Date(t).toLocaleString("bg-BG", {day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"UTC"}) : new Date(t).toLocaleDateString("bg-BG", {day:"numeric", month:"short", timeZone:"UTC"})}</text>`; } }
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" style="stroke:var(--axis)"/>`;
     if (o.mark && o.mark[0] > x0 && o.mark[0] < x1) s += `<line x1="${X(o.mark[0])}" x2="${X(o.mark[0])}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--text-3)" stroke-dasharray="3 3"/><text x="${X(o.mark[0]) + 5}" y="${m.t + 11}" font-size="11" style="fill:var(--text-2)">${esc(o.mark[1])}</text>`;
     pts.forEach(se => { const d = se.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");

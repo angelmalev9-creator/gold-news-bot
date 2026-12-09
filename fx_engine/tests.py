@@ -570,6 +570,44 @@ class TestForward(unittest.TestCase):
         self.assertEqual(r3["items"], [], "същата свещ не се оценява втори път")
 
 
+class TestSim(unittest.TestCase):
+    def test_accounts_match_forward_and_trades_pay_costs_on_entry_and_exit(self):
+        from . import forward as FW
+        from . import sim as SIM
+        sp = 0.0002
+        st = {"stats": {}, "last": {}, "n_sym": 1}
+        acc = {}
+        path = [(1.1000, 1), (1.1022, 1), (1.1011, -1), (1.1033, 0), (1.1044, 0)]   # (цена, посока на агента)
+        for i, (px, d) in enumerate(path):
+            t = pd.Timestamp("2026-12-08 10:00", tz="UTC") + pd.Timedelta(hours=i)
+            a = {"EURUSD": {"t": str(t), "close": px, "target": 0, "regime": "x", "votes": [{"module": "trend", "tf": "H1", "vote": d}]}}
+            row = FW.update(st, FW.forecasts(a), {"EURUSD": sp}, t + pd.Timedelta(minutes=65))
+            SIM.apply_row(acc, row, lambda s, t: sp)
+        a = acc["accounts"]["trend H1"]
+        hc = FW.half_cost_bps("EURUSD", 1.1, sp)
+        self.assertEqual(a["n"], 2, "две сделки: дълга и къса")
+        self.assertFalse(a["open"], "агентът е неутрален - няма отворени позиции")
+        t1, t2 = a["trades"]
+        self.assertAlmostEqual(t1["gross"], (1.1022 / 1.1 - 1 + 1.1011 / 1.1022 - 1) * 1e4, places=1)
+        self.assertAlmostEqual(t1["cost"], hc + FW.half_cost_bps("EURUSD", 1.1011, sp), places=2)
+        self.assertEqual(t2["dir"], -1)
+        self.assertAlmostEqual(t2["net"], -(1.1033 / 1.1011 - 1) * 1e4 - t2["cost"], places=1)
+        psum = {x["source"]: x for x in FW.summary(st)}["trend H1"]["p_net"]
+        self.assertAlmostEqual(SIM.equity_bps(a, 1), psum, places=1)    # сметката = forward теста
+        self.assertAlmostEqual(a["net"], t1["net"] + t2["net"], places=2)
+
+    def test_same_bar_keeps_the_pending_cost(self):
+        from . import forward as FW
+        st = {"stats": {}, "last": {}, "n_sym": 1}
+        t = "2026-12-08 10:00:00+00:00"
+        a = {"EURUSD": {"t": t, "close": 1.1, "target": 1, "regime": "x", "votes": []}}
+        FW.update(st, FW.forecasts(a), {"EURUSD": 0.0002}, pd.Timestamp("2026-12-08 11:05", tz="UTC"))
+        c0 = dict(st["last"]["EURUSD"]["cost"])
+        FW.update(st, FW.forecasts(a), {"EURUSD": 0.0002}, pd.Timestamp("2026-12-08 12:05", tz="UTC"))   # няма нова свещ
+        self.assertEqual(st["last"]["EURUSD"]["cost"], c0, "разходът за входа не бива да се губи")
+        self.assertGreater(c0[FW.ENGINE], 0)
+
+
 # ======================================================================= 7. Данни
 @unittest.skipUnless(REAL, "няма данни")
 class TestData(unittest.TestCase):
@@ -619,6 +657,7 @@ GROUPS = {
     "TestMethodology": "Вярност към оригиналните методологии", "TestIndependentBacktest": "Независим бектест",
     "TestControls": "Положителна и отрицателна контрола", "TestData": "Пазарни данни",
     "TestForward": "Forward testing",
+    "TestSim": "Виртуални сметки (симулатор)",
 }
 LABELS = {
     "test_d1_sessions_have_no_weekend_stubs": "Дневните свещи са по търговски сесии (~260 на година, без събота/неделя)",
@@ -654,6 +693,8 @@ LABELS = {
     "test_planted_trend_edge_is_detected": "Заложено реално предимство се открива (положителна контрола)",
     "test_pure_noise_is_rejected_by_strict_gate": "Чист шум НЕ минава строгия праг (отрицателна контрола)",
     "test_forecast_is_scored_only_on_the_next_bar_with_costs": "Прогнозата се оценява едва на следващата свещ, с разходите",
+    "test_accounts_match_forward_and_trades_pay_costs_on_entry_and_exit": "Сметките съвпадат с forward теста; всяка сделка плаща вход и изход",
+    "test_same_bar_keeps_the_pending_cost": "Час без нова свещ не губи чакащия разход",
     "test_bars_are_hourly_sorted_unique_and_sane": "Свещите са часови, подредени, без дубликати",
     "test_data_is_fresh_on_weekdays": "Данните са свежи (под 4 часа в работен ден)",
     "test_timestamps_are_utc_known_events": "Часовете са верни: пикът е в часа на NFP (8:30 Н.Й.) и отварянето на Nasdaq (9:30 Н.Й.)",

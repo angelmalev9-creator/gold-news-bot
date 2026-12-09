@@ -39,6 +39,7 @@ if [ -z "${FX_ONLY_REPORT:-}" ]; then
   log "paper + forward"
   python -m fx_engine.paper || log "paper: грешка"
   python -m fx_engine.forward || log "forward: грешка"
+  python -m fx_engine.sim || log "sim: грешка"
 else
   log "paper и forward ги прави постоянният цикъл (FX_ONLY_REPORT)"
 fi

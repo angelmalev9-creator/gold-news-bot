@@ -165,6 +165,76 @@ def _bars():
     return h1, d1
 
 
+def _typical_move():
+    """Типичното движение за час по инструмент (медиана на |промяната| за последните ~30 дни), б.т."""
+    out = {}
+    for sym in D.available():
+        try:
+            c = D.load_h1(sym).close.iloc[-720:]
+            out[sym] = round(float((c.pct_change().abs() * 1e4).median()), 2)
+        except Exception:
+            pass
+    return out
+
+
+def _sim(rep, fw, flog):
+    """Пакетът на симулатора (sim.json): сметките, мета данни за агентите и Скептика, контекст за обясненията."""
+    from . import sim as SIM
+    from .modules import MODULES
+    st = _load(SIM.ACC, {}) or {}
+    if not st:
+        return None
+    nsym = st.get("n_sym") or 8
+    accs = {}
+    for src, a in (st.get("accounts") or {}).items():
+        accs[src] = {k: a.get(k) for k in ("n", "wins", "gross", "cost", "net", "best", "worst", "hours")}
+        accs[src]["equity_bps"] = round(SIM.equity_bps(a, nsym), 3)
+        accs[src]["open"] = {sym: {k: p.get(k) for k in ("dir", "t_in", "px_in", "cost_in", "gross", "hours", "mfe", "mae",
+                                                          "px_now", "t_now", "regime_in", "events")}
+                             for sym, p in a.get("open", {}).items()}
+        # сделките - компактно: [инстр., посока, вход t, вход цена, изход t, изход цена, часове, бруто, разходи, нето,
+        #                         най-добро, най-лошо, режим при входа, защо е затворена, новини по време на сделката]
+        accs[src]["trades"] = [[t["sym"], t["dir"], t["t_in"][:16], t["px_in"], t["t_out"][:16], t["px_out"], t["hours"],
+                                t["gross"], t["cost"], t["net"], t["mfe"], t["mae"], t.get("regime_in"), t.get("why"),
+                                t.get("events", [])] for t in a.get("trades", [])[-100:]]
+    mods = {f"{m['module']} {m['tf']}": m for m in rep.get("modules", [])}
+    mn = rep.get("model_now") or {}
+    rej = {f"{x['module']} {x['tf']}": x for x in (mn.get("rejected") or [])}
+    appr = {f"{x['module']} {x['tf']}": x for x in (mn.get("streams") or [])}
+    meta = {}
+    for src in accs:
+        if src == "ДВИГАТЕЛ":
+            meta[src] = {"kind": "engine", "name": "Централен двигател", "status": "ДВИГАТЕЛ"}
+            continue
+        if src == "КУПИ И ДРЪЖ":
+            meta[src] = {"kind": "bench", "name": "Купи и дръж", "status": "БЕНЧМАРК"}
+            continue
+        mod, tf = src.rsplit(" ", 1)
+        m = mods.get(src, {})
+        o = m.get("oos") or {}
+        why = (rej.get(src) or {}).get("why")
+        if not why and m.get("notes"):
+            why = "; ".join(n[1] for n in m["notes"][:2] if isinstance(n, (list, tuple)) and len(n) > 1)
+        meta[src] = {"kind": "control" if mod == "random" else "module", "module": mod, "tf": tf,
+                     "name": (MODULES.get(mod) or (None, mod))[1], "status": m.get("status") or "–",
+                     "in_model": src in appr, "why": why, "oos_sharpe": o.get("sharpe"), "oos_t": o.get("tstat"),
+                     "oos_win": o.get("win"), "by_regime": m.get("by_regime") or {}}
+    return {"updated": st.get("updated"), "start": st.get("start"), "capital": st.get("capital", 10000.0), "n_sym": nsym,
+            "accounts": accs, "meta": meta, "typ": _typical_move(),
+            "skeptic": {"t_min": mn.get("t_min"), "approved": sorted(appr), "rejected": len(rej),
+                        "model_from": mn.get("from"), "model_to": mn.get("to")}}
+
+
+def _with_events(rows):
+    """Добавя силните новини по време на всеки оценен час (за обясненията „защо“)."""
+    from . import sim as SIM
+    at = SIM._events_fn()
+    for r in rows:
+        for it in r.get("items", []):
+            it["ev"] = at(it["sym"], it["t0"], it["t1"])
+    return rows
+
+
 def main():
     os.makedirs(WEB, exist_ok=True)
     out = C.OUT
@@ -192,7 +262,7 @@ def main():
                 rows.append(json.loads(x))
             except ValueError:
                 pass
-    flog = rows[-72:]
+    flog = _with_events(rows[-72:])
     curve_h = _forward_hourly(rows, fw.get("summary") or [])
     dc = _load(os.path.join(out, "datacheck.json"), {}) or {}
     macro, cot, cal = _macro(), _cot(), _calendar()
@@ -224,6 +294,9 @@ def main():
         "usage": usage,
     }
     _save("bundle.json", bundle)
+    sim = _sim(rep, fw, flog)
+    if sim:
+        _save("sim.json", sim)
     h1, d1 = _bars()
     _save("bars_h1.json", h1)
     changed = _save("bars_d1.json", d1)
