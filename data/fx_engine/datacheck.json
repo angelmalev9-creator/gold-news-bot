@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09 20:16 UTC",
+ "generated": "2026-12-09 20:20 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -53,10 +53,10 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68198,
+   "bars": 68199,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-09 18:00",
-   "age_h": 1.3,
+   "last": "2026-12-09 19:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -101,10 +101,10 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68200,
+   "bars": 68201,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-09 18:00",
-   "age_h": 1.3,
+   "last": "2026-12-09 19:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
