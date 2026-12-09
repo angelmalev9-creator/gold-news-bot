@@ -990,28 +990,33 @@ function live() {
 function forward() {
   const S = FWS, by = Object.fromEntries(S.map(x => [x.source, x])), e = by[ENG], b = by[BH];
   const mods = S.filter(x => x.source != ENG && x.source != BH), rnd = mods.filter(x => /^random/.test(x.source));
-  const real = mods.filter(x => !/^random/.test(x.source) && x.n > 0), best = real.slice().sort((a, c) => c.net_bps - a.net_bps)[0];
-  const hrs = e ? e.hours : (S[0] ? S[0].hours : 0), days = FWN.start ? (Date.now() - ts(FWN.start)) / 864e5 : 0;
+  const PN = x => x.p_net != null ? x.p_net : x.net_bps, MINH = 50, ok = x => x.enough || x.hours >= MINH;
+  const real = mods.filter(x => !/^random/.test(x.source) && x.n > 0), best = real.slice().sort((a, c) => PN(c) - PN(a))[0];
+  const hrs = e ? e.hours : (S[0] ? S[0].hours : 0), days = FWN.start ? (Date.now() - ts(FWN.start)) / 864e5 : 0, early = hrs < MINH;
   $("#fw-kpis").innerHTML = kpi("Тече от", FWN.start ? dstr(ts(FWN.start)) : "–", FWN.start ? `${nf(days, 1)} дни · ${nf(hrs, 0)} оценени часа` : "започва при следващото обновяване") +
-    kpi("Двигателят на живо", e ? `${e.net_bps > 0 ? "+" : ""}${nf(e.net_bps, 1)} б.т.` : "–", e ? (e.n ? `${nf(e.n, 0)} активни часа · ${e.hit_rate == null ? "–" : Math.round(e.hit_rate * 100) + "% познати"}` : "не е заемал позиция (няма одобрен модул)") : "") +
-    kpi("Най-добрият модул на живо", best ? esc(best.source) : "–", best ? `<span class="${cls(best.net_bps)}">${nf(best.net_bps, 1)} б.т.</span> · t = ${num(best.t)}` : "още няма оценени прогнози") +
-    kpi("Статистически значими", real.filter(x => Math.abs(x.t) >= 2.7).length + " от " + real.length, "при праг t ≥ 2,7 (същият като в бектеста)");
-  const pick = [e, b, ...rnd.slice(0, 1), ...real.slice().sort((a, c) => c.net_bps - a.net_bps).slice(0, 3)].filter(Boolean);
+    kpi("Двигателят на живо", e ? `${PN(e) > 0 ? "+" : ""}${nf(PN(e), 1)} б.т.` : "–", e ? (e.n ? `${nf(e.n, 0)} активни прогнози · ${e.hit_rate == null ? "–" : Math.round(e.hit_rate * 100) + "% познати"}` : "не е заемал позиция (няма одобрен модул)") : "") +
+    kpi("Водещ модул засега", best ? esc(best.source) : "–", best ? `<span class="${cls(PN(best))}">${nf(PN(best), 1)} б.т.</span>` + (early ? ` · твърде рано, ${nf(hrs, 0)} от ${MINH} часа` : ` · t = ${num(best.t)}`) : "още няма оценени прогнози") +
+    kpi("Статистически значими", early ? "–" : real.filter(x => ok(x) && Math.abs(x.t) >= 2.7).length + " от " + real.length, early ? `смята се след поне ${MINH} оценени часа (сега ${nf(hrs, 0)})` : "при праг t ≥ 2,7 (същият като в бектеста)");
+  const pick = [e, b, ...rnd.slice(0, 1), ...real.slice().sort((a, c) => PN(c) - PN(a)).slice(0, 3)].filter(Boolean);
+  const CH = FWN.curve_h || {};
   const cols = ["--s1", "--s4", "--axis", "--s3", "--s5", "--s2"];
-  const ser = pick.map((x, i) => ({name: x.source == ENG ? "Двигател" : x.source == BH ? "Купи и дръж (8 инструмента)" : x.source, color: cols[i] || "--s2", dash: x.source == BH || /^random/.test(x.source), pts: (x.curve || []).map(p => [ts(p[0]), p[1]])}));
-  $("#fw-legend").innerHTML = legend(ser.map((s, i) => ({n: s.name, c: s.color, v: nf(pick[i].net_bps, 1) + " б.т."})));
-  lineChart($("#fw-chart"), ser, {h: 280, base: 0, yfmt: v => nf(v, 0), tfmt: v => nf(v, 1) + " б.т.", label: "Forward test: натрупан резултат"});
-  $("#fw-tsub").innerHTML = `${S.length} източника. „Познати“ = посоката е съвпаднала с движението през следващия час. p = вероятност този процент да е случаен (под 0,05 е интересно, но при ~30 източника някои ще изглеждат добре по случайност). Модел: ${esc((FWN.model || {}).version || "–")}, изследване от ${esc((FWN.model || {}).report || "–")}.`;
+  const ser = pick.map((x, i) => ({name: x.source == ENG ? "Двигател" : x.source == BH ? "Купи и дръж (8 инструмента)" : x.source, color: cols[i] || "--s2", dash: x.source == BH || /^random/.test(x.source),
+    pts: ((CH[x.source] || []).length > 1 ? CH[x.source] : (x.curve || [])).map(p => [ts(p[0]), p[1]])}));
+  $("#fw-legend").innerHTML = legend(ser.map((s, i) => ({n: s.name, c: s.color, v: nf(PN(pick[i]), 1) + " б.т."})));
+  if (ser.some(x => x.pts.length > 1)) lineChart($("#fw-chart"), ser, {h: 280, base: 0, yfmt: v => nf(v, 0), tfmt: v => nf(v, 1) + " б.т.", label: "Forward test: натрупан резултат"});
+  else $("#fw-chart").innerHTML = '<div class="empty">Кривата се появява след първите оценени часове с новия запис по часове. Числата до момента са в легендата и в таблицата.</div>';
+  $("#fw-tsub").innerHTML = `${S.length} източника. Сумите са за портфейл с равни тегла във всичките 8 инструмента (както на графиката). „Познати“ = посоката е съвпаднала с движението до следващата оценка. t се показва след поне 50 оценени часа. p = вероятност този процент да е случаен (под 0,05 е интересно, но при ~30 източника някои ще изглеждат добре по случайност). Модел: ${esc((FWN.model || {}).version || "–")}, изследване от ${esc((FWN.model || {}).report || "–")}.`;
   table($("#fw-table"), [
     {k: "source", l: "Източник", f: x => `<b>${esc(x.source)}</b>${x.source == ENG ? '<div class="xs">решенията на централния двигател</div>' : x.source == BH ? '<div class="xs">бенчмарк: винаги купува</div>' : /^random/.test(x.source) ? '<div class="xs">контрола: случайни сделки</div>' : ""}`},
-    {k: "n", l: "Активни часове", r: 1, f: x => nf(x.n, 0)},
+    {k: "hours", l: "Оценени часове", r: 1, f: x => nf(x.hours, 0)},
+    {k: "n", l: "Активни прогнози", r: 1, f: x => nf(x.n, 0)},
     {k: "hit_rate", l: "Познати", r: 1, f: x => x.hit_rate == null ? "–" : Math.round(x.hit_rate * 100) + "%"},
     {k: "p_hit", l: "p", r: 1, f: x => x.p_hit == null ? "–" : num(x.p_hit, 3)},
-    {k: "gross_bps", l: "Преди разходи", r: 1, f: x => `<span class="${cls(x.gross_bps)}">${nf(x.gross_bps, 1)}</span>`},
-    {k: "cost_bps", l: "Разходи", r: 1, f: x => nf(-x.cost_bps, 1)},
-    {k: "net_bps", l: "Нето, б.т.", r: 1, f: x => `<b class="${cls(x.net_bps)}">${nf(x.net_bps, 1)}</b>`},
-    {k: "t", l: "t", r: 1, f: x => num(x.t)},
-    {k: "changes", l: "Смени", r: 1}], S, {sort: "net_bps", maxh: 560, empty: "Още няма оценени прогнози. Първата оценка е един час след старта."});
+    {k: "p_gross", l: "Преди разходи", r: 1, f: x => `<span class="${cls(x.p_gross)}">${nf(x.p_gross != null ? x.p_gross : x.gross_bps, 1)}</span>`},
+    {k: "p_cost", l: "Разходи", r: 1, f: x => nf(-(x.p_cost != null ? x.p_cost : x.cost_bps), 1)},
+    {k: "p_net", l: "Нето, б.т.", r: 1, f: x => `<b class="${cls(PN(x))}">${nf(PN(x), 1)}</b>`},
+    {k: "t", l: "t", r: 1, f: x => ok(x) ? num(x.t) : '<span class="muted" title="нужни са поне 50 оценени часа">–</span>'},
+    {k: "changes", l: "Смени", r: 1}], S, {sort: "p_net", maxh: 560, empty: "Още няма оценени прогнози. Първата оценка е един час след старта."});
   const rec = (FWN.recent || []).slice().reverse(), syms = [...new Set(rec.flatMap(r => (r.items || []).map(i => i.sym)))];
   $("#fw-sym").parentElement.style.display = syms.length ? "" : "none";
   $("#fw-sym").innerHTML = syms.map(s => `<option value="${s}">${esc(INAME(s))}</option>`).join("");

@@ -548,7 +548,7 @@ class TestControls(unittest.TestCase):
 class TestForward(unittest.TestCase):
     def test_forecast_is_scored_only_on_the_next_bar_with_costs(self):
         from . import forward as FW
-        st = {"stats": {}, "last": {}}
+        st = {"stats": {}, "last": {}, "n_sym": 1}
         a1 = {"EURUSD": {"t": "2026-12-08 10:00:00+00:00", "close": 1.1000, "target": 1, "regime": "x",
                          "votes": [{"module": "trend", "tf": "D1", "vote": -1}]}}
         a2 = {"EURUSD": {"t": "2026-12-08 11:00:00+00:00", "close": 1.1011, "target": 1, "regime": "x",
@@ -564,6 +564,8 @@ class TestForward(unittest.TestCase):
         self.assertAlmostEqual(st["stats"]["trend D1"]["net_bps"], -ret - hc, places=2)
         self.assertEqual(st["stats"][FW.ENGINE]["hits"], 1)
         self.assertEqual(st["stats"]["trend D1"]["hits"], 0)
+        self.assertAlmostEqual(r2["port"][FW.ENGINE], ret - hc, places=2)     # 1 инструмент: портфейлът = него
+        self.assertAlmostEqual({x["source"]: x for x in FW.summary(st)}[FW.ENGINE]["p_net"], ret - hc, places=1)
         r3 = FW.update(st, FW.forecasts(a2), sp, pd.Timestamp("2026-12-08 12:35", tz="UTC"))
         self.assertEqual(r3["items"], [], "същата свещ не се оценява втори път")
 

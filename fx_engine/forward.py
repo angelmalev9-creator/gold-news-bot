@@ -123,8 +123,10 @@ def update(state, fc, spreads, now):
     # портфейл с равни тегла: средното нето по инструменти за този час
     tkey = max((it["t1"] for it in row["items"]), default=str(now))
     day = str(D.session_day(pd.DatetimeIndex([pd.Timestamp(tkey)]))[0].date())
+    row["port"] = {}
     for src, xs in port.items():
         v = sum(xs) / len(fc)
+        row["port"][src] = round(v, 3)
         s = stats[src]
         s["pn"] += 1
         s["psum"] = round(s["psum"] + v, 4)
@@ -135,9 +137,14 @@ def update(state, fc, spreads, now):
     return row
 
 
+MIN_HOURS = 50          # под толкова оценени часа t-статистиката не се смята за доказателство
+
+
 def summary(state):
-    """Обобщение по източник: точност, нето б.т., t-статистика на часовия портфейл, p на точността."""
+    """Обобщение по източник: точност, нето б.т., t-статистика на часовия портфейл, p на точността.
+    p_* са в единици на портфейла с равни тегла (сумата по инструменти / броя им) - същото като кривата."""
     out = []
+    nsym = max(int(state.get("n_sym") or 8), 1)
     for src, s in state.get("stats", {}).items():
         n = s["pn"]
         mu = s["psum"] / n if n else 0.0
@@ -155,10 +162,12 @@ def summary(state):
         out.append({"source": src, "hours": n, "n": s["n"], "hit_rate": round(hr, 4) if hr is not None else None,
                     "p_hit": round(pval, 4) if pval is not None else None, "net_bps": round(s["net_bps"], 1),
                     "gross_bps": round(s["gross_bps"], 1), "cost_bps": round(s["cost_bps"], 1), "changes": s["changes"],
+                    "p_gross": round(s["gross_bps"] / nsym, 2), "p_cost": round(s["cost_bps"] / nsym, 2),
+                    "p_net": round(s["psum"], 2), "enough": n >= MIN_HOURS,
                     "t": round(t, 2), "mean_bps_h": round(mu, 3), "curve": curve,
                     "by_sym": {k: {"n": v[0], "hit_rate": round(v[1] / v[0], 3) if v[0] else None, "net_bps": round(v[2], 1)}
                                for k, v in s["by_sym"].items()}})
-    out.sort(key=lambda x: (x["source"] not in (ENGINE, LONG), -x["net_bps"]))
+    out.sort(key=lambda x: ({ENGINE: 0, LONG: 1}.get(x["source"], 2), -x["p_net"]))
     return out
 
 
@@ -183,6 +192,7 @@ def main():
             spreads[sym] = float(D.load_h1(sym).spread.iloc[-1])
         except Exception:
             spreads[sym] = 0.0
+    state["n_sym"] = len(an)
     row = update(state, forecasts(an), spreads, now)
     state["updated"] = str(now)
     state["summary"] = summary(state)

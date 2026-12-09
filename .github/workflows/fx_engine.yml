@@ -6,7 +6,9 @@ run-name: fx-engine ${{ inputs.mode || github.event_name }}
 #    paper стъпка, forward test, таблото и пакета за сайта. Работи ~5 ч 35 мин и пуска сам себе си
 #    отново. Cron-ът на GitHub в това хранилище закъснява и пропуска, затова часовият cron само
 #    проверява дали цикълът върви и го пуска, ако е спрял (същото като при gold-news-bot).
-#  - всяка неделя и при промяна в кода: пълно изследване (бектест, out-of-sample, walk-forward)
+#  - всяка неделя (или ръчно, mode=full): пълно изследване (бектест, out-of-sample, walk-forward).
+#    Без автоматични пускания от работни клонове: те биха записали свое paper/forward състояние,
+#    което при сливане ще се сблъска със състоянието на цикъла в main.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -18,9 +20,6 @@ on:
         type: choice
         options: [full, loop]
         default: full
-  push:
-    branches: [claude/project-thread-711o28]
-    paths: [fx_engine/**, .github/workflows/fx_engine.yml]
 
 permissions:
   contents: write
