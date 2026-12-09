@@ -72,6 +72,29 @@ def _macro():
     return out
 
 
+def _forward_hourly(rows, summ, maxpts=600):
+    """Натрупаният резултат на портфейла по часове (от лога на forward теста). Началото е стойността
+    преди най-ранния ред в лога, така че краят съвпада с общия резултат."""
+    out = {}
+    for x in summ:
+        src = x["source"]
+        rr = [r for r in rows if src in (r.get("port") or {})]
+        pts = [(max((i["t1"] for i in r.get("items", [])), default=r["t_eval"]), r["port"][src]) for r in rr]
+        if not pts:
+            continue
+        cum = x.get("p_net", 0.0) - sum(v for _, v in pts)
+        t0 = min((i["t0"] for i in rr[0].get("items", [])), default=pts[0][0])
+        curve = [[str(t0)[:16], round(cum, 2)]]                # началото: прогнозата преди първия оценен час
+        for t, v in pts:
+            cum += v
+            curve.append([str(t)[:16], round(cum, 2)])
+        if len(curve) > maxpts:
+            step = len(curve) / maxpts
+            curve = [curve[int(i * step)] for i in range(maxpts)] + [curve[-1]]
+        out[src] = curve
+    return out
+
+
 def _cot():
     raw = _load(os.path.join(C.DATA, "cot.json"), {}) or {}
     out = {}
@@ -161,14 +184,16 @@ def main():
     for v in vers:
         v.pop("modules", None)
     fw = _load(os.path.join(out, "forward", "state.json"), {}) or {}
-    flog = []
+    rows = []
     fp = os.path.join(out, "forward", "log.jsonl")
     if os.path.exists(fp):
-        for x in open(fp, encoding="utf-8").read().splitlines()[-72:]:
+        for x in open(fp, encoding="utf-8").read().splitlines():
             try:
-                flog.append(json.loads(x))
+                rows.append(json.loads(x))
             except ValueError:
                 pass
+    flog = rows[-72:]
+    curve_h = _forward_hourly(rows, fw.get("summary") or [])
     dc = _load(os.path.join(out, "datacheck.json"), {}) or {}
     macro, cot, cal = _macro(), _cot(), _calendar()
     fetch = _load(os.path.join(C.DATA, "fetch_log.json"), {}) or {}
@@ -192,7 +217,8 @@ def main():
         "audit": _load(os.path.join(HERE, "audit_findings.json"), {}) or {},
         "parity": {k: v for k, v in (_load(os.path.join(out, "audit", "parity_v2_vs_v3.json"), {}) or {}).items() if k != "modules"},
         "forward": {"start": fw.get("start"), "updated": fw.get("updated"), "model": fw.get("model"),
-                    "model_changes": fw.get("model_changes"), "summary": fw.get("summary") or [], "recent": flog},
+                    "model_changes": fw.get("model_changes"), "summary": fw.get("summary") or [], "recent": flog,
+                    "curve_h": curve_h},
         "agents": agents, "macro": macro, "cot": cot, "calendar": cal,
         "sources": _sources(dc, macro, cot, cal, fetch), "costs": _load(os.path.join(HERE, "infra_costs.json"), {}) or {},
         "usage": usage,
