@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-09 10:16 UTC",
+ "generated": "2026-12-09 11:19 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68192,
+   "bars": 68193,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-09 09:00",
+   "last": "2026-12-09 10:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -53,9 +53,9 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68189,
+   "bars": 68190,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-09 09:00",
+   "last": "2026-12-09 10:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -101,9 +101,9 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68191,
+   "bars": 68192,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-09 09:00",
+   "last": "2026-12-09 10:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -152,7 +152,7 @@
    "bars": 68191,
    "first": "2016-01-03 22:00",
    "last": "2026-12-09 09:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -197,9 +197,9 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68190,
+   "bars": 68191,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-09 09:00",
+   "last": "2026-12-09 10:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -239,9 +239,9 @@
    "name": "XAU/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64702,
+   "bars": 64703,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-09 09:00",
+   "last": "2026-12-09 10:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -287,9 +287,9 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64651,
+   "bars": 64652,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-09 09:00",
+   "last": "2026-12-09 10:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -338,7 +338,7 @@
    "bars": 59670,
    "first": "2016-01-04 07:00",
    "last": "2026-12-09 09:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
