@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FVG ЛОВЕЦ</title>
+<meta name="claude:search" content="Табло на бот за day trading, който тества fair value gap, ICT и order flow стратегии на Forex, злато и индекси. Показва състоянието на теста, предварителните резултати по стратегии и правилата на всяка стратегия. Тъмносин фон с розов акцент и голямо име най-отгоре.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: честен лабораторен дневник на бот, без обещания
+   IDEA: атлас-плоча: големи букви на името, ленти по обща ос
+   PICTURE: големият надпис + лентите на резултатите (R на сделка) около нулата
+   COLOUR and TYPE: дълбоко море #0a2540 и в двете теми, небесно #8fd3ff, бяло, сигнално розово #ff5c8a; Hanken Grotesk
+   LAYOUT: име през цялата ширина, после статус, после резултати, после правила */
+:root{color-scheme:dark;--bg:#0a2540;--ink:#ffffff;--sky:#8fd3ff;--pink:#ff5c8a;--dim:#a9bdd3;--line:rgba(143,211,255,.22);--panel:#0e3158}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.hero{padding-bottom:12px}
+.name{font-weight:800;font-size:clamp(64px,15vw,200px);line-height:.9;letter-spacing:-.02em;margin:0;color:var(--ink)}
+.name span{color:var(--pink)}
+.sub{font-size:clamp(18px,2.2vw,24px);font-weight:300;color:var(--sky);margin:14px 0 0;max-width:60ch}
+.tag{display:inline-block;margin-top:18px;padding:6px 14px;border:1px solid var(--pink);color:var(--pink);border-radius:999px;font-weight:600;font-size:14px}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 14px;text-wrap:balance}
+p{max-width:70ch;color:var(--dim);margin:0 0 12px}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.st{background:var(--panel);border-radius:10px;padding:16px 18px}
+.st b{display:block;font-size:22px;font-weight:600}
+.st small{color:var(--dim);font-size:14px}
+.bar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sky)}
+.rows{margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.5em;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row .n{font-weight:600}
+.row .n small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.axis{position:relative;height:26px}
+.axis::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed var(--dim)}
+.axis i{position:absolute;top:4px;height:18px;border-radius:3px}
+.axis i.g{background:rgba(143,211,255,.35)}
+.axis i.net{top:9px;height:8px}
+.v{text-align:right;font-weight:600;white-space:nowrap}
+.pos{color:var(--sky)}.neg{color:var(--pink)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;color:var(--dim);font-size:14px;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;border-radius:2px;background:var(--c)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:18px}
+.rule{background:var(--panel);border-radius:10px;padding:18px}
+.rule h3{margin:0 0 6px;font-size:19px}
+.rule p{font-size:15px;margin:0}
+.note{border-left:3px solid var(--pink);padding:4px 0 4px 14px;color:var(--ink);max-width:70ch}
+footer{color:var(--dim);font-size:14px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 5em}.row .axis{grid-column:1/-1;order:3}}
+</style>
+</head>
+<body>
+<section class="band hero">
+  <h1 class="name">FVG <span>ЛОВЕЦ</span></h1>
+  <p class="sub">Day trading бот: fair value gaps, ICT и order flow. Тества се на 9 пазара: 5 валутни двойки, злато, Nasdaq, S&amp;P 500 и DAX.</p>
+  <span class="tag">Само тест на хартия. Без реални пари.</span>
+</section>
+
+<section class="band">
+  <h2>Къде сме сега</h2>
+  <div class="status">
+    <div class="st"><b>Сваляне на данни</b><small>5-минутни свещи 2019-2026, 72 пазаро-години</small><div class="bar"><i style="width:25%"></i></div><small>18 от 72 готови · обновено 11:40</small></div>
+    <div class="st"><b>5 стратегии</b><small>написани и проверени на 3 валути</small><div class="bar"><i style="width:100%"></i></div></div>
+    <div class="st"><b>Пълен тест</b><small>параметри от 2019-2022, проверка на 2023-2026</small><div class="bar"><i style="width:0%"></i></div><small>започва, щом данните са готови</small></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Пробен резултат: засега никоя стратегия не печели убедително</h2>
+  <p>Само EUR/USD, GBP/USD и USD/JPY, непълни години. Число в R = печалба на сделка в рискове (1R = колкото рискуваш до стопа). Бруто е преди разходите, нето е след спред, комисионна и приплъзване.</p>
+  <div class="rows" id="rows"></div>
+  <div class="legend"><span style="--c:rgba(143,211,255,.35)">бруто R на сделка</span><span style="--c:#8fd3ff">нето, на печалба</span><span style="--c:#ff5c8a">нето, на загуба</span></div>
+  <p class="note" style="margin-top:18px">Повечето имат малко предимство преди разходите и го губят след тях. Това не е крайната присъда: тя идва с пълните данни за 9 пазара.</p>
+</section>
+
+<section class="band">
+  <h2>Какво прави всяка стратегия</h2>
+  <div class="rules" id="rules"></div>
+</section>
+
+<section class="band">
+  <footer>Данни: Dukascopy, 5-минутни bid свещи. Тест: входът и изходът ползват само затворени свещи; ако в една свещ са ударени и стопът, и целта, се брои стопът. Контрола: същите входове със случайна посока.</footer>
+</section>
+
+<script>
+{
+const R=[
+ {n:"FVG по тенденцията",d:"NY сесия, вход в средата на FVG, цел 3R",g:.138,net:-.030,k:566},
+ {n:"Opening range + FVG",d:"пробив на първите 15 мин. в Ню Йорк",g:.173,net:.047,k:269},
+ {n:"Order flow (видеото)",d:"пробив и задържане отвъд вчерашната стойност",g:.129,net:.012,k:71},
+ {n:"Inverse FVG",d:"пробита FVG сменя ролята си",g:.025,net:-.163,k:179},
+ {n:"Silver Bullet (ICT)",d:"10-11 ч. NY, обир на ликвидност + FVG",g:-.096,net:-.225,k:144}
+];
+const S=.3,pct=x=>Math.min(50,Math.abs(x)/S*50);
+document.getElementById('rows').innerHTML=R.map(r=>{
+ const gl=r.g>=0?50:50-pct(r.g),nl=r.net>=0?50:50-pct(r.net);
+ return `<div class="row"><div class="n">${r.n}<small>${r.d} · ${r.k} сделки</small></div>
+ <div class="axis"><i class="g" style="left:${gl}%;width:${pct(r.g)}%"></i><i class="net" style="left:${nl}%;width:${pct(r.net)}%;background:${r.net>=0?'#8fd3ff':'#ff5c8a'}"></i></div>
+ <div class="v ${r.net>=0?'pos':'neg'}">${r.net>=0?'+':'−'}${Math.abs(r.net).toFixed(3)}R</div></div>`}).join('');
+const U=[
+ ["FVG по тенденцията","Празнина между свещ 1 и свещ 3 на 5 минути, в посоката на часовата тенденция, в лондонската или нюйоркската сесия. Лимитен вход на ръба или в средата, стоп зад свещ 1, цел 1.5-3R."],
+ ["Silver Bullet (ICT)","Между 10 и 11 ч. Ню Йорк: първо цената обира върха или дъното от 8:30-10:00, после първата FVG в обратна посока е входът. Стоп зад екстремума."],
+ ["Inverse FVG","Когато свещ затвори от другата страна на FVG, зоната сменя ролята си. Вход при връщане до нея, в посоката на пробива."],
+ ["Opening range + FVG","Диапазонът 9:30-9:45 Ню Йорк. Пробивът му, оставил FVG извън диапазона, дава вход при връщане в празнината."],
+ ["Order flow (видеото)","Зони: вчерашни high/low, VAH, VAL, POC. Вход при пробив с голям обем и задържане отвъд зоната, или при абсорбция в зоната по тенденцията. Изход със следящ стоп по стълбата. За Forex обемът е тиков, не истински order flow."]
+];
+document.getElementById('rules').innerHTML=U.map(([h,p])=>`<div class="rule"><h3>${h}</h3><p>${p}</p></div>`).join('');
+}
+</script>
+</body>
+</html>
