@@ -1,9 +1,9 @@
 {
- "time": "2026-12-08 21:51 UTC",
- "seconds": 16.9,
- "passed": 34,
+ "time": "2026-12-09 00:37 UTC",
+ "seconds": 14.8,
+ "passed": 36,
  "failed": 0,
- "skipped": 1,
+ "skipped": 0,
  "real_data": true,
  "tests": [
   {
@@ -31,8 +31,8 @@
    "group": "Пазарни данни",
    "test": "test_data_is_fresh_on_weekdays",
    "label": "Данните са свежи (под 4 часа в работен ден)",
-   "status": "skip",
-   "msg": "само в GitHub Actions след сваляне"
+   "status": "ok",
+   "msg": ""
   },
   {
    "group": "Пазарни данни",
@@ -94,6 +94,13 @@
    "group": "Изпълнение и разходи",
    "test": "test_zero_costs_equal_gross",
    "label": "При нулеви разходи нетното = брутното",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Forward testing",
+   "test": "test_forecast_is_scored_only_on_the_next_bar_with_costs",
+   "label": "Прогнозата се оценява едва на следващата свещ, с разходите",
    "status": "ok",
    "msg": ""
   },

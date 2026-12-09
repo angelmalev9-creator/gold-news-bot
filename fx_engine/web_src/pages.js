@@ -196,7 +196,7 @@ function infra() {
     {k: "note", l: "Важно", f: x => `<span class="small">${esc(x.note)}</span>`}, {k: "monthly", l: "На месец", r: 1, f: x => `<b class="${x.monthly ? "" : "up"}">${usd(x.monthly, 0)}</b>`}], CO.items || [], {sort: null});
   $("#in-csub").textContent = `Цените са проверени на ${CO.checked || "–"} в официалните страници (линковете в таблицата).`;
   $("#in-kpis").innerHTML = kpi("Разходи сега", `<span class="up">${usd(CO.total_now || 0, 0)}</span>`, "на месец, всичко на безплатни планове") +
-    kpi("GitHub Actions този месец", am != null ? nf(am, 0) + " мин" : "–", runs ? `${runs} пускания · безплатно (публично хранилище)` : "започва да се брои с новото обновяване") +
+    kpi("GitHub Actions този месец", am != null ? nf(am, 0) + " мин" : "–", runs ? `${runs} часови стъпки · безплатно (публично хранилище)` : "започва да се брои с новото обновяване") +
     kpi("База данни", '<span id="in-db">–</span>', '<span id="in-dbs">Supabase, от 500 MB безплатно</span>') +
     kpi("Claude / LLM", "0", "извиквания – двигателят е чист Python");
   if (window.FX_DB_USAGE) FX_DB_USAGE().then(u => { if (!u) return; $("#in-db").textContent = u.size_pretty || "–"; $("#in-dbs").textContent = `${nf(u.rows || 0, 0)} реда · синхронизирано ${u.synced ? dtime(u.synced) : "–"}`; }).catch(() => {});

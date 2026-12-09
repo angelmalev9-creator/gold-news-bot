@@ -315,7 +315,7 @@ code{background:var(--neutral-soft);padding:1px 5px;border-radius:5px;font-size:
       <div class="card mt"><h3>Инфраструктура и месечни разходи</h3><p class="sub" id="in-csub"></p><div id="in-cost"></div></div>
       <div class="card mt"><h3>Как е изградена платформата</h3>
         <ol class="steps">
-          <li><b>Python двигател (GitHub Actions, всеки час)</b>Сваля цените, проверява данните, пуска автоматичните тестове (36), PAPER стъпка, forward test и подготвя пакет с резултатите. Всяка неделя – пълно изследване. Отделен процес, без сървър и без разходи.</li>
+          <li><b>Python двигател (GitHub Actions, постоянен цикъл с обновяване всеки час)</b>Сваля цените, проверява данните, пуска автоматичните тестове (36), PAPER стъпка, forward test и подготвя пакет с резултатите. Всяка неделя – пълно изследване. Отделен процес, без сървър и без разходи.</li>
           <li><b>Supabase (база данни)</b>Изтегля пакета всеки час (edge функция по график) и пази историята: свещи, прогнози, резултати, версии, тестове.</li>
           <li><b>Vercel (този сайт)</b>Чете от Supabase и показва котировки на живо през малки функции с кеш. При проблем с базата чете директно от GitHub.</li>
           <li><b>Само PAPER</b>Няма брокерски API, ключове за търговия или реални поръчки никъде в системата.</li>
@@ -1097,7 +1097,7 @@ function infra() {
     {k: "note", l: "Важно", f: x => `<span class="small">${esc(x.note)}</span>`}, {k: "monthly", l: "На месец", r: 1, f: x => `<b class="${x.monthly ? "" : "up"}">${usd(x.monthly, 0)}</b>`}], CO.items || [], {sort: null});
   $("#in-csub").textContent = `Цените са проверени на ${CO.checked || "–"} в официалните страници (линковете в таблицата).`;
   $("#in-kpis").innerHTML = kpi("Разходи сега", `<span class="up">${usd(CO.total_now || 0, 0)}</span>`, "на месец, всичко на безплатни планове") +
-    kpi("GitHub Actions този месец", am != null ? nf(am, 0) + " мин" : "–", runs ? `${runs} пускания · безплатно (публично хранилище)` : "започва да се брои с новото обновяване") +
+    kpi("GitHub Actions този месец", am != null ? nf(am, 0) + " мин" : "–", runs ? `${runs} часови стъпки · безплатно (публично хранилище)` : "започва да се брои с новото обновяване") +
     kpi("База данни", '<span id="in-db">–</span>', '<span id="in-dbs">Supabase, от 500 MB безплатно</span>') +
     kpi("Claude / LLM", "0", "извиквания – двигателят е чист Python");
   if (window.FX_DB_USAGE) FX_DB_USAGE().then(u => { if (!u) return; $("#in-db").textContent = u.size_pretty || "–"; $("#in-dbs").textContent = `${nf(u.rows || 0, 0)} реда · синхронизирано ${u.synced ? dtime(u.synced) : "–"}`; }).catch(() => {});
