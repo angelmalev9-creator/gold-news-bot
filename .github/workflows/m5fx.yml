@@ -20,11 +20,8 @@ jobs:
       matrix:
         # второ пускане: само годините, които първия път не стигнаха за 40 мин
         include:
-          - {sym: EURUSD, year: 2023}
-          - {sym: GBPUSD, year: 2024}
-          - {sym: AUDUSD, year: 2020}
-          - {sym: GBPUSD, year: 2020}
-          - {sym: NAS100, year: 2019}
+          - {sym: SPX500, year: 2024}
+          - {sym: SPX500, year: 2026}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
