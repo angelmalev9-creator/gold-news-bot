@@ -18,10 +18,9 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        # второ пускане: само годините, които първия път не стигнаха за 40 мин
-        include:
-          - {sym: SPX500, year: 2024}
-          - {sym: SPX500, year: 2026}
+        # злато и индекси наново: обемът им е в дроби и първия път се закръгли до 0.1
+        sym: [XAUUSD, NAS100, SPX500, GER40]
+        year: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

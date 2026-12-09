@@ -65,6 +65,6 @@ if __name__ == "__main__":
     with gzip.open(f"data/m5fx/{sym}/{y}.csv.gz", "wt") as f:
         f.write("t,o,h,l,c,v\n")
         for t, o, h, l, c, v in rows:
-            f.write(f"{t},{o:.{nd}f},{h:.{nd}f},{l:.{nd}f},{c:.{nd}f},{v:.1f}\n")
+            f.write(f"{t},{o:.{nd}f},{h:.{nd}f},{l:.{nd}f},{c:.{nd}f},{v:.6g}\n")
     print(sym, y, "bars", len(rows), "days", len(days), "failed", miss,
           "first", rows[0][1:5] if rows else None, "last", rows[-1][1:5] if rows else None)
