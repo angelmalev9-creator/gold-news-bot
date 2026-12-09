@@ -1,7 +1,7 @@
 {
- "time": "2026-12-09 08:17 UTC",
+ "time": "2026-12-09 09:12 UTC",
  "seconds": 15.4,
- "passed": 36,
+ "passed": 38,
  "failed": 0,
  "skipped": 0,
  "real_data": true,
@@ -220,6 +220,20 @@
    "group": "Без поглед в бъдещето / на живо = бектест",
    "test": "test_regime_live_equals_backtest",
    "label": "Режимът на пазара на живо = в бектеста",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Виртуални сметки (симулатор)",
+   "test": "test_accounts_match_forward_and_trades_pay_costs_on_entry_and_exit",
+   "label": "Сметките съвпадат с forward теста; всяка сделка плаща вход и изход",
+   "status": "ok",
+   "msg": ""
+  },
+  {
+   "group": "Виртуални сметки (симулатор)",
+   "test": "test_same_bar_keeps_the_pending_cost",
+   "label": "Час без нова свещ не губи чакащия разход",
    "status": "ok",
    "msg": ""
   },
