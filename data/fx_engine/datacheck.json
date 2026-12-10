@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10 21:16 UTC",
+ "generated": "2026-12-10 21:19 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -101,10 +101,10 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68225,
+   "bars": 68226,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-10 19:00",
-   "age_h": 1.3,
+   "last": "2026-12-10 20:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -149,10 +149,10 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68225,
+   "bars": 68226,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-10 19:00",
-   "age_h": 1.3,
+   "last": "2026-12-10 20:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -239,10 +239,10 @@
    "name": "XAU/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64735,
+   "bars": 64736,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-10 19:00",
-   "age_h": 1.3,
+   "last": "2026-12-10 20:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
