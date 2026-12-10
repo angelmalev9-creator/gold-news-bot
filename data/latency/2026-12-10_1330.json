@@ -1,0 +1,995 @@
+{
+"T": 1796909400,
+"news": "CPI m/m CPI y/y Core CPI m/m Core CPI y/y",
+"first": {
+"BLS API": 95.456
+},
+"log": [
+{
+"src": "BLS API",
+"sent": -10.0,
+"got": -9.252,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": -5.0,
+"got": -4.894,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -4.5,
+"got": -4.483,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -4.0,
+"got": -3.98,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -3.5,
+"got": -3.482,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -3.0,
+"got": -2.977,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -2.5,
+"got": -2.483,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -2.0,
+"got": -1.984,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -1.5,
+"got": -1.485,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -1.0,
+"got": -0.984,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": -0.5,
+"got": -0.485,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 0.0,
+"got": 0.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 0.0,
+"got": 0.749,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS API",
+"sent": 0.3,
+"got": 0.488,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 0.5,
+"got": 0.517,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 0.8,
+"got": 1.019,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 1.0,
+"got": 1.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 1.3,
+"got": 1.537,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 1.5,
+"got": 1.517,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 2.0,
+"got": 2.019,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 2.0,
+"got": 2.105,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 2.5,
+"got": 2.515,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 3.0,
+"got": 3.023,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 3.0,
+"got": 3.202,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 3.5,
+"got": 3.522,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 4.0,
+"got": 4.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 4.0,
+"got": 4.129,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 4.5,
+"got": 4.526,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 5.0,
+"got": 5.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 5.0,
+"got": 5.178,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 5.5,
+"got": 5.516,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 6.0,
+"got": 6.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 6.5,
+"got": 6.515,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 7.0,
+"got": 7.018,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 7.0,
+"got": 7.321,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 7.5,
+"got": 7.517,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 8.0,
+"got": 8.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 8.5,
+"got": 8.517,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 9.0,
+"got": 9.022,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 9.5,
+"got": 9.516,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 10.0,
+"got": 10.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 10.0,
+"got": 10.198,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 12.0,
+"got": 12.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 14.0,
+"got": 14.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 15.0,
+"got": 15.351,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 16.0,
+"got": 16.154,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 18.0,
+"got": 18.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 20.0,
+"got": 20.018,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 20.0,
+"got": 20.028,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS API",
+"sent": 20.0,
+"got": 20.28,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 22.0,
+"got": 22.018,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 24.0,
+"got": 24.018,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 26.0,
+"got": 26.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 28.0,
+"got": 28.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 30.0,
+"got": 30.023,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 30.0,
+"got": 30.086,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 32.0,
+"got": 32.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 34.0,
+"got": 34.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 36.0,
+"got": 36.032,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 38.0,
+"got": 38.02,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 40.0,
+"got": 40.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 40.0,
+"got": 40.042,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 42.0,
+"got": 42.02,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 44.0,
+"got": 44.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 45.0,
+"got": 45.245,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 46.0,
+"got": 46.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 48.0,
+"got": 48.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 50.0,
+"got": 50.02,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 52.0,
+"got": 52.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 54.0,
+"got": 54.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 56.0,
+"got": 56.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 58.0,
+"got": 58.106,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 60.0,
+"got": 60.018,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 60.0,
+"got": 60.029,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS API",
+"sent": 60.0,
+"got": 60.349,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 75.0,
+"got": 75.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 80.0,
+"got": 80.153,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 90.0,
+"got": 90.106,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 90.0,
+"got": 95.456,
+"ok": true,
+"val": {
+"CPI m/m": "-0.1%",
+"CPI y/y": "3.7%",
+"Core CPI m/m": "0.2%",
+"Core CPI y/y": "2.9%"
+}
+},
+{
+"src": "FRED",
+"sent": 100.0,
+"got": 100.017,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 105.0,
+"got": 105.016,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 120.0,
+"got": 120.027,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 120.0,
+"got": 120.105,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 120.0,
+"got": 129.085,
+"ok": true,
+"val": {
+"CPI m/m": "-0.1%",
+"CPI y/y": "3.7%",
+"Core CPI m/m": "0.2%",
+"Core CPI y/y": "2.9%"
+}
+},
+{
+"src": "BLS страница",
+"sent": 135.0,
+"got": 135.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 140.0,
+"got": 140.016,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 150.0,
+"got": 150.102,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 160.0,
+"got": 160.039,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 165.0,
+"got": 165.017,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 180.0,
+"got": 180.027,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 180.0,
+"got": 180.137,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 180.0,
+"got": 180.341,
+"ok": false,
+"err": "HTTP Error 503: Service Unavailable"
+},
+{
+"src": "BLS страница",
+"sent": 195.0,
+"got": 195.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 200.0,
+"got": 200.029,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 210.0,
+"got": 210.343,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 220.0,
+"got": 220.029,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 225.0,
+"got": 225.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 240.0,
+"got": 240.028,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 240.0,
+"got": 240.035,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS страница",
+"sent": 255.0,
+"got": 255.014,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 260.0,
+"got": 260.027,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 270.0,
+"got": 270.118,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 280.0,
+"got": 280.03,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 285.0,
+"got": 285.015,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "FRED",
+"sent": 300.0,
+"got": 300.088,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS страница",
+"sent": 300.0,
+"got": 300.12,
+"ok": false,
+"err": "HTTP Error 403: Forbidden"
+},
+{
+"src": "BLS API",
+"sent": 300.0,
+"got": 312.981,
+"ok": true,
+"val": {
+"CPI m/m": "-0.1%",
+"CPI y/y": "3.7%",
+"Core CPI m/m": "0.2%",
+"Core CPI y/y": "2.9%"
+}
+},
+{
+"src": "FRED",
+"sent": 320.0,
+"got": 320.018,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 340.0,
+"got": 340.068,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 360.0,
+"got": 360.061,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 380.0,
+"got": 380.084,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 400.0,
+"got": 400.026,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 420.0,
+"got": 420.026,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 440.0,
+"got": 440.028,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 460.0,
+"got": 460.029,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 480.0,
+"got": 480.032,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 500.0,
+"got": 500.025,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 520.0,
+"got": 520.033,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 540.0,
+"got": 540.036,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 560.0,
+"got": 560.03,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 580.0,
+"got": 580.043,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 600.0,
+"got": 600.028,
+"ok": false,
+"status": 200
+},
+{
+"src": "BLS API",
+"sent": 600.0,
+"got": 602.065,
+"ok": true,
+"val": {
+"CPI m/m": "-0.1%",
+"CPI y/y": "3.7%",
+"Core CPI m/m": "0.2%",
+"Core CPI y/y": "2.9%"
+}
+},
+{
+"src": "FRED",
+"sent": 620.0,
+"got": 620.029,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 640.0,
+"got": 640.015,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 660.0,
+"got": 660.038,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 680.0,
+"got": 680.016,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 700.0,
+"got": 700.16,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 720.0,
+"got": 720.045,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 740.0,
+"got": 740.233,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 760.0,
+"got": 760.031,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 780.0,
+"got": 780.03,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 800.0,
+"got": 800.027,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 820.0,
+"got": 820.065,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 840.0,
+"got": 840.02,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 860.0,
+"got": 860.132,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 880.0,
+"got": 880.017,
+"ok": false,
+"status": 200
+},
+{
+"src": "FRED",
+"sent": 900.0,
+"got": 900.028,
+"ok": false,
+"status": 200
+}
+]
+}
