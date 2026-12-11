@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11 03:13 UTC",
+ "generated": "2026-12-11 04:18 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -8,8 +8,8 @@
    "bars": 68231,
    "first": "2016-01-03 22:00",
    "last": "2026-12-11 00:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.3,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -46,17 +46,19 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "последният бар е отпреди 3 ч"
+   ],
+   "status": "внимание"
   },
   "GBPUSD": {
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68228,
+   "bars": 68230,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 00:00",
-   "age_h": 2.2,
+   "last": "2026-12-11 03:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -101,10 +103,10 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68232,
+   "bars": 68233,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 02:00",
-   "age_h": 0.2,
+   "last": "2026-12-11 03:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -149,10 +151,10 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68232,
+   "bars": 68233,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 02:00",
-   "age_h": 0.2,
+   "last": "2026-12-11 03:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -197,10 +199,10 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68231,
+   "bars": 68232,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 02:00",
-   "age_h": 0.2,
+   "last": "2026-12-11 03:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -239,10 +241,10 @@
    "name": "XAU/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64741,
+   "bars": 64742,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-11 02:00",
-   "age_h": 0.2,
+   "last": "2026-12-11 03:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -287,10 +289,10 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64690,
+   "bars": 64691,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-11 02:00",
-   "age_h": 0.2,
+   "last": "2026-12-11 03:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -335,10 +337,10 @@
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59709,
+   "bars": 59710,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-11 02:00",
-   "age_h": 0.2,
+   "last": "2026-12-11 03:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
