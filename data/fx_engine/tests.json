@@ -1,8 +1,8 @@
 {
- "time": "2026-12-11 04:18 UTC",
- "seconds": 17.8,
- "passed": 37,
- "failed": 1,
+ "time": "2026-12-11 05:21 UTC",
+ "seconds": 17.2,
+ "passed": 38,
+ "failed": 0,
  "skipped": 0,
  "real_data": true,
  "tests": [
@@ -31,8 +31,8 @@
    "group": "Пазарни данни",
    "test": "test_data_is_fresh_on_weekdays",
    "label": "Данните са свежи (под 4 часа в работен ден)",
-   "status": "fail",
-   "msg": "4.305178441388889 not less than 4 : EURUSD: последната свещ е отпреди 4.3 ч"
+   "status": "ok",
+   "msg": ""
   },
   {
    "group": "Пазарни данни",

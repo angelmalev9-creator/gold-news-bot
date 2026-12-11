@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-11 04:18 UTC",
+ "generated": "2026-12-11 05:20 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68231,
+   "bars": 68235,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 00:00",
-   "age_h": 3.3,
-   "fresh": false,
+   "last": "2026-12-11 04:00",
+   "age_h": 0.3,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -46,18 +46,16 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 3 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "GBPUSD": {
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68230,
+   "bars": 68232,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 03:00",
+   "last": "2026-12-11 04:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -103,9 +101,9 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68233,
+   "bars": 68234,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 03:00",
+   "last": "2026-12-11 04:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -151,9 +149,9 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68233,
+   "bars": 68234,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 03:00",
+   "last": "2026-12-11 04:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -199,9 +197,9 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68232,
+   "bars": 68233,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-11 03:00",
+   "last": "2026-12-11 04:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -244,7 +242,7 @@
    "bars": 64742,
    "first": "2016-01-03 23:00",
    "last": "2026-12-11 03:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -292,7 +290,7 @@
    "bars": 64691,
    "first": "2016-01-03 23:00",
    "last": "2026-12-11 03:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -340,7 +338,7 @@
    "bars": 59710,
    "first": "2016-01-04 07:00",
    "last": "2026-12-11 03:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
