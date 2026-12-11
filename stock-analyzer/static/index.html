@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анализатор на акции</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокоен, точен работен инструмент – като терминал на брокер, но четим за начинаещ
+   IDEA: технически лист за една компания – цена, графика с конус на прогнозата, аргументи
+   PICTURE: голямата графика с проектирания конус напред във времето
+   COLOUR and TYPE: кобалтова лента, бяло, бледо синьо; зелено/червено само за посока. Space Grotesk + Inter
+   LAYOUT: лента с търсачка, ред с цена, графика + новини, после прогноза, фактори, показатели */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--panel:light-dark(#eef2ff,#121829);--line:light-dark(#d6ddf5,#232b45);
+--ink:light-dark(#0b1020,#e8ecf8);--mute:light-dark(#5a6482,#94a0c2);--brand:#1240e0;
+--up:light-dark(#0a8a4a,#34d17f);--down:light-dark(#d02a2a,#ff6b6b);--flat:light-dark(#8a6d00,#e0b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif}
+h2{font-size:22px;margin:0 0 12px;line-height:1.2}
+h3{font-size:16px;margin:0 0 8px}
+a{color:inherit}
+.strip{background:var(--brand);color:#fff;padding:14px max(4vw,16px);display:flex;gap:16px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.strip h1{font-size:20px;margin:0;white-space:nowrap}
+.sbox{position:relative;flex:1 1 320px;max-width:560px}
+.sbox input{width:100%;font:16px Inter,sans-serif;padding:11px 14px;border-radius:10px;border:0;background:#fff;color:#0b1020}
+.sbox input:focus{outline:3px solid #9db4ff}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #0003;overflow:hidden;display:none}
+.sugg button{display:flex;width:100%;gap:10px;align-items:baseline;padding:10px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.sugg button:hover,.sugg button.act{background:var(--panel)}
+.sugg b{min-width:70px}.sugg small{color:var(--mute);margin-left:auto;white-space:nowrap}
+.watch{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #ffffff66;background:#ffffff1a;color:#fff;border-radius:99px;padding:6px 12px;font:14px Inter;cursor:pointer;min-height:36px}
+.chip:hover{background:#ffffff33}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(3vw,14px) 40px}
+.qrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 28px;margin:8px 0 14px}
+.qname{font-size:15px;color:var(--mute)}
+.qsym{font:700 34px/1.05 "Space Grotesk";margin:0}
+.price{font:600 clamp(34px,5vw,48px)/1 "Space Grotesk";white-space:nowrap;transition:background .6s;border-radius:6px;padding:0 4px}
+.flash-up{background:color-mix(in srgb,var(--up) 25%,transparent)}.flash-down{background:color-mix(in srgb,var(--down) 25%,transparent)}
+.chg{font:600 20px "Space Grotesk";white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--flat)}
+.meta{color:var(--mute);font-size:14px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);margin-right:6px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}.price{transition:none}}
+.tfs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px;align-items:center}
+.tfs button,.btn{font:500 15px Inter;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.tfs button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tfs .sep{width:1px;height:28px;background:var(--line);margin:0 6px}
+button:focus-visible{outline:3px solid #7d9bff;outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+#chart{height:430px;position:relative}
+@media(max-width:600px){#chart{height:320px}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+.news{display:flex;flex-direction:column;gap:2px;max-height:560px;overflow:auto}
+.news a{display:block;text-decoration:none;padding:9px 6px;border-bottom:1px solid var(--line)}
+.news a:hover{background:var(--bg)}
+.news .t{font-weight:500;line-height:1.35}
+.news .m{font-size:13px;color:var(--mute)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--mute)}
+.dot.p{background:var(--up)}.dot.n{background:var(--down)}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin:18px 0}
+@media(max-width:600px){.verdict{grid-template-columns:minmax(0,1fr)}}
+.vbox{padding:18px 22px;border-radius:14px;color:#fff;min-width:220px}
+.vbox.bull{background:var(--up)}.vbox.bear{background:var(--down)}.vbox.flat{background:#6b7280}
+.vbox .big{font-size:34px;font-weight:700;line-height:1.05}
+.vbox .s{opacity:.9;font-size:14px}
+.prob{height:12px;border-radius:99px;background:color-mix(in srgb,var(--down) 70%,transparent);overflow:hidden;margin:6px 0}
+.prob>div{height:100%;background:var(--up)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.kv span{display:block;font-size:13px;color:var(--mute)}.kv b{font:600 18px "Space Grotesk";white-space:nowrap}
+.args{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:700px){.args{grid-template-columns:minmax(0,1fr)}}
+.args ul{margin:0;padding:0;list-style:none}
+.args li{padding:10px 0;border-bottom:1px solid var(--line)}
+.args li b{display:block}
+.args li small{color:var(--mute)}
+.risk li{margin:6px 0}
+.grp{border-top:1px solid var(--line);padding:12px 0}
+.grp summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1.4fr) 70px minmax(0,1fr);gap:12px;align-items:center;min-height:36px}
+.bar{position:relative;height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px}
+.bar i{position:absolute;top:-1px;bottom:-1px;border-radius:99px}
+.bar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
+.fac{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0 8px 14px;font-size:15px}
+.fac small{grid-column:1/-1;color:var(--mute)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.metrics div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.metrics span{font-size:13px;color:var(--mute);display:block}
+.metrics b{font:600 18px "Space Grotesk";white-space:nowrap}
+.metrics small{display:block;font-size:13px;color:var(--mute);line-height:1.35;margin-top:3px}
+.ann{display:flex;flex-direction:column;gap:8px}
+.ann .r{display:grid;grid-template-columns:52px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:14px}
+.ann .r i{display:block;height:12px;border-radius:4px;background:var(--brand)}
+.ann .r i.n{background:var(--up)}.ann .r i.neg{background:var(--down)}
+.ann .r span:last-child{text-align:right;white-space:nowrap}
+.empty{padding:60px 10px;text-align:center;color:var(--mute)}
+.empty .big{font-size:30px;color:var(--ink);margin-bottom:8px}
+.pop{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.err{background:color-mix(in srgb,var(--down) 15%,transparent);border:1px solid var(--down);padding:10px 14px;border-radius:10px;margin:10px 0}
+.disc{font-size:13px;color:var(--mute);margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.loading{opacity:.5;pointer-events:none}
+section{margin-top:18px}
+</style>
+</head>
+<body>
+<header class="strip">
+  <h1>Анализатор на акции</h1>
+  <div class="sbox">
+    <input id="q" type="search" placeholder="Търси компания или символ – напр. Apple, NVDA, SAP.DE" autocomplete="off" aria-label="Търси акция">
+    <div class="sugg" id="sugg" role="listbox"></div>
+  </div>
+  <div class="watch" id="watch"></div>
+</header>
+
+<main class="wrap">
+  <div id="err"></div>
+  <div id="empty" class="empty">
+    <div class="big">Избери акция от търсачката</div>
+    <div>Ще видиш цена на живо, графика, новини и прогноза с аргументи за избрания от теб хоризонт.</div>
+    <div class="pop" id="pop"></div>
+  </div>
+
+  <div id="view" hidden>
+    <div class="qrow">
+      <div>
+        <div class="qname" id="qname"></div>
+        <p class="qsym" id="qsym"></p>
+      </div>
+      <div class="price" id="price">—</div>
+      <div class="chg" id="chg"></div>
+      <div class="meta">
+        <span class="badge" id="state"></span>
+        <span id="ext"></span><br>
+        <span id="upd"></span>
+      </div>
+      <button class="btn" id="star" style="margin-left:auto">☆ Следи</button>
+    </div>
+
+    <div class="tfs" role="group" aria-label="Хоризонт на прогнозата">
+      <span class="meta" style="margin-right:4px">Хоризонт на прогнозата:</span>
+      <button data-tf="1w">1 седмица</button><button data-tf="1m">1 месец</button><button data-tf="3m">3 месеца</button>
+      <button data-tf="6m">6 месеца</button><button data-tf="1y">1 година</button><button data-tf="3y">3 години</button>
+      <span class="sep"></span>
+      <span class="meta" style="margin-right:4px">Графика:</span>
+      <button data-cm="tf">По хоризонта</button><button data-cm="5d">5 дни</button><button data-cm="day">Днес</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div id="chart"></div>
+        <div class="legend">
+          <span><i style="background:#f59e0b"></i>50-дневна средна</span>
+          <span><i style="background:#8b5cf6"></i>200-дневна средна</span>
+          <span><i style="background:var(--brand)"></i>Прогноза (център)</span>
+          <span><i style="background:#1240e055"></i>68% / 95% диапазон</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Новини</h2>
+        <div class="meta" style="margin-bottom:6px">Точката е груба автоматична оценка на тона: <span class="dot p"></span>позитивно <span class="dot n"></span>негативно</div>
+        <div class="news" id="news"></div>
+      </div>
+    </div>
+
+    <section id="fc"></section>
+
+    <section class="card">
+      <h2>От какво се състои прогнозата</h2>
+      <div class="meta">Всяка група дава оценка от −1 (мечи) до +1 (бичи). Теглото на групата зависи от хоризонта – отвори групата, за да видиш отделните аргументи.</div>
+      <div id="groups" style="margin-top:8px"></div>
+    </section>
+
+    <section class="grid">
+      <div class="card"><h2>Ключови показатели</h2><div class="metrics" id="metrics"></div></div>
+      <div class="card">
+        <h2>Приходи и печалба по години</h2><div class="ann" id="ann"></div>
+        <h3 style="margin-top:18px">За компанията</h3>
+        <div class="meta" id="about"></div>
+      </div>
+    </section>
+
+    <p class="disc">Данни: Yahoo Finance (през библиотеката yfinance). Цените на US акциите са почти в реално време (обновяване на ~5 сек.); при някои борси Yahoo дава закъснение до 15–20 мин – виж бележката до цената. Прогнозата е статистически модел, който комбинира фундамент, анализатори, новини и тренд – това е ориентир за учене, не инвестиционен съвет и не гаранция. Винаги поставяй стоп и рискувай само малка част от сметката.</p>
+  </div>
+</main>
+
+<script src="/static/lwc.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
