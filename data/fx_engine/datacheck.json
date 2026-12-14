@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-14 05:47 UTC",
+ "generated": "2026-12-14 06:27 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68259,
+   "bars": 68260,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-14 04:00",
-   "age_h": 0.8,
+   "last": "2026-12-14 05:00",
+   "age_h": 0.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -56,7 +56,7 @@
    "bars": 68256,
    "first": "2016-01-03 22:00",
    "last": "2026-12-14 04:00",
-   "age_h": 0.8,
+   "age_h": 1.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -104,7 +104,7 @@
    "bars": 68256,
    "first": "2016-01-03 22:00",
    "last": "2026-12-14 03:00",
-   "age_h": 1.8,
+   "age_h": 2.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -152,7 +152,7 @@
    "bars": 68251,
    "first": "2016-01-03 22:00",
    "last": "2026-12-11 21:00",
-   "age_h": 55.8,
+   "age_h": 56.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -202,7 +202,7 @@
    "bars": 68250,
    "first": "2016-01-03 22:00",
    "last": "2026-12-11 21:00",
-   "age_h": 55.8,
+   "age_h": 56.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -245,7 +245,7 @@
    "bars": 64760,
    "first": "2016-01-03 23:00",
    "last": "2026-12-11 21:00",
-   "age_h": 55.8,
+   "age_h": 56.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -295,7 +295,7 @@
    "bars": 64709,
    "first": "2016-01-03 23:00",
    "last": "2026-12-11 21:00",
-   "age_h": 55.8,
+   "age_h": 56.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -345,7 +345,7 @@
    "bars": 59728,
    "first": "2016-01-04 07:00",
    "last": "2026-12-11 21:00",
-   "age_h": 55.8,
+   "age_h": 56.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
