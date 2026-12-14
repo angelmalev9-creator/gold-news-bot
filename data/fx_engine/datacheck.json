@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-14 03:27 UTC",
+ "generated": "2026-12-14 04:27 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68257,
+   "bars": 68258,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-14 02:00",
+   "last": "2026-12-14 03:00",
    "age_h": 0.5,
    "fresh": true,
    "integrity": {
@@ -53,9 +53,9 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68254,
+   "bars": 68255,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-14 02:00",
+   "last": "2026-12-14 03:00",
    "age_h": 0.5,
    "fresh": true,
    "integrity": {
@@ -101,11 +101,11 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68252,
+   "bars": 68256,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-13 22:00",
-   "age_h": 4.5,
-   "fresh": false,
+   "last": "2026-12-14 03:00",
+   "age_h": 0.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -142,10 +142,8 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 4 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "AUDUSD": {
    "name": "AUD/USD",
@@ -154,7 +152,7 @@
    "bars": 68251,
    "first": "2016-01-03 22:00",
    "last": "2026-12-11 21:00",
-   "age_h": 53.5,
+   "age_h": 54.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -193,7 +191,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 53 ч"
+    "последният бар е отпреди 54 ч"
    ],
    "status": "внимание"
   },
@@ -204,7 +202,7 @@
    "bars": 68250,
    "first": "2016-01-03 22:00",
    "last": "2026-12-11 21:00",
-   "age_h": 53.5,
+   "age_h": 54.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -235,7 +233,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 53 ч",
+    "последният бар е отпреди 54 ч",
     "1 дни с разлика > 2% спрямо Yahoo"
    ],
    "status": "проблем"
@@ -247,7 +245,7 @@
    "bars": 64760,
    "first": "2016-01-03 23:00",
    "last": "2026-12-11 21:00",
-   "age_h": 53.5,
+   "age_h": 54.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -286,7 +284,7 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "последният бар е отпреди 53 ч"
+    "последният бар е отпреди 54 ч"
    ],
    "status": "внимание"
   },
@@ -297,7 +295,7 @@
    "bars": 64709,
    "first": "2016-01-03 23:00",
    "last": "2026-12-11 21:00",
-   "age_h": 53.5,
+   "age_h": 54.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -336,7 +334,7 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "последният бар е отпреди 53 ч"
+    "последният бар е отпреди 54 ч"
    ],
    "status": "внимание"
   },
@@ -347,7 +345,7 @@
    "bars": 59728,
    "first": "2016-01-04 07:00",
    "last": "2026-12-11 21:00",
-   "age_h": 53.5,
+   "age_h": 54.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -386,7 +384,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 53 ч"
+    "последният бар е отпреди 54 ч"
    ],
    "status": "внимание"
   }
