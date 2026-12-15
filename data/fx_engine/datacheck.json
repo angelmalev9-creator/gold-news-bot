@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-15 11:19 UTC",
+ "generated": "2026-12-15 12:14 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68289,
+   "bars": 68290,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -39,7 +39,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2843,
+    "days": 2844,
     "ret_corr": 0.991,
     "shift_h": 0,
     "median_diff_pct": 0.015,
@@ -53,10 +53,10 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68286,
+   "bars": 68287,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -87,7 +87,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2843,
+    "days": 2844,
     "ret_corr": 0.9898,
     "shift_h": 1,
     "median_diff_pct": 0.016,
@@ -101,10 +101,10 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68288,
+   "bars": 68289,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -135,7 +135,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2843,
+    "days": 2844,
     "ret_corr": 0.9827,
     "shift_h": 0,
     "median_diff_pct": 0.018,
@@ -149,10 +149,10 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68288,
+   "bars": 68289,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -183,7 +183,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2843,
+    "days": 2844,
     "ret_corr": 0.9881,
     "shift_h": 0,
     "median_diff_pct": 0.028,
@@ -197,10 +197,10 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68287,
+   "bars": 68288,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -223,7 +223,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2843,
+    "days": 2844,
     "ret_corr": 0.9698,
     "shift_h": 0,
     "median_diff_pct": 0.013,
@@ -239,10 +239,10 @@
    "name": "XAU/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64795,
+   "bars": 64796,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -287,10 +287,10 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64744,
+   "bars": 64745,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -322,7 +322,7 @@
    },
    "crosscheck": {
     "days": 2721,
-    "ret_corr": 0.9793,
+    "ret_corr": 0.9796,
     "shift_h": 13,
     "median_diff_pct": null,
     "days_diff_gt_2pct": null,
@@ -335,10 +335,10 @@
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59763,
+   "bars": 59764,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-15 10:00",
-   "age_h": 0.3,
+   "last": "2026-12-15 11:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -370,16 +370,14 @@
    },
    "crosscheck": {
     "days": 2746,
-    "ret_corr": 0.9987,
+    "ret_corr": 0.9993,
     "shift_h": 7,
     "median_diff_pct": 0.018,
-    "days_diff_gt_2pct": 1,
+    "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "1 дни с разлика > 2% спрямо Yahoo"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   }
  }
 }
