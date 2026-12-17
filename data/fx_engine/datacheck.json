@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-17 04:10 UTC",
+ "generated": "2026-12-17 05:12 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68330,
+   "bars": 68331,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -39,7 +39,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2845,
+    "days": 2846,
     "ret_corr": 0.991,
     "shift_h": 0,
     "median_diff_pct": 0.015,
@@ -53,9 +53,9 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68327,
+   "bars": 68328,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -87,8 +87,8 @@
     ]
    },
    "crosscheck": {
-    "days": 2845,
-    "ret_corr": 0.9896,
+    "days": 2846,
+    "ret_corr": 0.9898,
     "shift_h": 1,
     "median_diff_pct": 0.016,
     "days_diff_gt_2pct": 0,
@@ -101,9 +101,9 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68329,
+   "bars": 68330,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -135,7 +135,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2845,
+    "days": 2846,
     "ret_corr": 0.9827,
     "shift_h": 0,
     "median_diff_pct": 0.018,
@@ -149,9 +149,9 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68329,
+   "bars": 68330,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -183,8 +183,8 @@
     ]
    },
    "crosscheck": {
-    "days": 2845,
-    "ret_corr": 0.988,
+    "days": 2846,
+    "ret_corr": 0.9881,
     "shift_h": 0,
     "median_diff_pct": 0.028,
     "days_diff_gt_2pct": 0,
@@ -197,9 +197,9 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68328,
+   "bars": 68329,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -223,8 +223,8 @@
     ]
    },
    "crosscheck": {
-    "days": 2845,
-    "ret_corr": 0.9697,
+    "days": 2846,
+    "ret_corr": 0.9698,
     "shift_h": 0,
     "median_diff_pct": 0.013,
     "days_diff_gt_2pct": 1,
@@ -239,9 +239,9 @@
    "name": "XAU/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64834,
+   "bars": 64835,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -274,7 +274,7 @@
    },
    "crosscheck": {
     "days": 2724,
-    "ret_corr": 0.9765,
+    "ret_corr": 0.9767,
     "shift_h": 14,
     "median_diff_pct": null,
     "days_diff_gt_2pct": null,
@@ -287,9 +287,9 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64783,
+   "bars": 64784,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -322,7 +322,7 @@
    },
    "crosscheck": {
     "days": 2723,
-    "ret_corr": 0.9793,
+    "ret_corr": 0.9796,
     "shift_h": 13,
     "median_diff_pct": null,
     "days_diff_gt_2pct": null,
@@ -335,9 +335,9 @@
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59802,
+   "bars": 59803,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-17 03:00",
+   "last": "2026-12-17 04:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -369,7 +369,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2746,
+    "days": 2748,
     "ret_corr": 0.9993,
     "shift_h": 7,
     "median_diff_pct": 0.018,
