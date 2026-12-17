@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-17 15:11 UTC",
+ "generated": "2026-12-17 16:12 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68341,
+   "bars": 68342,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 14:00",
+   "last": "2026-12-17 15:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -53,9 +53,9 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68338,
+   "bars": 68339,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 14:00",
+   "last": "2026-12-17 15:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -101,10 +101,10 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68339,
+   "bars": 68341,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 13:00",
-   "age_h": 1.2,
+   "last": "2026-12-17 15:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -149,9 +149,9 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68340,
+   "bars": 68341,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 14:00",
+   "last": "2026-12-17 15:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -197,9 +197,9 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68339,
+   "bars": 68340,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-17 14:00",
+   "last": "2026-12-17 15:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -239,9 +239,9 @@
    "name": "XAU/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64845,
+   "bars": 64846,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-17 14:00",
+   "last": "2026-12-17 15:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -273,7 +273,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2724,
+    "days": 2725,
     "ret_corr": 0.9767,
     "shift_h": 14,
     "median_diff_pct": null,
@@ -287,9 +287,9 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64794,
+   "bars": 64795,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-17 14:00",
+   "last": "2026-12-17 15:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
@@ -335,9 +335,9 @@
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59813,
+   "bars": 59814,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-17 14:00",
+   "last": "2026-12-17 15:00",
    "age_h": 0.2,
    "fresh": true,
    "integrity": {
