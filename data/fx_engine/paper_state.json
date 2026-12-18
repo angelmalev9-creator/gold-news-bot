@@ -868,8 +868,8 @@
    ]
   },
   "USDCAD": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 1.44176,
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 1.44184,
    "votes": [
     {
      "module": "breakout",
@@ -1084,8 +1084,8 @@
    ]
   },
   "XAUUSD": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 3648.345,
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 3655.255,
    "votes": [
     {
      "module": "breakout",
@@ -1258,7 +1258,7 @@
     {
      "module": "support_resistance",
      "tf": "H4",
-     "vote": 0,
+     "vote": 1,
      "w": 0.0,
      "in_model": false
     },
@@ -1300,8 +1300,8 @@
    ]
   },
   "XAGUSD": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 42.681,
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 42.881,
    "votes": [
     {
      "module": "breakout",
@@ -1362,7 +1362,7 @@
     {
      "module": "liquidity",
      "tf": "H1",
-     "vote": 1,
+     "vote": 0,
      "w": 0.0,
      "in_model": false
     },
@@ -1404,7 +1404,7 @@
     {
      "module": "mean_reversion",
      "tf": "H1",
-     "vote": 1,
+     "vote": 0,
      "w": 0.0,
      "in_model": false
     },
@@ -1516,8 +1516,8 @@
    ]
   },
   "NAS100": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 27736.409,
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 27695.321,
    "votes": [
     {
      "module": "breakout",
@@ -1683,7 +1683,7 @@
     {
      "module": "support_resistance",
      "tf": "H1",
-     "vote": 1,
+     "vote": 0,
      "w": 0.0,
      "in_model": false
     },
@@ -1739,19 +1739,19 @@
    "sum_bps": 427.91
   },
   "fundamental D1": {
-   "n": 825,
-   "hits": 417,
-   "sum_bps": 360.33
+   "n": 828,
+   "hits": 418,
+   "sum_bps": 309.34
   },
   "market_structure D1": {
-   "n": 1048,
-   "hits": 540,
-   "sum_bps": 1097.67
+   "n": 1052,
+   "hits": 542,
+   "sum_bps": 1047.23
   },
   "market_structure H1": {
-   "n": 645,
+   "n": 649,
    "hits": 306,
-   "sum_bps": -1468.43
+   "sum_bps": -1549.59
   },
   "mean_reversion D1": {
    "n": 41,
@@ -1759,39 +1759,39 @@
    "sum_bps": 179.09
   },
   "mean_reversion H1": {
-   "n": 546,
-   "hits": 285,
-   "sum_bps": 368.62
+   "n": 548,
+   "hits": 287,
+   "sum_bps": 430.29
   },
   "mean_reversion H4": {
-   "n": 666,
-   "hits": 328,
-   "sum_bps": 459.08
+   "n": 667,
+   "hits": 329,
+   "sum_bps": 473.89
   },
   "momentum D1": {
-   "n": 1049,
-   "hits": 543,
-   "sum_bps": 1851.99
+   "n": 1053,
+   "hits": 544,
+   "sum_bps": 1771.93
   },
   "random H1": {
-   "n": 292,
-   "hits": 153,
-   "sum_bps": 333.35
+   "n": 293,
+   "hits": 154,
+   "sum_bps": 380.21
   },
   "trend D1": {
-   "n": 1049,
-   "hits": 540,
-   "sum_bps": 1084.51
+   "n": 1053,
+   "hits": 542,
+   "sum_bps": 1034.07
   },
   "trend H1": {
-   "n": 1020,
-   "hits": 513,
-   "sum_bps": -381.69
+   "n": 1024,
+   "hits": 514,
+   "sum_bps": -461.75
   },
   "trend H4": {
-   "n": 1048,
-   "hits": 539,
-   "sum_bps": 958.0
+   "n": 1052,
+   "hits": 541,
+   "sum_bps": 907.56
   },
   "correlation H1": {
    "n": 46,
@@ -1799,19 +1799,19 @@
    "sum_bps": -0.47
   },
   "market_structure H4": {
-   "n": 698,
-   "hits": 334,
-   "sum_bps": -1126.34
+   "n": 701,
+   "hits": 335,
+   "sum_bps": -1191.59
   },
   "cot D1": {
-   "n": 79,
-   "hits": 39,
-   "sum_bps": 87.93
+   "n": 80,
+   "hits": 40,
+   "sum_bps": 134.79
   },
   "breakout D1": {
-   "n": 745,
-   "hits": 384,
-   "sum_bps": 1296.24
+   "n": 748,
+   "hits": 385,
+   "sum_bps": 1230.99
   },
   "liquidity H4": {
    "n": 393,
@@ -1819,44 +1819,44 @@
    "sum_bps": 722.05
   },
   "support_resistance H1": {
-   "n": 368,
+   "n": 369,
    "hits": 167,
-   "sum_bps": -190.39
+   "sum_bps": -205.2
   },
   "support_resistance H4": {
-   "n": 325,
+   "n": 326,
    "hits": 147,
-   "sum_bps": -669.14
+   "sum_bps": -683.95
   },
   "breakout H1": {
-   "n": 565,
-   "hits": 277,
-   "sum_bps": -496.76
+   "n": 567,
+   "hits": 278,
+   "sum_bps": -511.02
   },
   "breakout H4": {
-   "n": 859,
+   "n": 861,
    "hits": 435,
-   "sum_bps": 847.03
+   "sum_bps": 785.36
   },
   "support_resistance D1": {
-   "n": 285,
-   "hits": 145,
-   "sum_bps": -36.96
+   "n": 287,
+   "hits": 146,
+   "sum_bps": -55.35
   },
   "price_action D1": {
-   "n": 294,
-   "hits": 141,
-   "sum_bps": -840.25
+   "n": 296,
+   "hits": 143,
+   "sum_bps": -774.45
   },
   "price_action H4": {
-   "n": 116,
-   "hits": 60,
-   "sum_bps": 179.06
+   "n": 117,
+   "hits": 61,
+   "sum_bps": 179.61
   },
   "liquidity H1": {
-   "n": 186,
-   "hits": 81,
-   "sum_bps": 136.48
+   "n": 187,
+   "hits": 82,
+   "sum_bps": 183.34
   },
   "price_action H1": {
    "n": 51,
@@ -1876,7 +1876,7 @@
  },
  "started": "2026-12-08 18:31:42.851280+00:00",
  "open_pnl": 0.0,
- "updated": "2026-12-18 17:12:03.015724+00:00",
+ "updated": "2026-12-18 18:16:06.527446+00:00",
  "analysis": {
   "EURUSD": {
    "t": "2026-12-18 16:00:00+00:00",
@@ -2098,7 +2098,7 @@
     }
    ],
    "vol": 0.057899615168683576,
-   "age_h": 0.2
+   "age_h": 1.3
   },
   "GBPUSD": {
    "t": "2026-12-18 16:00:00+00:00",
@@ -2320,7 +2320,7 @@
     }
    ],
    "vol": 0.05799041378045309,
-   "age_h": 0.2
+   "age_h": 1.3
   },
   "USDJPY": {
    "t": "2026-12-18 16:00:00+00:00",
@@ -2542,7 +2542,7 @@
     }
    ],
    "vol": 0.054035688101602405,
-   "age_h": 0.2
+   "age_h": 1.3
   },
   "AUDUSD": {
    "t": "2026-12-18 16:00:00+00:00",
@@ -2764,11 +2764,11 @@
     }
    ],
    "vol": 0.080365343706095,
-   "age_h": 0.2
+   "age_h": 1.3
   },
   "USDCAD": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 1.44176,
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 1.44184,
    "regime": "Диапазон / спокоен",
    "score": 0.0,
    "conflict": false,
@@ -2985,13 +2985,13 @@
      "in_model": false
     }
    ],
-   "vol": 0.0510044045570364,
-   "age_h": 0.2
+   "vol": 0.050898466833538165,
+   "age_h": 0.3
   },
   "XAUUSD": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 3648.345,
-   "regime": "Тренд / спокоен",
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 3655.255,
+   "regime": "Диапазон / спокоен",
    "score": 0.0,
    "conflict": false,
    "target": 0,
@@ -3167,7 +3167,7 @@
     {
      "module": "support_resistance",
      "tf": "H4",
-     "vote": 0,
+     "vote": 1,
      "w": 0.0,
      "in_model": false
     },
@@ -3207,12 +3207,12 @@
      "in_model": false
     }
    ],
-   "vol": 0.2743038656184571,
-   "age_h": 0.2
+   "vol": 0.27391216368739,
+   "age_h": 0.3
   },
   "XAGUSD": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 42.681,
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 42.881,
    "regime": "Диапазон / спокоен",
    "score": 0.0,
    "conflict": false,
@@ -3277,7 +3277,7 @@
     {
      "module": "liquidity",
      "tf": "H1",
-     "vote": 1,
+     "vote": 0,
      "w": 0.0,
      "in_model": false
     },
@@ -3319,7 +3319,7 @@
     {
      "module": "mean_reversion",
      "tf": "H1",
-     "vote": 1,
+     "vote": 0,
      "w": 0.0,
      "in_model": false
     },
@@ -3429,12 +3429,12 @@
      "in_model": false
     }
    ],
-   "vol": 0.5102643279763668,
-   "age_h": 0.2
+   "vol": 0.5097806788652613,
+   "age_h": 0.3
   },
   "NAS100": {
-   "t": "2026-12-18 16:00:00+00:00",
-   "close": 27736.409,
+   "t": "2026-12-18 17:00:00+00:00",
+   "close": 27695.321,
    "regime": "Тренд / бурен",
    "score": 0.0,
    "conflict": false,
@@ -3604,7 +3604,7 @@
     {
      "module": "support_resistance",
      "tf": "H1",
-     "vote": 1,
+     "vote": 0,
      "w": 0.0,
      "in_model": false
     },
@@ -3651,9 +3651,9 @@
      "in_model": false
     }
    ],
-   "vol": 0.3220477722530706,
-   "age_h": 0.2
+   "vol": 0.32148099373929545,
+   "age_h": 0.3
   }
  },
- "data_age_h": 0.2
+ "data_age_h": 1.3
 }
