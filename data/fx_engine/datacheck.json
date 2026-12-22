@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22 23:17 UTC",
+ "generated": "2026-12-22 23:24 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -8,7 +8,7 @@
    "bars": 68421,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 22:00",
-   "age_h": 0.3,
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -53,10 +53,10 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68417,
+   "bars": 68418,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 22:00",
-   "age_h": 0.3,
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -104,7 +104,7 @@
    "bars": 68420,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 22:00",
-   "age_h": 0.3,
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -152,7 +152,7 @@
    "bars": 68420,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 22:00",
-   "age_h": 0.3,
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -197,10 +197,10 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68418,
+   "bars": 68419,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 21:00",
-   "age_h": 1.3,
+   "last": "2026-12-22 22:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -242,7 +242,7 @@
    "bars": 64921,
    "first": "2016-01-03 23:00",
    "last": "2026-12-22 21:00",
-   "age_h": 1.3,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -290,7 +290,7 @@
    "bars": 64870,
    "first": "2016-01-03 23:00",
    "last": "2026-12-22 21:00",
-   "age_h": 1.3,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -338,7 +338,7 @@
    "bars": 59889,
    "first": "2016-01-04 07:00",
    "last": "2026-12-22 21:00",
-   "age_h": 1.3,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
