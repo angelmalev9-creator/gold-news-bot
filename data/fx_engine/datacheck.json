@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-22 06:16 UTC",
+ "generated": "2026-12-22 07:20 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68403,
+   "bars": 68404,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 04:00",
+   "last": "2026-12-22 05:00",
    "age_h": 1.3,
    "fresh": true,
    "integrity": {
@@ -53,9 +53,9 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68400,
+   "bars": 68401,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 04:00",
+   "last": "2026-12-22 05:00",
    "age_h": 1.3,
    "fresh": true,
    "integrity": {
@@ -101,10 +101,10 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68402,
+   "bars": 68404,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 04:00",
-   "age_h": 1.3,
+   "last": "2026-12-22 06:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -149,10 +149,10 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68402,
+   "bars": 68403,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 04:00",
-   "age_h": 1.3,
+   "last": "2026-12-22 06:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -200,7 +200,7 @@
    "bars": 68402,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 05:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -242,7 +242,7 @@
    "bars": 64905,
    "first": "2016-01-03 23:00",
    "last": "2026-12-22 05:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -287,9 +287,9 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64854,
+   "bars": 64855,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-22 05:00",
+   "last": "2026-12-22 06:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -335,9 +335,9 @@
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59873,
+   "bars": 59874,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-22 05:00",
+   "last": "2026-12-22 06:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
