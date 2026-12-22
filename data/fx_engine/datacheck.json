@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22 12:15 UTC",
+ "generated": "2026-12-22 13:17 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -8,7 +8,7 @@
    "bars": 68409,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 10:00",
-   "age_h": 1.3,
+   "age_h": 2.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -56,7 +56,7 @@
    "bars": 68407,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 11:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -104,7 +104,7 @@
    "bars": 68409,
    "first": "2016-01-03 22:00",
    "last": "2026-12-22 11:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -149,9 +149,9 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68409,
+   "bars": 68410,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 11:00",
+   "last": "2026-12-22 12:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -197,10 +197,10 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68407,
+   "bars": 68408,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 10:00",
-   "age_h": 1.3,
+   "last": "2026-12-22 12:00",
+   "age_h": 0.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -242,7 +242,7 @@
    "bars": 64911,
    "first": "2016-01-03 23:00",
    "last": "2026-12-22 11:00",
-   "age_h": 0.3,
+   "age_h": 1.3,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -287,9 +287,9 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64860,
+   "bars": 64861,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-22 11:00",
+   "last": "2026-12-22 12:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
@@ -335,9 +335,9 @@
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59879,
+   "bars": 59880,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-22 11:00",
+   "last": "2026-12-22 12:00",
    "age_h": 0.3,
    "fresh": true,
    "integrity": {
