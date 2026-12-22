@@ -1,6 +1,6 @@
 {
- "time": "2026-12-22 00:27 UTC",
- "seconds": 12.6,
+ "time": "2026-12-22 01:27 UTC",
+ "seconds": 12.5,
  "passed": 37,
  "failed": 1,
  "skipped": 0,
@@ -32,7 +32,7 @@
    "test": "test_data_is_fresh_on_weekdays",
    "label": "Данните са свежи (под 4 часа в работен ден)",
    "status": "fail",
-   "msg": "24.452417989999997 not less than 4 : USDCAD: последната свещ е отпреди 24.5 ч"
+   "msg": "20.452471187222223 not less than 4 : XAUUSD: последната свещ е отпреди 20.5 ч"
   },
   {
    "group": "Пазарни данни",
