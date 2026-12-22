@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22 03:12 UTC",
+ "generated": "2026-12-22 03:13 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -197,10 +197,10 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68398,
+   "bars": 68399,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-22 01:00",
-   "age_h": 1.2,
+   "last": "2026-12-22 02:00",
+   "age_h": 0.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
