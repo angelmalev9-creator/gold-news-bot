@@ -1,8 +1,8 @@
 {
- "time": "2026-12-23 19:13 UTC",
- "seconds": 17.0,
- "passed": 38,
- "failed": 0,
+ "time": "2026-12-23 20:20 UTC",
+ "seconds": 16.7,
+ "passed": 37,
+ "failed": 1,
  "skipped": 0,
  "real_data": true,
  "tests": [
@@ -122,8 +122,8 @@
    "group": "Вярност към оригиналните методологии",
    "test": "test_carry_follows_policy_rate_differential",
    "label": "Кери - посоката следва разликата в лихвите",
-   "status": "ok",
-   "msg": ""
+   "status": "error",
+   "msg": "'policy_AUD'"
   },
   {
    "group": "Вярност към оригиналните методологии",
