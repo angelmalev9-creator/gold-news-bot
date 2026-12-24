@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24 08:19 UTC",
+ "generated": "2026-12-24 09:23 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -8,7 +8,7 @@
    "bars": 68454,
    "first": "2016-01-03 22:00",
    "last": "2026-12-24 07:00",
-   "age_h": 0.3,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -56,7 +56,7 @@
    "bars": 68450,
    "first": "2016-01-03 22:00",
    "last": "2026-12-24 06:00",
-   "age_h": 1.3,
+   "age_h": 2.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -104,7 +104,7 @@
    "bars": 68453,
    "first": "2016-01-03 22:00",
    "last": "2026-12-24 07:00",
-   "age_h": 0.3,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -149,10 +149,10 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68452,
+   "bars": 68453,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-24 06:00",
-   "age_h": 1.3,
+   "last": "2026-12-24 08:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -197,10 +197,10 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68451,
+   "bars": 68453,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-24 06:00",
-   "age_h": 1.3,
+   "last": "2026-12-24 08:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -242,7 +242,7 @@
    "bars": 64953,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 07:00",
-   "age_h": 0.3,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -287,10 +287,10 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64901,
+   "bars": 64903,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-24 06:00",
-   "age_h": 1.3,
+   "last": "2026-12-24 08:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -338,7 +338,7 @@
    "bars": 59921,
    "first": "2016-01-04 07:00",
    "last": "2026-12-24 07:00",
-   "age_h": 0.3,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
