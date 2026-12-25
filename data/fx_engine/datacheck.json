@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25 13:27 UTC",
+ "generated": "2026-12-25 14:30 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -8,7 +8,7 @@
    "bars": 68478,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 5.5,
+   "age_h": 6.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -39,15 +39,15 @@
     ]
    },
    "crosscheck": {
-    "days": 2851,
-    "ret_corr": 0.9909,
+    "days": 2852,
+    "ret_corr": 0.9911,
     "shift_h": 0,
     "median_diff_pct": 0.015,
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 5 ч"
+    "последният бар е отпреди 7 ч"
    ],
    "status": "внимание"
   },
@@ -58,7 +58,7 @@
    "bars": 68475,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 5.5,
+   "age_h": 6.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -89,15 +89,15 @@
     ]
    },
    "crosscheck": {
-    "days": 2851,
-    "ret_corr": 0.9897,
+    "days": 2852,
+    "ret_corr": 0.9898,
     "shift_h": 1,
     "median_diff_pct": 0.016,
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 5 ч"
+    "последният бар е отпреди 7 ч"
    ],
    "status": "внимание"
   },
@@ -108,7 +108,7 @@
    "bars": 68477,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 5.5,
+   "age_h": 6.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -139,7 +139,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2851,
+    "days": 2852,
     "ret_corr": 0.9827,
     "shift_h": 0,
     "median_diff_pct": 0.018,
@@ -147,7 +147,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 5 ч"
+    "последният бар е отпреди 7 ч"
    ],
    "status": "внимание"
   },
@@ -158,7 +158,7 @@
    "bars": 68477,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 5.5,
+   "age_h": 6.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -189,15 +189,15 @@
     ]
    },
    "crosscheck": {
-    "days": 2851,
-    "ret_corr": 0.988,
+    "days": 2852,
+    "ret_corr": 0.9881,
     "shift_h": 0,
     "median_diff_pct": 0.028,
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 5 ч"
+    "последният бар е отпреди 7 ч"
    ],
    "status": "внимание"
   },
@@ -208,7 +208,7 @@
    "bars": 68476,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 5.5,
+   "age_h": 6.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -231,15 +231,15 @@
     ]
    },
    "crosscheck": {
-    "days": 2851,
-    "ret_corr": 0.9697,
+    "days": 2852,
+    "ret_corr": 0.9698,
     "shift_h": 0,
     "median_diff_pct": 0.013,
     "days_diff_gt_2pct": 1,
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 5 ч",
+    "последният бар е отпреди 7 ч",
     "1 дни с разлика > 2% спрямо Yahoo"
    ],
    "status": "проблем"
@@ -251,7 +251,7 @@
    "bars": 64964,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 18.5,
+   "age_h": 19.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -290,7 +290,7 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "последният бар е отпреди 18 ч"
+    "последният бар е отпреди 20 ч"
    ],
    "status": "внимание"
   },
@@ -301,7 +301,7 @@
    "bars": 64913,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 18.5,
+   "age_h": 19.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -340,7 +340,7 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "последният бар е отпреди 18 ч"
+    "последният бар е отпреди 20 ч"
    ],
    "status": "внимание"
   },
@@ -351,7 +351,7 @@
    "bars": 59932,
    "first": "2016-01-04 07:00",
    "last": "2026-12-24 18:00",
-   "age_h": 18.5,
+   "age_h": 19.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -390,7 +390,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 18 ч"
+    "последният бар е отпреди 20 ч"
    ],
    "status": "внимание"
   }
