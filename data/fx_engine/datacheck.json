@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25 21:48 UTC",
+ "generated": "2026-12-25 22:27 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -8,8 +8,8 @@
    "bars": 68478,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 13.8,
-   "fresh": false,
+   "age_h": 14.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -46,10 +46,8 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 14 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "GBPUSD": {
    "name": "GBP/USD",
@@ -58,8 +56,8 @@
    "bars": 68475,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 13.8,
-   "fresh": false,
+   "age_h": 14.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -96,10 +94,8 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 14 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "USDJPY": {
    "name": "USD/JPY",
@@ -108,8 +104,8 @@
    "bars": 68477,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 13.8,
-   "fresh": false,
+   "age_h": 14.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -146,10 +142,8 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 14 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "AUDUSD": {
    "name": "AUD/USD",
@@ -158,8 +152,8 @@
    "bars": 68477,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 13.8,
-   "fresh": false,
+   "age_h": 14.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -196,10 +190,8 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 14 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "USDCAD": {
    "name": "USD/CAD",
@@ -208,8 +200,8 @@
    "bars": 68476,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 13.8,
-   "fresh": false,
+   "age_h": 14.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -239,10 +231,9 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 14 ч",
     "1 дни с разлика > 2% спрямо Yahoo"
    ],
-   "status": "проблем"
+   "status": "внимание"
   },
   "XAUUSD": {
    "name": "XAU/USD",
@@ -251,8 +242,8 @@
    "bars": 64964,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 26.8,
-   "fresh": false,
+   "age_h": 27.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -289,10 +280,8 @@
     "days_diff_gt_2pct": null,
     "source": "Yahoo Finance (фючърс)"
    },
-   "problems": [
-    "последният бар е отпреди 27 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "XAGUSD": {
    "name": "XAG/USD",
@@ -301,8 +290,8 @@
    "bars": 64913,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 26.8,
-   "fresh": false,
+   "age_h": 27.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -339,10 +328,8 @@
     "days_diff_gt_2pct": null,
     "source": "Yahoo Finance (фючърс)"
    },
-   "problems": [
-    "последният бар е отпреди 27 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "NAS100": {
    "name": "Nasdaq 100",
@@ -351,8 +338,8 @@
    "bars": 59932,
    "first": "2016-01-04 07:00",
    "last": "2026-12-24 18:00",
-   "age_h": 26.8,
-   "fresh": false,
+   "age_h": 27.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -389,10 +376,8 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 27 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   }
  }
 }
