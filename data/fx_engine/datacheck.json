@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26 10:27 UTC",
+ "generated": "2026-12-26 11:30 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -8,7 +8,7 @@
    "bars": 68478,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 26.5,
+   "age_h": 27.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -39,7 +39,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9911,
     "shift_h": 0,
     "median_diff_pct": 0.015,
@@ -56,7 +56,7 @@
    "bars": 68475,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 26.5,
+   "age_h": 27.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -87,7 +87,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9898,
     "shift_h": 1,
     "median_diff_pct": 0.016,
@@ -104,7 +104,7 @@
    "bars": 68477,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 26.5,
+   "age_h": 27.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -135,7 +135,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9827,
     "shift_h": 0,
     "median_diff_pct": 0.018,
@@ -152,7 +152,7 @@
    "bars": 68477,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 26.5,
+   "age_h": 27.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -183,7 +183,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9881,
     "shift_h": 0,
     "median_diff_pct": 0.028,
@@ -200,7 +200,7 @@
    "bars": 68476,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 26.5,
+   "age_h": 27.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -223,10 +223,10 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9698,
     "shift_h": 0,
-    "median_diff_pct": 0.013,
+    "median_diff_pct": 0.012,
     "days_diff_gt_2pct": 1,
     "source": "Yahoo Finance"
    },
@@ -242,7 +242,7 @@
    "bars": 64964,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 39.5,
+   "age_h": 40.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -290,7 +290,7 @@
    "bars": 64913,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 39.5,
+   "age_h": 40.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -338,7 +338,7 @@
    "bars": 59932,
    "first": "2016-01-04 07:00",
    "last": "2026-12-24 18:00",
-   "age_h": 39.5,
+   "age_h": 40.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
