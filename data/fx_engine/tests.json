@@ -1,6 +1,6 @@
 {
- "time": "2026-12-28 10:27 UTC",
- "seconds": 17.0,
+ "time": "2026-12-28 11:27 UTC",
+ "seconds": 17.1,
  "passed": 36,
  "failed": 2,
  "skipped": 0,
@@ -32,7 +32,7 @@
    "test": "test_data_is_fresh_on_weekdays",
    "label": "Данните са свежи (под 4 часа в работен ден)",
    "status": "fail",
-   "msg": "75.45303666083333 not less than 4 : USDJPY: последната свещ е отпреди 75.5 ч"
+   "msg": "4.4530185469444445 not less than 4 : GBPUSD: последната свещ е отпреди 4.5 ч"
   },
   {
    "group": "Пазарни данни",
