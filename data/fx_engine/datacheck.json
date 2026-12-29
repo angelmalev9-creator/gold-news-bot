@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-29 03:27 UTC",
+ "generated": "2026-12-29 04:30 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68507,
+   "bars": 68508,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 02:00",
+   "last": "2026-12-29 03:00",
    "age_h": 0.5,
    "fresh": true,
    "integrity": {
@@ -39,7 +39,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2853,
     "ret_corr": 0.9911,
     "shift_h": 0,
     "median_diff_pct": 0.015,
@@ -53,9 +53,9 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68504,
+   "bars": 68505,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 02:00",
+   "last": "2026-12-29 03:00",
    "age_h": 0.5,
    "fresh": true,
    "integrity": {
@@ -87,7 +87,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2853,
     "ret_corr": 0.9898,
     "shift_h": 1,
     "median_diff_pct": 0.016,
@@ -101,9 +101,9 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68504,
+   "bars": 68505,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 02:00",
+   "last": "2026-12-29 03:00",
    "age_h": 0.5,
    "fresh": true,
    "integrity": {
@@ -135,7 +135,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9827,
     "shift_h": 0,
     "median_diff_pct": 0.018,
@@ -149,10 +149,10 @@
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68503,
+   "bars": 68505,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 01:00",
-   "age_h": 1.5,
+   "last": "2026-12-29 03:00",
+   "age_h": 0.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -183,7 +183,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9881,
     "shift_h": 0,
     "median_diff_pct": 0.028,
@@ -197,9 +197,9 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68500,
+   "bars": 68504,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 02:00",
+   "last": "2026-12-29 03:00",
    "age_h": 0.5,
    "fresh": true,
    "integrity": {
@@ -223,7 +223,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2852,
+    "days": 2851,
     "ret_corr": 0.9698,
     "shift_h": 0,
     "median_diff_pct": 0.013,
@@ -239,11 +239,11 @@
    "name": "XAU/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64981,
+   "bars": 64992,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-28 15:00",
-   "age_h": 11.5,
-   "fresh": false,
+   "last": "2026-12-29 03:00",
+   "age_h": 0.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -280,20 +280,18 @@
     "days_diff_gt_2pct": null,
     "source": "Yahoo Finance (фючърс)"
    },
-   "problems": [
-    "последният бар е отпреди 11 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "XAGUSD": {
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64913,
+   "bars": 64941,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-24 18:00",
-   "age_h": 104.5,
-   "fresh": false,
+   "last": "2026-12-29 03:00",
+   "age_h": 0.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -330,19 +328,17 @@
     "days_diff_gt_2pct": null,
     "source": "Yahoo Finance (фючърс)"
    },
-   "problems": [
-    "последният бар е отпреди 104 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "NAS100": {
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59932,
+   "bars": 59940,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-24 18:00",
-   "age_h": 104.5,
+   "last": "2026-12-28 19:00",
+   "age_h": 8.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -373,7 +369,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2754,
+    "days": 2755,
     "ret_corr": 0.9993,
     "shift_h": 7,
     "median_diff_pct": 0.018,
@@ -381,7 +377,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 104 ч"
+    "последният бар е отпреди 9 ч"
    ],
    "status": "внимание"
   }
