@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-29 04:30 UTC",
+ "generated": "2026-12-29 05:21 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68508,
+   "bars": 68509,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 03:00",
-   "age_h": 0.5,
+   "last": "2026-12-29 04:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -53,10 +53,10 @@
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68505,
+   "bars": 68506,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 03:00",
-   "age_h": 0.5,
+   "last": "2026-12-29 04:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -101,10 +101,10 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68505,
+   "bars": 68506,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 03:00",
-   "age_h": 0.5,
+   "last": "2026-12-29 04:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -152,7 +152,7 @@
    "bars": 68505,
    "first": "2016-01-03 22:00",
    "last": "2026-12-29 03:00",
-   "age_h": 0.5,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -197,10 +197,10 @@
    "name": "USD/CAD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68504,
+   "bars": 68505,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-29 03:00",
-   "age_h": 0.5,
+   "last": "2026-12-29 04:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -242,7 +242,7 @@
    "bars": 64992,
    "first": "2016-01-03 23:00",
    "last": "2026-12-29 03:00",
-   "age_h": 0.5,
+   "age_h": 1.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -287,10 +287,10 @@
    "name": "XAG/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 64941,
+   "bars": 64942,
    "first": "2016-01-03 23:00",
-   "last": "2026-12-29 03:00",
-   "age_h": 0.5,
+   "last": "2026-12-29 04:00",
+   "age_h": 0.4,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -335,11 +335,11 @@
    "name": "Nasdaq 100",
    "missing_months": [],
    "gaps": [],
-   "bars": 59940,
+   "bars": 59949,
    "first": "2016-01-04 07:00",
-   "last": "2026-12-28 19:00",
-   "age_h": 8.5,
-   "fresh": false,
+   "last": "2026-12-29 03:00",
+   "age_h": 1.4,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -376,10 +376,8 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 9 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   }
  }
 }
