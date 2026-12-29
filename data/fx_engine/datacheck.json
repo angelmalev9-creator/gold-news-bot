@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-29 01:27 UTC",
+ "generated": "2026-12-29 02:27 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68501,
+   "bars": 68506,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-28 20:00",
-   "age_h": 4.5,
-   "fresh": false,
+   "last": "2026-12-29 01:00",
+   "age_h": 0.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -46,19 +46,17 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 4 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "GBPUSD": {
    "name": "GBP/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68501,
+   "bars": 68503,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-28 23:00",
-   "age_h": 1.5,
+   "last": "2026-12-29 01:00",
+   "age_h": 0.5,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -103,11 +101,11 @@
    "name": "USD/JPY",
    "missing_months": [],
    "gaps": [],
-   "bars": 68489,
+   "bars": 68503,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-28 14:00",
-   "age_h": 10.5,
-   "fresh": false,
+   "last": "2026-12-29 01:00",
+   "age_h": 0.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -144,19 +142,17 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [
-    "последният бар е отпреди 10 ч"
-   ],
-   "status": "внимание"
+   "problems": [],
+   "status": "добро"
   },
   "AUDUSD": {
    "name": "AUD/USD",
    "missing_months": [],
    "gaps": [],
-   "bars": 68477,
+   "bars": 68495,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-25 07:00",
-   "age_h": 89.5,
+   "last": "2026-12-28 21:00",
+   "age_h": 4.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -187,7 +183,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2851,
+    "days": 2852,
     "ret_corr": 0.9881,
     "shift_h": 0,
     "median_diff_pct": 0.028,
@@ -195,7 +191,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 89 ч"
+    "последният бар е отпреди 4 ч"
    ],
    "status": "внимание"
   },
@@ -206,7 +202,7 @@
    "bars": 68476,
    "first": "2016-01-03 22:00",
    "last": "2026-12-25 07:00",
-   "age_h": 89.5,
+   "age_h": 90.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -237,7 +233,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 89 ч",
+    "последният бар е отпреди 90 ч",
     "1 дни с разлика > 2% спрямо Yahoo"
    ],
    "status": "проблем"
@@ -249,7 +245,7 @@
    "bars": 64964,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 102.5,
+   "age_h": 103.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -288,7 +284,7 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "последният бар е отпреди 102 ч"
+    "последният бар е отпреди 103 ч"
    ],
    "status": "внимание"
   },
@@ -299,7 +295,7 @@
    "bars": 64913,
    "first": "2016-01-03 23:00",
    "last": "2026-12-24 18:00",
-   "age_h": 102.5,
+   "age_h": 103.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -338,7 +334,7 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "последният бар е отпреди 102 ч"
+    "последният бар е отпреди 103 ч"
    ],
    "status": "внимание"
   },
@@ -349,7 +345,7 @@
    "bars": 59932,
    "first": "2016-01-04 07:00",
    "last": "2026-12-24 18:00",
-   "age_h": 102.5,
+   "age_h": 103.5,
    "fresh": false,
    "integrity": {
     "high_lt_low": 0,
@@ -388,7 +384,7 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "последният бар е отпреди 102 ч"
+    "последният бар е отпреди 103 ч"
    ],
    "status": "внимание"
   }
