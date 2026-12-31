@@ -75,6 +75,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # ако е спрял веднага заради грешка, изчаква, за да не се върти без полза
+          [ "${{ job.status }}" = "cancelled" ] && exit 0
+          # ако е спрял заради грешка, изчаква, за да не се върти без полза
           [ "${{ job.status }}" = "success" ] || sleep 900
-          [ "${{ job.status }}" = "cancelled" ] || gh workflow run swing.yml --repo ${{ github.repository }} --ref main
+          gh workflow run swing.yml --repo ${{ github.repository }} --ref main
