@@ -46,7 +46,10 @@ p{margin:0 0 10px}
 .quote small{color:var(--muted);font-size:12px}
 .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--buy);margin-right:6px;animation:p 1.6s infinite}
 @keyframes p{50%{opacity:.25}}
-@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+.fu,.fd{border-radius:5px;animation:fu .9s ease-out}.fd{animation-name:fd}
+@keyframes fu{0%{background:color-mix(in srgb,var(--buy) 45%,transparent)}}
+@keyframes fd{0%{background:color-mix(in srgb,var(--sell) 45%,transparent)}}
+@media(prefers-reduced-motion:reduce){.pulse,.fu,.fd{animation:none}}
 .co{border-top:1px solid var(--line)}.co:first-child{border-top:0}
 .co summary{list-style:none;cursor:pointer;padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;color:var(--text);min-height:44px}
 .co:first-child summary{padding-top:2px}
@@ -133,6 +136,7 @@ a{color:#c6d9ee}
 <section id="t-rules" hidden></section>
 </main>
 <script>
+const VER="2026-12-31.6";
 const RAW="https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/main/data/swing/state.json",PAGES=/github\.io$/.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ok=x=>x!=null&&isFinite(x);
@@ -141,7 +145,7 @@ const sg=(x,d=2)=>!ok(x)?"–":(x>=.5*10**-d?"+":"")+n(x,d), eur=x=>n(x)+" €",
 const cl=x=>x>0?"up":x<0?"dn":"";
 const when=t=>t?new Date(t).toLocaleString("bg-BG",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"–";
 const cm=t=>esc(t).replace(/(\d)\.(\d)/g,"$1,$2");
-const px=x=>n(x,Math.abs(x)>=10000?0:2);
+const px=x=>n(x,2);
 const SET={pullback:"откат",breakout:"пробив"};
 
 function groups(gs){return (gs||[]).map(g=>{const [name,s]=Array.isArray(g)?g:[g.name,g.score];if(s==null)return `<div class="g"><span>${esc(name)}</span><span class="mut">няма данни</span><span></span></div>`;
@@ -250,10 +254,12 @@ $("#t-rules").innerHTML=`<h2>Кога влиза</h2><div class="card"><p>Реш
 const LIVE={},dirty=new Set();let qqq=null,ws=null,wsT=0,wait=1000,Y=[],yT=0,yWait=2000,extra=new Set();
 function tick(sym,v,ts,chg,h){if(!(v>0))return;const o=LIVE[sym];LIVE[sym]={v,ts,chg,h,at:Date.now(),moved:o&&o.v==v?o.moved:Date.now(),mts:o&&o.v==v?o.mts:ts};dirty.add(sym)}
 const rowOf=sym=>(S?.scan||[]).find(r=>r.sym==sym),all=(q,f)=>document.querySelectorAll(q).forEach(f),clock=t=>new Date(t).toLocaleTimeString("bg-BG",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),put=(e,t,c)=>{if(e.textContent!=t)e.textContent=t;if(c!=null)e.className=c};
+/* цена, която светва в зелено или червено при всяка промяна */
+const flash=(e,t,v,c)=>{const o=+e.dataset.v;put(e,t,c);if(o&&v!=o&&n(o,2)!=n(v,2)){e.classList.remove("fu","fd");void e.offsetWidth;e.classList.add(v>o?"fu":"fd")}e.dataset.v=v};
 const livePnl=p=>{const l=LIVE[p.sym];return l&&p.price?p.pnl+p.amount*p.side*(l.v-p.price)/p.entry:null};
 function paint(sym){const l=LIVE[sym];if(!l)return;const r=rowOf(sym),k=CSS.escape(sym),c=l.chg!=null?l.chg/100:r?l.v/r.close-1:null;
- all(`[data-lp="${k}"]`,e=>put(e,px(l.v)));all(`[data-lc="${k}"]`,e=>put(e,spc(c),cl(c)));
- all(`[data-lr="${k}"]`,e=>put(e,px(l.v)+" $"+(c==null?"":" · "+spc(c)),cl(c)));
+ all(`[data-lp="${k}"]`,e=>flash(e,px(l.v),l.v));all(`[data-lc="${k}"]`,e=>put(e,spc(c),cl(c)));
+ all(`[data-lr="${k}"]`,e=>flash(e,px(l.v)+" $"+(c==null?"":" · "+spc(c,2)),l.v,cl(c)));
  if(sym=="GOLD"||sym=="NASDAQ"){const on=Date.now()-l.at<30000&&Date.now()-l.moved<90000;all(`[data-ls="${sym}"]`,e=>e.innerHTML=(on?'<i class="pulse"></i>':"")+`${sym=="GOLD"?"Злато":"Nasdaq 100"} · ${on?"на живо":"последна промяна"} ${clock(on?l.ts:l.mts)}${c==null?"":` · <span class="${cl(c)}">${spc(c)}</span>`}`)}
  const P=S?.positions||[];if(P.some(p=>p.sym==sym)){P.forEach((p,i)=>{if(p.sym!=sym)return;const g=livePnl(p);if(g==null)return;all(`[data-sp="${i}"]`,e=>put(e,"≈ "+seur(g),cl(g)));all(`[data-sv="${i}"]`,e=>put(e,px(l.v)+" $"))});
   const q=S.balance+P.reduce((a,p)=>a+(livePnl(p)??p.pnl??0),0),g=q-S.start;all("[data-eq]",e=>put(e,"≈ "+eur(q)));all("[data-ep]",e=>put(e,"≈ "+seur(g),cl(g)))}
@@ -278,9 +284,12 @@ function yahoo(){if(Y.length||!S?.scan?.length)return;const L=[...new Set(S.scan
   w.onclose=()=>{if(!Y.includes(w))return;yStop();setTimeout(()=>{if(!document.hidden)yahoo()},yWait);yWait=Math.min(yWait*2,60000)}}}
 function yStop(){const o=Y;Y=[];o.forEach(w=>{try{w.close()}catch(e){}})}
 function watch(sym){if(LIVE[sym]||extra.has(sym)||rowOf(sym))return;extra.add(sym);const w=Y[Y.length-1];if(w?.readyState==1)w.send(JSON.stringify({subscribe:[sym]}))}
-setInterval(()=>{if(document.hidden||!dirty.size)return;const d=[...dirty];dirty.clear();d.forEach(paint);stat()},400);
+setInterval(()=>{if(document.hidden||!dirty.size)return;const d=[...dirty];dirty.clear();d.forEach(paint);stat()},250);
 setInterval(async()=>{if(document.hidden)return;if(ws&&ws.readyState==1&&Date.now()-wsT>20000)ws.close();if(!ws)connect();if(!Y.length)yahoo();if(Date.now()-wsT>12000){try{const j=await get("https://api.gold-api.com/price/XAU");tick("GOLD",+j.price,Date.parse(j.updatedAt)||Date.now())}catch(e){}}["GOLD","NASDAQ"].forEach(paint);stat()},10000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(ws){ws.onclose=null;ws.close();ws=null}yStop()}else{connect();yahoo();load();loadNews()}});
+
+async function fresher(){if(document.hidden||$("#q").value||document.querySelector("details[open]"))return;try{const r=await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}),v=(await r.text()).match(/const VER="([^"]+)"/)?.[1];if(v&&v!=VER&&!location.search.includes(v))location.replace(location.pathname+"?v="+v+location.hash)}catch(e){}}
+setInterval(fresher,120000);
 
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
 function show(t){const nw=t=="news";if(!document.querySelector("#t-"+t))t="bot";document.querySelectorAll(".tabs button").forEach(b=>b.dataset.t==t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!="t-"+t);if(t=="bot")mode(nw||(!$("#v-news").hidden&&location.hash!="#bot")?"news":"swing");else history.replaceState(0,"","#"+t);scrollTo(0,0)}
