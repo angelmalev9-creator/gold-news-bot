@@ -147,7 +147,7 @@ a{color:#c6d9ee}
 <section id="t-rules" hidden></section>
 </main>
 <script>
-const VER="2026-12-31.7";
+const VER="2026-12-31.8";
 const RAW="https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/main/data/swing/state.json",PAGES=/github\.io$/.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ok=x=>x!=null&&isFinite(x);
@@ -184,7 +184,7 @@ function quote(r){const v=r.spark||[],lo=Math.min(...v),hi=Math.max(...v),pt=v.m
 
 function bot(s){const T=s.trades||[],w=T.filter(t=>t.pnl>0).length,q=s.equity??s.balance,e=q-s.start,fut=(s.scan||[]).filter(r=>r.kind=="future"),miss=s.signals.filter(x=>/пропуснат|отказан/.test(x.status)),late=s.updated&&Date.now()-new Date(s.updated)>3*864e5;
  $("#v-swing").innerHTML=`<div class="card intro"><span class="quiet">Симулация · без ливъридж</span><div class="pairs"><div><span>Сметка</span><b data-eq>${eur(q)}</b></div><div><span>Риск на сделка 1%</span><b>до ${n(s.balance*.01,2)} €</b></div></div>
- <div class="compare"><span>Общо от ${T.length} ${T.length==1?"сделка":"сделки"}${T.length?`, ${w} на печалба`:""}</span><strong class="${cl(e)}" data-ep>${seur(e)}</strong></div>
+ <div class="compare"><span>${T.length} ${T.length==1?"приключена":"приключени"}${T.length?` (${w} на печалба)`:""}, ${s.positions.length} ${s.positions.length==1?"отворена":"отворени"}</span><strong class="${cl(e)}" data-ep>${seur(e)}</strong></div>
  <p class="quiet" style="margin:10px 0 0">Злато, Nasdaq и акции. Сделките са от 1 до 4 сесии.</p>
  ${miss.length?`<details><summary>Пропуснати сигнали · ${miss.length}</summary>${miss.slice(0,12).map(x=>`<p class="quiet"><b style="color:var(--text)">${esc(x.name||x.sym)}</b>, ${when(x.t)}: ${esc(x.status)}</p>`).join("")}</details>`:""}</div>
  <p class="asof">${s.updated?`Последна проверка ${when(s.updated)}${late?". Ботът не е проверявал повече от 3 дни.":""}`:"Ботът още не е правил първата си проверка."}</p>
@@ -307,7 +307,7 @@ const FL={sym:"GOLD",tf:"1s",ws:null,secs:new Map(),bars:[],acc:null,at:0,run:0,
 const flowEl=document.createElement("div");flowEl.className="card flow";
 flowEl.innerHTML=`<div class="hd"><h3>Купувачи и продавачи</h3><div class="seg" role="group" aria-label="Пазар"><button data-fs="GOLD">Злато</button><button data-fs="NASDAQ">Nasdaq</button></div></div><div class="seg tf" role="group" aria-label="Таймфрейм">${FT.map(([k,l])=>`<button data-ft="${k}" aria-label="${l}">${l.replace(/ (.).*/,"$1")}</button>`).join("")}</div><div id="fnow"></div><div id="fchart" hidden><svg id="fsvg" viewBox="0 0 340 120" role="img" aria-label="Купувачи нагоре, продавачи надолу"><g pointer-events="none"></g><rect width="340" height="120" fill="transparent"/></svg></div><div class="tip" id="ftip"></div><div id="facc"></div><details><summary>Какво означава това?</summary><p class="quiet" style="margin-top:6px">Във всяка сделка има и купувач, и продавач. Тук се брои кой е натиснал пръв, на пазарна цена. Ако са повече зелените, натискът е за покупка.</p><p class="quiet">Числата са само от Binance: договорът XAUUSDT за злато и QQQUSDT за Nasdaq. Общ брой за целия световен пазар на злато не съществува, защото голяма част се търгува извън борса. Ботовете не използват тези числа.</p></details>`;
 function flowPlace(){const v=$("#v-news").hidden?"#v-swing":"#v-news",sl=$(v+" [data-flow]");if(sl&&flowEl.parentNode!=sl)sl.replaceChildren(flowEl)}
-const f1=(x,d)=>n(x,x>=1000?0:d);
+const f1=(x,d)=>x>0&&x<.5*10**-d?"под "+n(10**-d,d):n(x,x>=1000?0:d);
 function addTrade(d){const t=Math.floor(d.T/1000),c=d.l-d.f+1,q=+d.q;let b=FL.secs.get(t);if(!b)FL.secs.set(t,b={t,bn:0,sn:0,b:0,s:0});if(d.m){b.sn+=c;b.s+=q}else{b.bn+=c;b.b+=q}if(d.T>FL.at)FL.at=d.T}
 const bar=k=>({t:+k[0],b:+k[9],s:Math.max(0,k[5]-k[9]),n:+k[8]});
 async function flowLoad(){const id=++FL.run,[sy]=FS[FL.sym];FL.secs=new Map();FL.bars=[];FL.acc=null;FL.at=0;FL.edge=0;FL.pick=null;FL.err=0;if(FL.ws){FL.ws.onclose=null;FL.ws.close();FL.ws=null}
@@ -321,7 +321,7 @@ async function flowLoad(){const id=++FL.run,[sy]=FS[FL.sym];FL.secs=new Map();FL
  try{if(s1){const r=await get(`${API}/fapi/v1/aggTrades?symbol=${sy}&limit=1000`);if(id!=FL.run)return;const last=r.length?r[r.length-1].a:0;if(r.length)FL.edge=r.length<1000?0:Math.floor(r[0].T/1000)+1;r.forEach(addTrade);ready=true;buf.filter(d=>d.a>last).forEach(addTrade)}
   else{const r=await get(`${API}/fapi/v1/klines?symbol=${sy}&interval=${FL.tf}&limit=30`);if(id!=FL.run)return;const live=FL.bars;FL.bars=r.map(bar);live.forEach(b=>{const z=FL.bars[FL.bars.length-1];if(b.t==z.t)FL.bars[FL.bars.length-1]=b;else if(b.t>z.t)FL.bars.push(b)});FL.at=FL.at||Date.now()}}catch(e){ready=true;FL.err=1}
  flowAcc(id);flowDraw()}
-async function flowAcc(id=FL.run){const p={"1s":"5m","1m":"5m"}[FL.tf]||FL.tf;try{const r=await get(`${API}/futures/data/globalLongShortAccountRatio?symbol=${FS[FL.sym][0]}&period=${p}&limit=1`);if(id==FL.run&&r[0])FL.acc={l:+r[0].longAccount,s:+r[0].shortAccount,t:r[0].timestamp}}catch(e){}}
+async function flowAcc(id=FL.run){try{const r=await get(`${API}/futures/data/globalLongShortAccountRatio?symbol=${FS[FL.sym][0]}&period=5m&limit=1`);if(id==FL.run&&r[0])FL.acc={l:+r[0].longAccount,s:+r[0].shortAccount,t:r[0].timestamp}}catch(e){}}
 function flowRows(){if(FL.tf!="1s")return FL.bars;if(!FL.at)return[];const now=Math.floor((Date.now()-(FL.off||0)-300)/1000)-1,a=[];for(let t=Math.max(now-59,FL.edge);t<=now;t++)a.push(FL.secs.get(t)||{t,bn:0,sn:0,b:0,s:0});for(const k of FL.secs.keys())if(k<now-90)FL.secs.delete(k);return a}
 const two=(a,b,la,lb)=>{const z=a+b;return z?`<div class="split" role="img" aria-label="${la} ${n(a/z*100,0)}%, ${lb} ${n(b/z*100,0)}%"><i style="flex-grow:${a/z}"></i><i style="flex-grow:${b/z}"></i></div>`:'<div class="split"><i style="flex-grow:1;background:var(--line)"></i><i style="flex-grow:1;background:var(--line)"></i></div>'};
 const ftime=t=>FL.tf=="1s"?clock(t*1000):FL.tf=="1d"?new Date(t).toLocaleDateString("bg-BG",{day:"2-digit",month:"2-digit"}):when(t);
