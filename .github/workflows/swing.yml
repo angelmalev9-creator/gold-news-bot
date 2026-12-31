@@ -1,23 +1,43 @@
 name: swing-bot
 
-# Демо суинг бот: злато, Nasdaq и акции (1-4 дни). Без брокер. Цените на входа и изхода идват от
-# свещите, затова закъснение на cron-а не променя сделките.
+# Демо суинг ботът и огледалото на бота по новини вървят в един дълъг цикъл (~5 ч 40 мин), който после
+# пуска сам себе си, както bot.yml. Cron-ът на GitHub закъснява с часове, затова той само проверява
+# дали цикълът върви. За спиране: Actions -> swing-bot -> Disable workflow, после Cancel на текущия run.
 on:
   schedule:
-    - cron: "23 1,7,11,14,16,18,20,21,22 * * 1-5"
+    - cron: "*/20 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: swing-bot
-  cancel-in-progress: false
+  actions: write
 
 jobs:
-  step:
+  kick:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 3
+    steps:
+      - name: Start the loop if it is not running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=${{ github.repository }}
+          n=0
+          for st in in_progress queued; do
+            c=$(gh api "repos/$R/actions/workflows/swing.yml/runs?event=workflow_dispatch&status=$st" --jq .total_count)
+            n=$((n + c))
+          done
+          echo "running/queued loops: $n"
+          if [ "$n" -eq 0 ]; then gh workflow run swing.yml --repo "$R" --ref main; fi
+
+  loop:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    concurrency:
+      group: swing-bot-loop
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,16 +46,35 @@ jobs:
           cache: pip
           cache-dependency-path: swing/requirements.txt
       - run: pip install -q -r swing/requirements.txt
-      - run: python -m swing.bot
-      - name: Save the state
+      - name: Mirror every 5 minutes, bot every 30 minutes in US hours and hourly otherwise
         run: |
           git config user.name "swing-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/swing/state.json
-          git diff --cached --quiet && exit 0
-          git commit -qm "swing: update $(date -u +'%Y-%m-%d %H:%M') UTC"
-          for i in 1 2 3 4 5; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
-            sleep $((i * 5))
+          START=$(date +%s); END=$((START + 5*3600 + 40*60)); LAST=0
+          while :; do
+            git pull -q --rebase origin main || { git rebase --abort || true; git reset -q --hard origin/main; }
+            timeout 60 python -m swing.news_mirror || echo "mirror failed"
+            NOW=$(date +%s); H=$(date -u +%-H); D=$(date -u +%u)
+            GAP=3500; if [ "$D" -le 5 ] && [ "$H" -ge 13 ] && [ "$H" -le 22 ]; then GAP=1700; fi
+            if [ $((NOW - LAST)) -ge $GAP ]; then
+              if timeout 900 python -m swing.bot; then LAST=$NOW; else echo "bot failed"; fi
+            fi
+            git add data/swing/news.json data/swing/state.json
+            if ! git diff --cached --quiet; then
+              git commit -qm "swing: update $(date -u +'%Y-%m-%d %H:%M') UTC"
+              for i in 1 2 3 4; do
+                git push -q origin HEAD:main && break
+                git pull -q --rebase origin main || { git rebase --abort || true; git reset -q --hard origin/main; break; }
+              done
+            fi
+            [ "$(date +%s)" -ge "$END" ] && break
+            sleep 285
           done
-          exit 1
+      - name: Restart the loop
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # ако е спрял веднага заради грешка, изчаква, за да не се върти без полза
+          [ "${{ job.status }}" = "success" ] || sleep 900
+          [ "${{ job.status }}" = "cancelled" ] || gh workflow run swing.yml --repo ${{ github.repository }} --ref main
