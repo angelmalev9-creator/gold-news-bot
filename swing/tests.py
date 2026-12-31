@@ -1,0 +1,112 @@
+"""Проверки:  python -m swing.tests
+
+1. Волум профил на ръчно сметнат пример.
+2. Изходи: стоп преди цел, скок през стопа, цел чак след първия ден, край на 4-тата сесия.
+3. Живият бот, пуснат на стъпки в миналото, влиза точно като бектеста (без поглед напред).
+4. Акции с измислени данни: слаби финанси и близък отчет спират покупката.
+"""
+import numpy as np
+import pandas as pd
+
+from .bot import Bot, new_state
+from .strategy import volume_profile, walk_exit
+
+D = [pd.Timestamp(f"2026-01-0{i}", tz="UTC") for i in range(5, 9)]
+
+
+def test_profile():
+    poc, vah, val = volume_profile([10, 6, 6], [0, 5, 5], [10, 40, 40], bins=10)
+    assert poc == 5.5 and val <= 5 and vah >= 6, (poc, vah, val)
+    assert volume_profile([1, 2], [0, 1], [0, 0]) is None
+
+
+def test_exits():
+    f = lambda bars, days, **k: walk_exit(bars, days, 1, 95, 110, D[1], D[3], **k)
+    assert f([(100, 111, 94, 100, 0)], D[:1]) == (0, 95, "стоп")
+    assert f([(100, 111, 99, 105, 0), (105, 111, 100, 106, 0)], D[:2]) == (1, 110, "цел")          # целта в ден 1 не важи
+    assert f([(100, 101, 99, 100, 0), (90, 91, 89, 90, 0)], D[:2]) == (1, 90, "стоп със скок")
+    four = [(100, 101, 99, 100 + i, 0) for i in range(4)]
+    assert f(four, D) == (3, 103, "време")
+    assert f(four, D, closed=False) is None                                                         # сесията още тече
+    assert walk_exit([(100, 104, 99, 100, 2)], D[:1], -1, 105, 90, D[1], D[3]) == (0, 105, "стоп")  # късата плаща ask
+
+
+def test_replay(start="2026-06-01"):
+    from fx_engine.data import load_macro
+    from .backtest import load, simulate
+    syms = {"XAUUSD": "GOLD", "NAS100": "NASDAQ"}
+    data = {s: load(s) for s in syms}
+
+    class Past:
+        def futures(self, y):
+            h = data[y][0][["open", "high", "low", "close", "volume"]]
+            return h[(h.index < self.now) & (h.index >= self.now - pd.Timedelta(days=730))]
+
+    feed, t0 = Past(), pd.Timestamp(start, tz="UTC")
+    end = min(d[0].index[-1] for d in data.values())
+    st = new_state(t0)
+    st["balance"] = 1e6
+    fut = {v: (k, v) for k, v in syms.items()}
+    for now in pd.date_range(t0, end, freq="6h"):
+        feed.now = now + pd.Timedelta(minutes=20)
+        Bot(st, feed, feed.now).step(futures=fut, stocks=[])
+    live = {(t["sym"], pd.Timestamp(t["entry_t"]), pd.Timestamp(t["exit_t"]), t["side"], t["setup"], t["why"]) for t in st["trades"]}
+    past, rate = set(), load_macro()["rate3m_USD"]
+    for s, d in data.items():
+        for r in simulate(s, *d, rate).itertuples():
+            past.add((syms[s], pd.Timestamp(r.entry_t), pd.Timestamp(r.exit_t), r.side, r.setup, r.why))
+    lo, hi = t0 + pd.Timedelta(days=12), end - pd.Timedelta(days=8)
+    a, b = ({x for x in q if lo < x[1] < hi} for q in (live, past))
+    print(f"  живо {len(a)}, бектест {len(b)}, еднакви {len(a & b)}")
+    for x in sorted(a ^ b, key=lambda x: x[1]):
+        print("   само", "живо" if x in a else "бектест", x)
+    return a, b
+
+
+def test_stocks():
+    rng = np.random.default_rng(3)
+    days = pd.bdate_range("2025-01-01", periods=420)
+    c = 100 * np.exp(np.cumsum(np.r_[rng.normal(0.0015, 0.008, 416), [-0.012, -0.013, -0.012, -0.012]]))
+    o = np.r_[100, c[:-1]]
+    d = pd.DataFrame(dict(open=o, high=np.maximum(o, c) * 1.004, low=np.minimum(o, c) * 0.996, close=c, volume=1e6),
+                     index=days.tz_localize("America/New_York"))
+    hours, rows = [], []
+    for k, day in enumerate(days[-40:]):
+        r = d.iloc[len(d) - 40 + k]
+        for j in range(7):
+            hours.append(day + pd.Timedelta(hours=9 + j, minutes=30))
+            rows.append((r.open, r.high, r.low, r.close, 1e5))
+    h = pd.DataFrame(rows, columns=["open", "high", "low", "close", "volume"], index=pd.DatetimeIndex(hours).tz_localize("America/New_York"))
+    good = dict(currentPrice=100, forwardPE=14, returnOnEquity=.3, operatingMargins=.3, profitMargins=.2, revenueGrowth=.2,
+                earningsGrowth=.3, debtToEquity=30, currentRatio=2, shortName="Тест")
+    now = d.index[-1].tz_convert("UTC") + pd.Timedelta(hours=22)
+
+    def run(info, earn=None):
+        class F:
+            def many(self, s, period, interval):
+                return {x: d if interval == "1d" else h.tz_convert("UTC") for x in s}
+
+            def company(self, s):
+                return dict(info=info, nextEarnings=earn)
+        s = Bot(new_state(now), F(), now).step(futures={}, stocks=["TST"])
+        assert not s["errors"], s["errors"]
+        return s
+    ok = run(good)
+    print("  ", ok["scan"][0]["near"], ok["scan"][0]["checks"], ok["signals"][:1])
+    assert len(ok["pending"]) == 1
+    bad = run({**good, "forwardPE": 60, "returnOnEquity": -.1, "operatingMargins": -.1, "profitMargins": -.1, "revenueGrowth": -.1, "earningsGrowth": -.3})
+    assert not bad["pending"] and "финанси" in bad["signals"][0]["status"]
+    near = run(good, str((now + pd.Timedelta(days=3)).date()))
+    assert not near["pending"] and "отчет" in near["signals"][0]["status"]
+
+
+if __name__ == "__main__":
+    for t in (test_profile, test_exits, test_stocks, test_replay):
+        print(t.__name__)
+        r = t()
+        if t is test_replay:
+            entries = lambda q: {(x[0], x[1], x[3], x[4]) for x in q}
+            assert entries(r[0]) == entries(r[1]), "входовете се разминават с бектеста"
+            # живият бот ползва фиксиран разход, бектестът - измерен спред, затова стопът е на центове разлика
+            assert len(r[0] & r[1]) >= 0.9 * len(r[1]), "изходите се разминават с бектеста"
+    print("всички проверки минават")

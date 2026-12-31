@@ -1,0 +1,41 @@
+name: swing-bot
+
+# Демо суинг бот: злато, Nasdaq и акции (1-4 дни). Без брокер. Цените на входа и изхода идват от
+# свещите, затова закъснение на cron-а не променя сделките.
+on:
+  schedule:
+    - cron: "23 1,7,11,14,16,18,20,21,22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: swing-bot
+  cancel-in-progress: false
+
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: swing/requirements.txt
+      - run: pip install -q -r swing/requirements.txt
+      - run: python -m swing.bot
+      - name: Save the state
+        run: |
+          git config user.name "swing-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/swing/state.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "swing: update $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
