@@ -110,7 +110,7 @@ a{color:#c6d9ee}
 <section id="t-test" hidden></section>
 <section id="t-stocks" hidden>
   <h2>Анализирай акция</h2>
-  <form id="f"><input id="q" placeholder="Символ, например NVDA" autocomplete="off" autocapitalize="characters" aria-label="Символ на акция" maxlength="20"><button class="btn" id="go">Анализ</button></form>
+  <form id="f"><input id="q" placeholder="Символ или име, например NVDA" autocomplete="off" aria-label="Символ на акция" maxlength="20"><button class="btn" id="go">Анализ</button></form>
   <div id="one" aria-live="polite"></div>
   <h2>Анализ на компаниите</h2>
   <div class="card"><div class="filt" id="chips"></div><div id="list"></div></div>
@@ -118,7 +118,7 @@ a{color:#c6d9ee}
 <section id="t-rules" hidden></section>
 </main>
 <script>
-const RAW="https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/main/data/swing/state.json";
+const RAW="https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/main/data/swing/state.json",PAGES=/github\.io$/.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ok=x=>x!=null&&isFinite(x);
 const n=(x,d=2)=>ok(x)?(Math.abs(x)<.5*10**-d?0:x).toLocaleString("bg-BG",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:true}).replace("-","−"):"–";
@@ -170,12 +170,14 @@ function list(){const st=(S.scan||[]).filter(r=>r.kind=="stock"),k=r=>r.checks.f
  $("#chips").innerHTML=[["all","Всички"],["up","Растеж"],["down","Спад"]].map(([a,b])=>`<button aria-pressed="${F==a}" data-f="${a}">${b} ${by[a].length}</button>`).join("");
  $("#list").innerHTML=by[F].slice().sort((a,b)=>k(b)-k(a)||(b.fund??-9)-(a.fund??-9)).map(r=>item(r)).join("")||'<p class="mut" style="margin:10px 0 0">Още няма данни.</p>'}
 $("#chips").onclick=e=>{const b=e.target.closest("button");if(b){F=b.dataset.f;list()}};
-$("#f").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim().toUpperCase();if(!q)return;const b=$("#go");b.disabled=true;$("#one").innerHTML=`<div class="card mut">Взимам данните за ${esc(q)}…</div>`;
- try{const r=await fetch("/api/analyze?s="+encodeURIComponent(q)),j=await r.json();if(j.error)throw new Error(j.error);
-  $("#one").innerHTML=`<div class="card"><div class="row"><b style="font-size:18px">${esc(j.name)}</b><b>${px(j.price)} ${esc(j.currency||"")}</b></div><div class="row sm" style="margin-bottom:10px"><span>${outl(j.outlook)}</span><span class="${cl(j.chg)}">${spc(j.chg)}</span></div>
-  ${j.pros.length?`<h3>За растеж</h3><ul class="pl sm">${j.pros.map(x=>`<li>${cm(x)}</li>`).join("")}</ul>`:""}${j.cons.length?`<h3>За спад</h3><ul class="pl sm">${j.cons.map(x=>`<li>${cm(x)}</li>`).join("")}</ul>`:""}
-  <h3>Условия за сделка (${esc(j.near)})</h3>${body(j)}</div>`}
- catch(x){$("#one").innerHTML=`<div class="card">Анализът на ${esc(q)} не стана: ${esc(x.message)}</div>`}b.disabled=false};
+const full=j=>`<div class="card"><div class="row"><b style="font-size:18px">${esc(j.name)}</b><b>${px(j.price)} ${esc(j.currency||"USD")}</b></div><div class="row sm" style="margin-bottom:10px"><span>${outl(j.outlook)}</span><span class="${cl(j.chg)}">${spc(j.chg)}</span></div>
+  ${j.pros?.length?`<h3>За растеж</h3><ul class="pl sm">${j.pros.map(x=>`<li>${cm(x)}</li>`).join("")}</ul>`:""}${j.cons?.length?`<h3>За спад</h3><ul class="pl sm">${j.cons.map(x=>`<li>${cm(x)}</li>`).join("")}</ul>`:""}
+  <h3>Условия за сделка (${esc(j.near)})</h3>${body(j)}</div>`;
+$("#f").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();if(!q)return;const L=q.toLowerCase(),A=(S?.scan||[]).filter(r=>r.kind=="stock"),own=A.find(r=>r.sym.toLowerCase()==L)||A.find(r=>r.name.toLowerCase().includes(L)),sym=own?own.sym:q.toUpperCase(),b=$("#go"),o=$("#one");
+ if(PAGES){o.innerHTML=own?full(own):`<div class="card">${esc(q)} не е сред ${A.length} следени фирми. Търсенето на всяка друга акция още не е включено.</div>`;return}
+ b.disabled=true;o.innerHTML=`<div class="card quiet">Взимам данните за ${esc(sym)}…</div>`;
+ try{const r=await fetch("/api/analyze?s="+encodeURIComponent(sym)),j=await r.json();if(j.error)throw new Error(j.error);o.innerHTML=full(j)}
+ catch(x){o.innerHTML=own?full(own):`<div class="card">Анализът на ${esc(sym)} не стана: ${esc(x instanceof SyntaxError?"сървърът не отговори":x.message)}</div>`}b.disabled=false};
 
 function curve(c){const W=340,H=170,l=40,b=20,v=c.map(p=>p[1]),lo=Math.floor(Math.min(...v)/100)*100,hi=Math.ceil(Math.max(...v)/100)*100,X=i=>l+i/(c.length-1)*(W-l),Y=x=>H-b-(x-lo)/(hi-lo)*(H-b-8);
  const ys=[];for(let k=lo;k<=hi;k+=100)ys.push(k);const yr=c.map((p,i)=>[p[0],i]).filter(p=>p[0].endsWith("-01")&&+p[0].slice(0,4)%3==0);
@@ -201,10 +203,10 @@ $("#t-rules").innerHTML=`<h2>Кога влиза</h2><div class="card"><p>Реш
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
 function show(t){if(!document.querySelector("#t-"+t))t="bot";document.querySelectorAll(".tabs button").forEach(b=>b.dataset.t==t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!="t-"+t);if(location.hash!="#"+t)history.replaceState(0,"","#"+t);scrollTo(0,0)}
 async function get(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
-async function load(){let s;try{s=await get(RAW+"?t="+Math.floor(Date.now()/60000))}catch(e){try{s=await get("/state.json")}catch(e2){s=null}}
+async function load(){let s;try{s=await get(RAW+"?t="+Math.floor(Date.now()/60000))}catch(e){try{s=await get("state.json")}catch(e2){s=null}}
  if(!s){if(!S)$("#t-bot").innerHTML='<div class="card">Данните на бота не се зареждат. Опитай пак след малко.</div>';return}
  S=s;const op=document.querySelector("#t-bot details[open],#list details[open]");if(op&&bot.done)return;bot(s);list();bot.done=1}
-show(location.hash.slice(1)||"bot");load();setInterval(()=>{if(!document.hidden)load()},300000);get("/backtest.json").then(test).catch(()=>{$("#t-test").innerHTML='<div class="card">Тестът не се зареди.</div>'});
+show(location.hash.slice(1)||"bot");load();setInterval(()=>{if(!document.hidden)load()},300000);get("backtest.json").catch(()=>get(RAW.replace("state.json","backtest.json"))).then(test).catch(()=>{$("#t-test").innerHTML='<div class="card">Тестът не се зареди.</div>'});
 </script>
 </body>
 </html>
