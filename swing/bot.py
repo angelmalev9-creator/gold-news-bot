@@ -71,8 +71,10 @@ def snapshot(sym, name, kind, d, h, days, f, fund=None):
     last = d.index[-20:]
     m = days.isin(last)
     vp = volume_profile(h.high[m], h.low[m], h.volume[m], 40, full=True)
-    out = dict(sym=sym, name=name, kind=kind, day=str(f.index[-1].date()), price=float(h.close.iloc[-1]), close=r.close,
-               chg=float(r.close / f.close.iloc[-2] - 1), rsi=r.rsi, atr_pct=r.atr / r.close, fast=r.fast, slow=r.slow, poc=r.poc, vah=r.vah,
+    price, running = float(h.close.iloc[-1]), days[-1] > f.index[-1]      # тече ли нова сесия след последния затворен ден
+    out = dict(sym=sym, name=name, kind=kind, day=str(f.index[-1].date()), price=price, close=r.close,
+               price_t=(h.index[-1] + pd.Timedelta(hours=1)).tz_convert("UTC").isoformat(),
+               chg=float(price / r.close - 1 if running else r.close / f.close.iloc[-2] - 1), rsi=r.rsi, atr_pct=r.atr / r.close, fast=r.fast, slow=r.slow, poc=r.poc, vah=r.vah,
                val=r.val, hh=r.hh, ll=r.ll, vol_ratio=r.vol_ratio, spark=[round(float(x), 4) for x in f.close.iloc[-60:]])
     if vp:
         _, hist, edges = vp
