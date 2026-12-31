@@ -23,7 +23,7 @@ from .universe import FUTURES, STOCKS
 
 PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "swing", "state.json")
 START, RISK, MAX_POS, MAX_ONE = 1000.0, 0.01, 4, 0.40
-FUND_MIN, EARN_DAYS, FUND_REFRESH, FUND_PER_RUN = 0.10, 7, 7, 15
+FUND_MIN, EARN_DAYS, FUND_REFRESH, FUND_PER_RUN = 0.10, 7, 7, 45
 COST = {"future": 0.00015, "stock": 0.0005}      # на страна: спред + приплъзване
 NIGHT = {"future": 0.00018, "stock": 0.0}        # финансиране за нощ; акциите са без ливъридж
 FAR = pd.Timestamp("2100-01-01", tz="UTC")
@@ -55,11 +55,14 @@ def checks(r, kind, fund=None, earn_ok=True):
     return (b, "пробив") if sum(x[1] for x in b) > sum(x[1] for x in a) else (a, "откат")
 
 
-def outlook(r, fund=None):
-    """Растеж / спад / неясно: трендът и, при акции, финансите трябва да сочат в една посока."""
+def outlook(r, kind, fund=None):
+    """Растеж / спад / неясно. При акции трендът и финансите трябва да сочат в една посока;
+    докато финансите не са проверени, е неясно."""
     t = 1 if r.close > r.slow and r.fast > r.slow else -1 if r.close < r.slow and r.fast < r.slow else 0
-    if fund is None:
+    if kind == "future":
         return {1: "растеж", -1: "спад", 0: "неясно"}[t]
+    if fund is None:
+        return "неясно"
     return "растеж" if t > 0 and fund >= FUND_MIN else "спад" if t < 0 and fund < FUND_MIN else "неясно"
 
 
@@ -74,7 +77,7 @@ def snapshot(sym, name, kind, d, h, days, f, fund=None):
     if vp:
         _, hist, edges = vp
         out["profile"] = dict(lo=float(edges[0]), hi=float(edges[-1]), v=[int(round(x)) for x in hist / hist.max() * 100])
-    out["outlook"] = outlook(r, fund)
+    out["outlook"] = outlook(r, kind, fund)
     return out
 
 
