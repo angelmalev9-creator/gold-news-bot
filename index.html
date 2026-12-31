@@ -31,6 +31,7 @@ p{margin:0 0 10px}
 .topline strong,.compare strong{margin-left:auto;font-size:19px;letter-spacing:-.4px;white-space:nowrap}
 .compare{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
 .compare strong{font-size:15px}
+.compare{flex-wrap:nowrap}.compare span{min-width:0}
 .topline span,.compare span,.asof,.quiet{font-size:13px;color:var(--quiet)}
 .asof{padding-inline:3px;margin:0 0 4px}
 .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:14px 0}
@@ -42,10 +43,20 @@ p{margin:0 0 10px}
 .card>details:not(.co) summary{font-size:13px;color:var(--price);cursor:pointer;padding:14px 0 7px;min-height:40px}
 .quote{display:flex;align-items:center;justify-content:space-between;margin:16px 3px;gap:8px}
 .quote svg{width:37%;max-width:166px}
-.quote strong{display:block;font-size:23px;letter-spacing:-.6px}
-.quote small{color:var(--muted);font-size:12px}
+.quote strong{display:table;padding:0 5px;margin-left:-5px;font-size:23px;letter-spacing:-.6px}
+.quote small{color:var(--muted);font-size:12px;white-space:nowrap}
+.quote>div{min-width:0}
 .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--buy);margin-right:6px;animation:p 1.6s infinite}
 @keyframes p{50%{opacity:.25}}
+.flow .hd{display:grid;gap:12px;margin-bottom:8px}.flow .hd .seg button{flex:1}.flow .tip{min-height:42px}.flow .hd h3{margin:0;font-size:17px;letter-spacing:-.4px}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px}.seg button{border:0;background:none;color:var(--quiet);font:600 13px system-ui;min-height:36px;padding:0 11px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#373d46;color:#fff}
+.seg.tf{margin-bottom:14px}.seg.tf button{flex:1;padding:0 2px;min-height:40px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:var(--quiet)}.two>:last-child{text-align:right}
+.two b{display:block;font-size:21px;letter-spacing:-.4px;color:var(--text)}
+.two i{font-style:normal}.two .up{color:var(--buy)}.two .dn{color:var(--sell)}
+.split{display:flex;gap:2px;height:10px;margin:8px 0 6px}.split i{display:block;min-width:2px;transition:flex-grow .2s}.split i:first-child{background:var(--buy);border-radius:5px 0 0 5px}.split i:last-child{background:var(--sell);border-radius:0 5px 5px 0}
+.flow svg{touch-action:pan-y;margin-top:12px}.flow hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .fu,.fd{border-radius:5px;animation:fu .9s ease-out}.fd{animation-name:fd}
 @keyframes fu{0%{background:color-mix(in srgb,var(--buy) 45%,transparent)}}
 @keyframes fd{0%{background:color-mix(in srgb,var(--sell) 45%,transparent)}}
@@ -136,7 +147,7 @@ a{color:#c6d9ee}
 <section id="t-rules" hidden></section>
 </main>
 <script>
-const VER="2026-12-31.6";
+const VER="2026-12-31.7";
 const RAW="https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/main/data/swing/state.json",PAGES=/github\.io$/.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ok=x=>x!=null&&isFinite(x);
@@ -180,6 +191,7 @@ function bot(s){const T=s.trades||[],w=T.filter(t=>t.pnl>0).length,q=s.equity??s
  <h2>Отворени сделки</h2>${s.positions.length?s.positions.map(p=>pos(p)).join(""):'<div class="card quiet">Няма отворени сделки.</div>'}
  ${s.pending.length?`<h2>Влиза на следващото отваряне</h2><div class="card">${s.pending.map(o=>`<div class="topline"><b>${esc(o.name)} · ${o.side>0?"Покупка":"Продажба"}</b><strong style="font-size:15px">${SET[o.setup]}</strong></div>`).join("")}</div>`:""}
  ${fut.map(r=>quote({...r,sub:"към "+when(r.price_t||s.updated)+" · "+spc(r.chg)})).join("")}
+ <div data-flow></div>
  <h2>Злато и Nasdaq сега</h2><div class="card">${fut.length?fut.map(r=>item(r)).join(""):'<span class="quiet">Данните идват след първата проверка на бота.</span>'}</div>
  <h2>Приключени сделки</h2>${T.length?T.slice(-30).reverse().map(t=>pos(t,1)).join(""):'<div class="card quiet">Още няма приключени сделки.</div>'}`}
 
@@ -202,6 +214,7 @@ function news(){const d=N,s=d.stats,c=d.cfg,late=Date.now()/1000-d.generated>720
  <p class="asof">Последна проверка на бота ${T(d.generated)}${late?". Данните са отпреди повече от 2 часа.":""}</p>
  <h2>Отворени сделки</h2>${d.open.length?d.open.map(t=>ntrade(t,1)).join(""):'<div class="card quiet">Няма отворени сделки.</div>'}
  ${quote({sym:"GOLD",name:"Злато",price:d.price,spark:d.spark,sub:"към "+HM(d.price_t||d.generated),span:d.spark.length+" часа"})}
+ <div data-flow></div>
  <h2>Сигнали</h2><div class="card">${i?`<p class="quiet">RSI ${n(i.rsi,0)} · ${i.c>i.ema50?"над":"под"} EMA50 · ATR ${n(i.atr,1)}. ${i.rsi<45?"Минават само сигнали за покупка.":i.rsi>55?"Минават само сигнали за продажба.":"RSI е в средата, никой сигнал не минава."}</p>`:""}${part("sig",d.signals,nsig)}</div>
  <h2>Приключени сделки</h2>${part("tr",d.trades,t=>ntrade(t),1)}
  <h2>Новини</h2><div class="card">${part("feed",d.feed,nfeed)}</div>`}
@@ -209,7 +222,7 @@ $("#v-news").addEventListener("click",e=>{const b=e.target.closest("[data-more]"
 async function loadNews(){let d;try{d=await get(RAW.replace("state.json","news.json")+"?t="+Math.floor(Date.now()/60000))}catch(e){try{d=await get("news.json")}catch(e2){d=null}}
  if(!d){if(!N)$("#v-news").innerHTML='<div class="card">Данните на бота по новини не се зареждат. Опитай пак след малко.</div>';return}
  const first=!N;N=d;if(first||!$("#v-news details[open]"))news();repaint()}
-function mode(m){document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==m));$("#v-swing").hidden=m!="swing";$("#v-news").hidden=m!="news";history.replaceState(0,"",m=="news"?"#news":"#bot")}
+function mode(m){document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==m));$("#v-swing").hidden=m!="swing";$("#v-news").hidden=m!="news";flowPlace();if(typeof FL!="undefined")flowDraw();history.replaceState(0,"",m=="news"?"#news":"#bot")}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mode(b.dataset.m));
 
 let S=null,F="all";
@@ -264,7 +277,7 @@ function paint(sym){const l=LIVE[sym];if(!l)return;const r=rowOf(sym),k=CSS.esca
  const P=S?.positions||[];if(P.some(p=>p.sym==sym)){P.forEach((p,i)=>{if(p.sym!=sym)return;const g=livePnl(p);if(g==null)return;all(`[data-sp="${i}"]`,e=>put(e,"≈ "+seur(g),cl(g)));all(`[data-sv="${i}"]`,e=>put(e,px(l.v)+" $"))});
   const q=S.balance+P.reduce((a,p)=>a+(livePnl(p)??p.pnl??0),0),g=q-S.start;all("[data-eq]",e=>put(e,"≈ "+eur(q)));all("[data-ep]",e=>put(e,"≈ "+seur(g),cl(g)))}
  if(sym=="GOLD"&&N?.open.length){all("[data-nv]",e=>put(e,px(l.v)+" $"));const k=rate();if(k)N.open.forEach((t,i)=>{const g=k*t.oz*((t.side=="BUY"?1:-1)*(l.v-t.entry)-N.cfg.cost_per_oz);all(`[data-np="${i}"]`,e=>put(e,"≈ "+seur(g),cl(g)))})}}
-const repaint=()=>{Object.keys(LIVE).forEach(paint);stat()};
+const repaint=()=>{flowPlace();Object.keys(LIVE).forEach(paint);stat()};
 function stat(){const e=$("#stasof");if(!e||!S?.updated)return;const L=Object.entries(LIVE).filter(([k])=>k!="GOLD"&&k!="NASDAQ").map(x=>x[1]),l=L.length?L.reduce((a,b)=>b.ts>a.ts?b:a):null;
  if(l&&Date.now()-yT<60000)e.innerHTML=`<i class="pulse"></i>Цени на живо ${clock(l.ts)}${l.h==-1?"":l.h==1?" · след затваряне на борсата":" · извън работното време на борсата"}. Условията са към последното затваряне.`;
  else e.textContent=l?`Последна цена ${when(l.ts)}. В момента няма нови сделки на борсата.`:`Цени към ${when(S.updated)}. На живо са, докато борсата в САЩ работи (16:30–23:00 българско време).`}
@@ -286,7 +299,47 @@ function yStop(){const o=Y;Y=[];o.forEach(w=>{try{w.close()}catch(e){}})}
 function watch(sym){if(LIVE[sym]||extra.has(sym)||rowOf(sym))return;extra.add(sym);const w=Y[Y.length-1];if(w?.readyState==1)w.send(JSON.stringify({subscribe:[sym]}))}
 setInterval(()=>{if(document.hidden||!dirty.size)return;const d=[...dirty];dirty.clear();d.forEach(paint);stat()},250);
 setInterval(async()=>{if(document.hidden)return;if(ws&&ws.readyState==1&&Date.now()-wsT>20000)ws.close();if(!ws)connect();if(!Y.length)yahoo();if(Date.now()-wsT>12000){try{const j=await get("https://api.gold-api.com/price/XAU");tick("GOLD",+j.price,Date.parse(j.updatedAt)||Date.now())}catch(e){}}["GOLD","NASDAQ"].forEach(paint);stat()},10000);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){if(ws){ws.onclose=null;ws.close();ws=null}yStop()}else{connect();yahoo();load();loadNews()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(ws){ws.onclose=null;ws.close();ws=null}yStop();if(FL.ws){FL.ws.onclose=null;FL.ws.close();FL.ws=null}}else{flowLoad();connect();yahoo();load();loadNews()}});
+
+/* Купувачи и продавачи: сделките с XAUUSDT / QQQUSDT на Binance. m=true значи, че натисналият на пазарна цена е продавач. */
+const FT=[["1s","1 сек"],["1m","1 мин"],["5m","5 мин"],["15m","15 мин"],["1h","1 час"],["4h","4 часа"],["1d","1 ден"]],FS={GOLD:["XAUUSDT","унции",2],NASDAQ:["QQQUSDT","дяла QQQ",1]},API="https://fapi.binance.com";
+const FL={sym:"GOLD",tf:"1s",ws:null,secs:new Map(),bars:[],acc:null,at:0,run:0,pick:null,draw:0,edge:0};
+const flowEl=document.createElement("div");flowEl.className="card flow";
+flowEl.innerHTML=`<div class="hd"><h3>Купувачи и продавачи</h3><div class="seg" role="group" aria-label="Пазар"><button data-fs="GOLD">Злато</button><button data-fs="NASDAQ">Nasdaq</button></div></div><div class="seg tf" role="group" aria-label="Таймфрейм">${FT.map(([k,l])=>`<button data-ft="${k}" aria-label="${l}">${l.replace(/ (.).*/,"$1")}</button>`).join("")}</div><div id="fnow"></div><div id="fchart" hidden><svg id="fsvg" viewBox="0 0 340 120" role="img" aria-label="Купувачи нагоре, продавачи надолу"><g pointer-events="none"></g><rect width="340" height="120" fill="transparent"/></svg></div><div class="tip" id="ftip"></div><div id="facc"></div><details><summary>Какво означава това?</summary><p class="quiet" style="margin-top:6px">Във всяка сделка има и купувач, и продавач. Тук се брои кой е натиснал пръв, на пазарна цена. Ако са повече зелените, натискът е за покупка.</p><p class="quiet">Числата са само от Binance: договорът XAUUSDT за злато и QQQUSDT за Nasdaq. Общ брой за целия световен пазар на злато не съществува, защото голяма част се търгува извън борса. Ботовете не използват тези числа.</p></details>`;
+function flowPlace(){const v=$("#v-news").hidden?"#v-swing":"#v-news",sl=$(v+" [data-flow]");if(sl&&flowEl.parentNode!=sl)sl.replaceChildren(flowEl)}
+const f1=(x,d)=>n(x,x>=1000?0:d);
+function addTrade(d){const t=Math.floor(d.T/1000),c=d.l-d.f+1,q=+d.q;let b=FL.secs.get(t);if(!b)FL.secs.set(t,b={t,bn:0,sn:0,b:0,s:0});if(d.m){b.sn+=c;b.s+=q}else{b.bn+=c;b.b+=q}if(d.T>FL.at)FL.at=d.T}
+const bar=k=>({t:+k[0],b:+k[9],s:Math.max(0,k[5]-k[9]),n:+k[8]});
+async function flowLoad(){const id=++FL.run,[sy]=FS[FL.sym];FL.secs=new Map();FL.bars=[];FL.acc=null;FL.at=0;FL.edge=0;FL.pick=null;FL.err=0;if(FL.ws){FL.ws.onclose=null;FL.ws.close();FL.ws=null}
+ flowEl.querySelectorAll("[data-fs]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fs==FL.sym));flowEl.querySelectorAll("[data-ft]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ft==FL.tf));flowDraw();
+ const s1=FL.tf=="1s",lo=sy.toLowerCase(),buf=[];let ready=!s1;
+ const w=new WebSocket(`wss://fstream.binance.com/market/stream?streams=${lo}@${s1?"aggTrade":"kline_"+FL.tf}`);FL.ws=w;
+ w.onmessage=m=>{if(id!=FL.run)return;let d;try{d=JSON.parse(m.data).data}catch(e){return}if(s1){ready?addTrade(d):buf.push(d)}else if(d.k){const k=d.k,b={t:k.t,b:+k.V,s:Math.max(0,k.v-k.V),n:k.n},L=FL.bars,z=L[L.length-1];if(z&&z.t==b.t)L[L.length-1]=b;else if(!z||b.t>z.t)L.push(b);if(L.length>30)L.shift();FL.at=d.E}};
+ w.onclose=()=>{if(id==FL.run){FL.ws=null;if(!document.hidden)setTimeout(()=>id==FL.run&&flowLoad(),4000)}};
+ if(FL.off==null)try{const a=Date.now(),j=await get(API+"/fapi/v1/time");FL.off=(a+Date.now())/2-j.serverTime}catch(e){}
+ if(id!=FL.run)return;
+ try{if(s1){const r=await get(`${API}/fapi/v1/aggTrades?symbol=${sy}&limit=1000`);if(id!=FL.run)return;const last=r.length?r[r.length-1].a:0;if(r.length)FL.edge=r.length<1000?0:Math.floor(r[0].T/1000)+1;r.forEach(addTrade);ready=true;buf.filter(d=>d.a>last).forEach(addTrade)}
+  else{const r=await get(`${API}/fapi/v1/klines?symbol=${sy}&interval=${FL.tf}&limit=30`);if(id!=FL.run)return;const live=FL.bars;FL.bars=r.map(bar);live.forEach(b=>{const z=FL.bars[FL.bars.length-1];if(b.t==z.t)FL.bars[FL.bars.length-1]=b;else if(b.t>z.t)FL.bars.push(b)});FL.at=FL.at||Date.now()}}catch(e){ready=true;FL.err=1}
+ flowAcc(id);flowDraw()}
+async function flowAcc(id=FL.run){const p={"1s":"5m","1m":"5m"}[FL.tf]||FL.tf;try{const r=await get(`${API}/futures/data/globalLongShortAccountRatio?symbol=${FS[FL.sym][0]}&period=${p}&limit=1`);if(id==FL.run&&r[0])FL.acc={l:+r[0].longAccount,s:+r[0].shortAccount,t:r[0].timestamp}}catch(e){}}
+function flowRows(){if(FL.tf!="1s")return FL.bars;if(!FL.at)return[];const now=Math.floor((Date.now()-(FL.off||0)-300)/1000)-1,a=[];for(let t=Math.max(now-59,FL.edge);t<=now;t++)a.push(FL.secs.get(t)||{t,bn:0,sn:0,b:0,s:0});for(const k of FL.secs.keys())if(k<now-90)FL.secs.delete(k);return a}
+const two=(a,b,la,lb)=>{const z=a+b;return z?`<div class="split" role="img" aria-label="${la} ${n(a/z*100,0)}%, ${lb} ${n(b/z*100,0)}%"><i style="flex-grow:${a/z}"></i><i style="flex-grow:${b/z}"></i></div>`:'<div class="split"><i style="flex-grow:1;background:var(--line)"></i><i style="flex-grow:1;background:var(--line)"></i></div>'};
+const ftime=t=>FL.tf=="1s"?clock(t*1000):FL.tf=="1d"?new Date(t).toLocaleDateString("bg-BG",{day:"2-digit",month:"2-digit"}):when(t);
+const trades=x=>`${n(x,0)} ${x==1?"сделка":"сделки"}`;
+function flowDraw(){if(!flowEl.isConnected)return;const R=flowRows(),[,u,dg]=FS[FL.sym],s1=FL.tf=="1s",z=R[R.length-1],fn=$("#fnow"),fc=$("#fchart");
+ if(!z){fn.innerHTML=`<p class="quiet">${FL.err?"Binance не отговаря в момента. Опитвам пак.":"Зарежда се…"}</p>`;fc.hidden=true;$("#ftip").textContent="";$("#facc").innerHTML="";return}
+ const sum=(k,m)=>R.slice(-m).reduce((a,x)=>a+x[k],0),v=z.b+z.s;
+ if(s1){const bn=sum("bn",60),sn=sum("sn",60);fn.innerHTML=`<p class="quiet" style="margin:0 0 6px">Последната секунда · ${clock(z.t*1000)}</p><div class="two"><div><i class="up">▲ Купуват</i><b>${trades(z.bn)}</b>${f1(z.b,dg)} ${u}</div><div><i class="dn">▼ Продават</i><b>${trades(z.sn)}</b>${f1(z.s,dg)} ${u}</div></div>${two(z.bn,z.sn,"Купуват","Продават")}<div class="two"><div>За ${R.length} сек: <b style="display:inline;font-size:14px">${n(bn,0)}</b> сделки</div><div><b style="display:inline;font-size:14px">${n(sn,0)}</b> сделки</div></div>`}
+ else fn.innerHTML=`<p class="quiet" style="margin:0 0 6px">Сегашната свещ, от ${ftime(z.t)} · ${n(z.n,0)} сделки общо</p><div class="two"><div><i class="up">▲ Купуват</i><b>${v?n(z.b/v*100,0):"–"}%</b>${f1(z.b,dg)} ${u}</div><div><i class="dn">▼ Продават</i><b>${v?n(z.s/v*100,0):"–"}%</b>${f1(z.s,dg)} ${u}</div></div>${two(z.b,z.s,"Купуват","Продават")}`;
+ const A=s1?"bn":"b",B=s1?"sn":"s",W=340,H=120,N0=s1?60:30,mx=Math.max(1e-9,...R.map(x=>Math.max(x[A],x[B]))),cw=W/N0,off=(N0-R.length)*cw,m=H/2-3;
+ fc.hidden=false;fc.firstChild.firstChild.innerHTML=`${R.map((x,i)=>{const X=(off+i*cw+cw*.14).toFixed(1),w=(cw*.72).toFixed(1),a=x[A]/mx*m,b=x[B]/mx*m,o=FL.pick==null||FL.pick==x.t?1:.4;return `<g opacity="${o}">${a?`<rect x="${X}" y="${(H/2-1-a).toFixed(1)}" width="${w}" height="${a.toFixed(1)}" rx="1.5" fill="var(--buy)"/>`:""}${b?`<rect x="${X}" y="${H/2+1}" width="${w}" height="${b.toFixed(1)}" rx="1.5" fill="var(--sell)"/>`:""}</g>`}).join("")}<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="var(--line)"/>`;
+ const p=R.find(x=>x.t==FL.pick);$("#ftip").textContent=p?`${ftime(p.t)}: купуват ${s1?trades(p.bn):f1(p.b,dg)+" "+u}, продават ${s1?trades(p.sn):f1(p.s,dg)+" "+u}`:s1?"Всяка колона е една секунда. Докосни за числата.":`Всяка колона е ${FT.find(x=>x[0]==FL.tf)[1]}. Докосни за числата.`;
+ const c=FL.acc;$("#facc").innerHTML=c?`<hr><p class="quiet" style="margin:0 0 6px">Сметки в Binance с отворена сделка · към ${when(c.t)}</p><div class="two"><div><i class="up">За покачване</i><b>${n(c.l*100,1)}%</b></div><div><i class="dn">За спад</i><b>${n(c.s*100,1)}%</b></div></div>${two(c.l,c.s,"За покачване","За спад")}`:""}
+flowEl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.fs)FL.sym=b.dataset.fs;else if(b.dataset.ft)FL.tf=b.dataset.ft;else return;flowLoad()});
+["pointerdown","pointermove"].forEach(k=>flowEl.addEventListener(k,e=>{const v=e.target.closest("#fsvg");if(!v){if(k=="pointerdown"&&FL.pick!=null){FL.pick=null;flowDraw()}return}const R=flowRows(),N0=FL.tf=="1s"?60:30,r=v.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/r.width*N0)-(N0-R.length);if(R[i]){FL.pick=R[i].t;flowDraw()}}));
+flowEl.addEventListener("pointerleave",()=>{FL.pick=null;flowDraw()});
+setInterval(()=>{if(!document.hidden&&flowEl.isConnected&&flowEl.offsetParent)flowDraw()},1000);
+setInterval(()=>{if(!document.hidden&&flowEl.isConnected)flowAcc()},60000);
 
 async function fresher(){if(document.hidden||$("#q").value||document.querySelector("details[open]"))return;try{const r=await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}),v=(await r.text()).match(/const VER="([^"]+)"/)?.[1];if(v&&v!=VER&&!location.search.includes(v))location.replace(location.pathname+"?v="+v+location.hash)}catch(e){}}
 setInterval(fresher,120000);
@@ -297,7 +350,7 @@ async function get(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw n
 async function load(){let s;try{s=await get(RAW+"?t="+Math.floor(Date.now()/60000))}catch(e){try{s=await get("state.json")}catch(e2){s=null}}
  if(!s){if(!S)$("#v-swing").innerHTML='<div class="card">Данните на бота не се зареждат. Опитай пак след малко.</div>';return}
  S=s;const op=document.querySelector("#v-swing details[open],#list details[open]");if(op&&bot.done)return;bot(s);list();bot.done=1;await base();yahoo();repaint()}
-show(location.hash.slice(1)||"bot");connect();load();loadNews();setInterval(()=>{if(!document.hidden){load();loadNews()}},300000);get("backtest.json").catch(()=>get(RAW.replace("state.json","backtest.json"))).then(test).catch(()=>{$("#t-test").innerHTML='<div class="card">Тестът не се зареди.</div>'});
+show(location.hash.slice(1)||"bot");connect();flowLoad();load();loadNews();setInterval(()=>{if(!document.hidden){load();loadNews()}},300000);get("backtest.json").catch(()=>get(RAW.replace("state.json","backtest.json"))).then(test).catch(()=>{$("#t-test").innerHTML='<div class="card">Тестът не се зареди.</div>'});
 </script>
 </body>
 </html>
