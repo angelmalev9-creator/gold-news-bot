@@ -124,7 +124,7 @@ def test_lesson_bot():
             return g[g.index < self.now]
     f, s = Feed(), L.new_state(pd.Timestamp("2026-11-10", tz="UTC"))
     seen = []
-    for now in pd.date_range("2026-11-10 14:07", "2026-11-17 14:07", freq="4h", tz="UTC"):
+    for now in pd.date_range("2026-11-10 14:20", "2026-11-17 14:20", freq="4h", tz="UTC"):
         f.now = now
         L.LessonBot(s, f, now).step(futures={"GOLD": ("GC=F", "Злато")}, stocks=[])
         seen.append((len(s["pending"]), len(s["positions"]), len(s["trades"])))

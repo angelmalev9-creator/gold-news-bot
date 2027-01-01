@@ -93,8 +93,12 @@ def clean(v):
     return None if isinstance(v, float) and not math.isfinite(v) else v
 
 
+LAG = pd.Timedelta(minutes=15)      # Yahoo дава последните минути със закъснение; свещ се брои за затворена чак след него
+
+
 def stock_frames(daily, hourly, tz, now):
     """Подравнява дневни и часови свещи по дата на сесията и маха незатворените."""
+    now = now - LAG
     local = now.tz_convert(tz)
     close_passed = local.hour >= 16 if tz == "America/New_York" else local.hour >= 18
     today = pd.Timestamp(local.date(), tz="UTC")
@@ -110,6 +114,6 @@ def stock_frames(daily, hourly, tz, now):
 
 def future_frames(h1, now):
     from .strategy import daily_from_hourly, sessions
-    h = h1[h1.index + pd.Timedelta(hours=1) <= now]
+    h = h1[h1.index + pd.Timedelta(hours=1) + LAG <= now]
     d = daily_from_hourly(h)
     return d, h, sessions(h.index)

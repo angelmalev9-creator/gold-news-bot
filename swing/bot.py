@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .company import fundamentals_score, num
-from .market import clean, future_frames, stock_frames
+from .market import LAG, clean, future_frames, stock_frames
 from .strategy import P, decide, features, volume_profile, walk_exit
 from .universe import FUTURES, STOCKS
 
@@ -111,7 +111,7 @@ class Bot:
         self.frames[sym] = (name, kind, d, h, days, features(d, h, days))
 
     def _closed(self, kind, day):
-        ny = self.now.tz_convert("America/New_York").tz_localize(None)
+        ny = (self.now - LAG).tz_convert("America/New_York").tz_localize(None)
         return ny >= day.tz_localize(None) + pd.Timedelta(hours=16 if kind == "stock" else 17)
 
     # ---- сделки

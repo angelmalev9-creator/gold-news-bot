@@ -19,7 +19,7 @@ import pandas as pd
 
 from .bot import COST, EARN_DAYS, FAR, MAX_ONE, MAX_POS, NIGHT, RISK, START
 from .lesson import forming, signals
-from .market import clean
+from .market import LAG, clean
 from .strategy import P, sessions, walk_exit
 from .universe import FUTURES, STOCKS
 
@@ -27,7 +27,7 @@ DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 PATH = os.path.join(DATA, "lesson.json")
 NAME, NY = "двоен връх/дъно", "America/New_York"
 SHORT_NIGHT = 0.00018          # нощна такса при продажба на акция (покупките са без такса, няма ливъридж)
-HOUR, GRACE = pd.Timedelta(hours=1), pd.Timedelta(minutes=5)
+HOUR = pd.Timedelta(hours=1)
 COLS = ["open", "high", "low", "close", "volume"]
 
 
@@ -50,6 +50,7 @@ def four_hours(h, kind):
 
 def prepare(h, kind, now):
     """(часови, 4-часови, сесия на всяка часова), само затворени свещи."""
+    now = now - LAG
     h = h[h.index + HOUR <= now] if kind == "future" else h[h.index + pd.Timedelta(minutes=30) <= now]
     if kind == "stock":
         t = h.index.tz_convert(NY)
@@ -128,7 +129,7 @@ def new_state(now):
 
 def last_stock_bar(now):
     """Кога последно се е затворила 4-часова свещ на акциите (без празниците, там просто няма нова свещ)."""
-    t = (now - GRACE).tz_convert(NY).tz_localize(None)
+    t = (now - LAG).tz_convert(NY).tz_localize(None)
     for d in range(6):
         day = t.normalize() - pd.Timedelta(days=d)
         for hh in (16.0, 13.5):
@@ -214,7 +215,7 @@ class LessonBot:
                 keep.append(p)
                 continue
             kind, h, _, days = fr
-            ny = self.now.tz_convert(NY).tz_localize(None)
+            ny = (self.now - LAG).tz_convert(NY).tz_localize(None)
             closed = ny >= days[-1].tz_localize(None) + pd.Timedelta(hours=16 if kind == "stock" else 17)
             x = leave(h, days, j, p["side"], p["stop"], p["target"], closed)
             k = j + x[0] if x else len(h) - 1
