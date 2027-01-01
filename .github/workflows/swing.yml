@@ -54,7 +54,7 @@ jobs:
           while :; do
             git pull -q --rebase origin main || { git rebase --abort || true; git reset -q --hard origin/main; }
             timeout 60 python -m swing.news_mirror || echo "mirror failed"
-            timeout 180 python -m swing.scalp_bot || echo "scalper failed"
+            timeout 600 python -m swing.scalp_bot || echo "scalper failed"
             NOW=$(date +%s); H=$(date -u +%-H); D=$(date -u +%u)
             GAP=3500; if [ "$D" -le 5 ] && [ "$H" -ge 13 ] && [ "$H" -le 22 ]; then GAP=1700; fi
             if [ $((NOW - LAST)) -ge $GAP ]; then

@@ -1,8 +1,8 @@
-"""Тест на скалпинг стратегиите от видеото (swing/scalp.py) върху 5-мин свещи.
+"""Тест на скалпинг стратегиите от видеото (swing/scalp.py) върху 5-мин свещи. Живият скалпер вече върви по rush.py.
 
     python -m swing.scalp_test DIR     -> DIR е папка с SYMBOL.csv.gz (клонът scalp-data, data/scalp); пише data/swing/scalp_test.json
 
-Правилата за изход са тези на живия бот: стоп преди цел, ако са в една свещ; най-много HOLD свещи; затваряне преди нощта.
+Правилата за изход: стоп преди цел, ако са в една свещ; най-много HOLD свещи; затваряне преди нощта.
 Контролата са същите сделки (посока, стоп и цел в ATR), отворени в случаен момент от същите часове.
 """
 from __future__ import annotations
@@ -17,8 +17,9 @@ import pandas as pd
 from .scalp import NAMES, Q, atr, signals
 
 # разход за цялата сделка (спред + приплъзване на вход и изход), в цената на инструмента
-COST = {"GOLD": 0.40, "NASDAQ": 2.0, "EURUSD": 0.00008, "GBPUSD": 0.00012}
-SESSION = {"GOLD": ("Europe/London", 8, 17), "EURUSD": ("Europe/London", 8, 17), "GBPUSD": ("Europe/London", 8, 17), "NASDAQ": ("America/New_York", 9.5, 15)}
+COST = {"GOLD": 0.40, "NASDAQ": 2.0, "SP500": 0.6, "EURUSD": 0.00008, "GBPUSD": 0.00012}
+SESSION = {"GOLD": ("Europe/London", 8, 17), "EURUSD": ("Europe/London", 8, 17), "GBPUSD": ("Europe/London", 8, 17), "NASDAQ": ("America/New_York", 9.5, 15),
+           "SP500": ("America/New_York", 9.5, 15)}
 FILES = {"GOLD": "XAUUSD", "NASDAQ": "USATECHIDXUSD", "EURUSD": "EURUSD", "GBPUSD": "GBPUSD"}
 HOLD, MAX_COST_R, FLAT_NY = 48, 0.20, 16.5          # най-много 4 часа; стопът е поне 5 пъти разхода; до 16:30 Ню Йорк
 
@@ -52,7 +53,7 @@ def leave(o, h, l, c, late, j, side, stop, target, hold=HOLD):
 
 class Market:
     def __init__(self, name, a):
-        self.name, self.cost, self.max_cost = name, COST[name], MAX_COST_R
+        self.name, self.cost, self.max_cost, self.hold = name, COST[name], MAX_COST_R, HOLD
         self.t = a[:, 0].astype(int)
         self.o, self.h, self.l, self.c = a[:, 1:5].T.copy()
         self.a = atr(self.h, self.l, self.c)
@@ -155,26 +156,24 @@ def best(M):
 
 
 def account(M, sig, risk=None, free=False):
-    """Демо сметката на живия бот (scalp_bot.advance), пусната през целия период."""
+    """Сметка с 1000 € по видеото (scalp_bot.advance с ограниченията от видеото), пусната през целия период."""
     from . import scalp_bot as B
-    old = B.RISK, [m.cost for m in M.values()]
-    B.RISK = risk or B.RISK
+    old, risk = [m.cost for m in M.values()], risk or 0.01
     if free:
         for m in M.values():
             m.cost = 0.0
     s = B.new_state(min(int(m.t[0]) for m in M.values()))
     ev = sorted((int(M[n].t[i + 1]), n, i, side, k, a, b) for n, L in sig.items() for i, side, k, a, b in L if i + 1 < len(M[n].t))
-    B.advance(s, M, ev, log=False)
+    B.advance(s, M, ev, log=False, lim=B.VIDEO, risk={k: risk for k in NAMES})
     B.settle(s, M)
-    B.RISK = old[0]
-    for m, c in zip(M.values(), old[1]):
+    for m, c in zip(M.values(), old):
         m.cost = c
     t = pd.DataFrame(s["trades"])
     t["m"] = t.exit_t.str[:7]
     bal = B.START + t.groupby("m").pnl.sum().cumsum()
     r = bal / np.r_[B.START, bal.values[:-1]] - 1
     eq = B.START + t.pnl.cumsum()
-    return dict(risk=risk or B.RISK, n=len(t), win=round(float((t.pnl > 0).mean()), 3), end=round(s["balance"], 2), months=len(r), up=int((r > 0).sum()),
+    return dict(risk=risk, n=len(t), win=round(float((t.pnl > 0).mean()), 3), end=round(s["balance"], 2), months=len(r), up=int((r > 0).sum()),
                 best=round(float(r.max()), 4), worst=round(float(r.min()), 4), doubled=int((r >= 1).sum()),
                 dd=round(float((eq / np.maximum(eq.cummax(), B.START) - 1).min()), 4), curve=[[k, round(float(v), 2)] for k, v in bal.items()])
 

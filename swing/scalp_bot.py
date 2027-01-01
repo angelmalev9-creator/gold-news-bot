@@ -1,9 +1,11 @@
-"""Скалпер: трета демо сметка, по стратегиите от видеото (swing/scalp.py). Без брокер и без реални пари.
+"""Скалпер: трета демо сметка. Без брокер и без реални пари.
 
     python -m swing.scalp_bot     -> една проверка, записва data/swing/scalp.json
 
 Отделна е от суинг бота и от „Двоен връх“ и не пипа техните сметки. Свещите са 5-минутни (Yahoo Finance).
-Сигнал при затваряне на свещ, вход на отварянето на следващата, стоп и цел веднага, изход най-късно след 4 часа и преди нощта.
+Търгува по rush.py: индексите след отварянето на Ню Йорк и 20-те акции с най-необичаен обем за деня, общо 10-20 сделки на ден.
+Трите стратегии от видеото (scalp.py) губят в теста (scalp_test.py) и не се търгуват.
+Сигнал при затваряне на свещ, вход на отварянето на следващата, стоп и цел веднага, изход най-късно след 4 часа и до края на деня.
 Цените идват от свещите, затова закъсняла проверка не променя резултата в демото. С истински пари закъснението би го променило.
 Една и съща функция (advance) води живата сметка и сметката в теста.
 """
@@ -18,20 +20,21 @@ import traceback
 import numpy as np
 import pandas as pd
 
-from .scalp import NAMES, Q, higher, levels, signals, structure
-from .scalp_test import FILES, Market
+from . import rush
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "swing")
 PATH = os.path.join(DATA, "scalp.json")
-START, RISK, LEV = 1000.0, 0.01, 10.0     # риск до 1% от баланса; позицията е до 10 пъти сметката
-MAX_POS, MAX_DAY, DAY_STOP = 2, 6, 0.03   # до 2 отворени, до 6 на ден, при -3% за деня спира до утре
-NEWS = 1800                               # без вход 30 мин преди и след силна новина
-SETUPS = tuple(NAMES)
-MARKETS = {"GOLD": ("GC=F", "Злато", "future"), "NASDAQ": ("NQ=F", "Nasdaq 100", "future"),
-           "EURUSD": ("EURUSD=X", "EUR/USD", "fx"), "GBPUSD": ("GBPUSD=X", "GBP/USD", "fx")}
+START, LEV = 1000.0, 10.0                 # индексите са с близък стоп, затова позицията е до 10 пъти сметката
+NEWS = 1800                               # само за теста на видеото: без вход 30 мин преди и след силна новина
+RISK = {"index": 0.01, "stock": 0.001}    # част от баланса до стопа; сетъпите от видеото са с 1%
+LIMITS = dict(pos=30, day=30, stop=0.03)  # при -3% за деня спира до утре
+VIDEO = dict(pos=2, day=6, stop=0.03)     # ограниченията в теста на видеото
+INDEX = {"NASDAQ": ("NQ=F", "Nasdaq 100"), "SP500": ("ES=F", "S&P 500")}
+NAMES = {"GOLD": "Злато", "EURUSD": "EUR/USD", "GBPUSD": "GBP/USD", **{k: v[1] for k, v in INDEX.items()}}
 CUR = {"GOLD": ("USD",), "NASDAQ": ("USD",), "EURUSD": ("USD", "EUR"), "GBPUSD": ("USD", "GBP")}
-LAG = {"future": 900, "fx": 120}          # Yahoo дава фючърсите със закъснение 10-15 минути; свещ се ползва чак след него
+LAG = 900                                 # Yahoo дава последните минути със закъснение 10-15 минути; свещ се ползва чак след него
+UNIVERSE = os.path.join(DATA, "universe.json")
 
 
 def iso(t):
@@ -39,7 +42,7 @@ def iso(t):
 
 
 def new_state(now):
-    return dict(started=iso(now), start=START, balance=START, positions=[], trades=[], signals=[], seen={}, watch=[], errors=[])
+    return dict(started=iso(now), start=START, balance=START, positions=[], trades=[], signals=[], seen={}, watch=[], play=None, errors=[])
 
 
 def red(events):
@@ -52,7 +55,7 @@ def red(events):
 
 
 def near_news(news, sym, t):
-    for c in CUR[sym]:
+    for c in CUR.get(sym, ()):
         a = news.get(c)
         if a is not None and len(a):
             i = np.searchsorted(a, t)
@@ -70,7 +73,7 @@ def settle(s, M, until=None):
         if not m or j >= len(m.t) or m.t[j] != p["t"]:
             keep.append(p)
             continue
-        r = m.follow(j, p["side"], p["entry"], p["stop"], p["target"])
+        r = m.follow(j, p["side"], p["entry"], p["stop"], p["target"], m.hold)
         if r and (until is None or m.t[r["k"]] < until):
             done.append((int(m.t[r["k"]]) + 300, p, r))
             continue
@@ -85,12 +88,14 @@ def settle(s, M, until=None):
         s["trades"].append(p)
 
 
-def advance(s, M, sig, news=None, log=True):
-    """Води сметката през сигналите [(час на входа, пазар, i, посока, сетъп, стоп, цел)], подредени по време."""
+def advance(s, M, sig, news=None, log=True, lim=LIMITS, risk=None, names=NAMES):
+    """Води сметката през сигналите [(час на входа, пазар, i, посока, сетъп, стоп, цел)], подредени по време.
+    При сетъпите на rush.py стопът и целта са разстояния от входа, при видеото са цени."""
+    share = dict(RISK, **(risk or {}))
     def note(x, status):
         if log:
-            s["signals"].insert(0, dict(t=iso(x[0]), sym=x[1], name=MARKETS[x[1]][1], side=x[3], setup=x[4], status=status))
-            s["signals"] = s["signals"][:60]
+            s["signals"].insert(0, dict(t=iso(x[0]), sym=x[1], name=names.get(x[1], x[1]), side=x[3], setup=x[4], status=status))
+            s["signals"] = s["signals"][:80]
 
     for x in sig:
         t, sym, i, side, setup, stop, target = x
@@ -99,6 +104,8 @@ def advance(s, M, sig, news=None, log=True):
         if not m.open[i]:
             continue
         e = float(m.o[j])
+        if setup in rush.RULE:
+            stop, target = e - side * stop, e + side * target
         risk, gain = side * (e - stop), side * (target - e)
         today = iso(t)[:10]
         day = [p for p in s["trades"] + s["positions"] if p["entry_t"][:10] == today]
@@ -111,93 +118,123 @@ def advance(s, M, sig, news=None, log=True):
             note(x, "пропуснат: силна новина до 30 минути")
         elif any(p["sym"] == sym for p in s["positions"]):
             note(x, "пропуснат: вече има сделка на този пазар")
-        elif len(s["positions"]) >= MAX_POS:
-            note(x, f"пропуснат: вече има {MAX_POS} сделки")
-        elif len(day) >= MAX_DAY:
-            note(x, f"пропуснат: вече {MAX_DAY} сделки днес")
-        elif lost <= -DAY_STOP * (s["balance"] - lost):
+        elif len(s["positions"]) >= lim["pos"]:
+            note(x, f"пропуснат: вече има {lim['pos']} сделки")
+        elif len(day) >= lim["day"]:
+            note(x, f"пропуснат: вече {lim['day']} сделки днес")
+        elif lost <= -lim["stop"] * (s["balance"] - lost):
             note(x, "пропуснат: -3% за деня, спира до утре")
         else:
-            amount = min(s["balance"] * RISK * e / (risk + m.cost), s["balance"] * LEV)
-            s["positions"].append(dict(sym=sym, name=MARKETS[sym][1], side=side, setup=setup, t=int(m.t[j]), entry_t=iso(m.t[j]), entry=e, stop=stop,
+            amount = min(s["balance"] * share.get(setup, share.get("video", 0.01)) * e / (risk + m.cost), s["balance"] * LEV)
+            s["positions"].append(dict(sym=sym, name=names.get(sym, sym), side=side, setup=setup, t=int(m.t[j]), entry_t=iso(m.t[j]), entry=e, stop=stop,
                                        target=target, amount=round(amount, 2), risk=round(amount * (risk + m.cost) / e, 2), pnl=0.0, price=e))
             note(x, "влезе")
 
 
 def watch(sym, m):
-    """Какво вижда ботът сега на 30 мин: посока и най-близките неударени върхове и дъна."""
-    _, _, h, l, c, known = higher(m.t, m.o, m.h, m.l, m.c)
-    k = known[-1]
-    h, l, c = h[:k], l[:k], c[:k]
-    p = float(m.c[-1])
-    up = [x[0] for x in levels(h, l, Q["k_htf"])[-1] if x[0] > p]
-    dn = [-x[0] for x in levels(-l, -h, Q["k_htf"])[-1] if -x[0] < p]
-    return dict(sym=sym, name=MARKETS[sym][1], price=p, t=iso(m.t[-1] + 300), trend=int(structure(h, l, c, Q["k_htf"])[-1]),
-                near=int(structure(h, l, c, Q["k_dir"])[-1]), up=float(min(up)) if up else None, down=float(max(dn)) if dn else None,
-                spark=[float(f"{v:.7g}") for v in c[-48:]], open=bool(m.open[-1]))
+    """Колко далеч е цената от EMA(24), в ATR. Над 3 след отварянето е сигнал."""
+    z = (m.c - rush.ema(m.c, 24)) / m.a
+    return dict(sym=sym, name=NAMES[sym], price=float(m.c[-1]), t=iso(m.t[-1] + 300), z=round(float(z[-1]), 2), need=rush.RULE["index"]["k"], open=bool(m.open[-1]))
 
 
 class Yahoo5:
-    def bars(self, y):
+    def many(self, syms, period):
+        """{символ: таблица [t, o, h, l, c, v]}"""
         import yfinance as yf
         from .market import _tidy
-        d = _tidy(yf.Ticker(y).history(period="60d", interval="5m", auto_adjust=False))
-        if not len(d):
-            raise ValueError("няма данни")
-        d = d.tz_convert("UTC")
-        t = (d.index - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1)
-        return np.c_[np.asarray(t, float), d[["open", "high", "low", "close"]].values]
+        out = {}
+        for i in range(0, len(syms), 100):
+            part = list(syms[i:i + 100])
+            x = yf.download(part, period=period, interval="5m", group_by="ticker", auto_adjust=False, progress=False, threads=True)
+            for y in part:
+                try:
+                    d = _tidy(x[y] if isinstance(x.columns, pd.MultiIndex) else x)
+                except KeyError:
+                    continue
+                if len(d):
+                    d = d.tz_convert("UTC")
+                    t = (d.index - pd.Timestamp(0, tz="UTC")) // pd.Timedelta(seconds=1)
+                    out[y] = np.c_[np.asarray(t, float), d[["open", "high", "low", "close", "volume"]].values.astype(float)]
+        return out
 
 
-def step(s, feed, now, events=(), setups=None):
-    M, sig = {}, []
-    s["errors"] = []
-    for sym, (y, _, kind) in MARKETS.items():
-        try:
-            a = feed.bars(y)
-            a = a[(a[:, 0] + 300 <= now - LAG[kind]) & (a[:, 0] % 300 == 0)]
-            if len(a) < 1500:
-                raise ValueError(f"малко данни ({len(a)} свещи)")
-            M[sym] = m = Market(sym, a)
-        except Exception as e:
-            s["errors"].append(f"{sym}: {type(e).__name__}: {e}")
+def new_signals(s, sym, m, sig):
+    """Сигналите, чиято свещ за вход е нова от последната проверка. Първата проверка само запомня докъде е стигнала."""
+    last, seen = int(m.t[-1]), s["seen"].get(sym)
+    for i, side, setup, a, b in sig if seen is not None else ():
+        if i + 1 < len(m.t) and m.t[i + 1] > seen:
+            yield int(m.t[i + 1]), sym, i, side, setup, a, b
+    s["seen"][sym] = last
+
+
+def step(s, feed, now, universe=(), index=INDEX):
+    M, sig, s["errors"] = {}, [], []
+    cut = lambda a: a[(a[:, 0] + 300 <= now - LAG) & (a[:, 0] % 300 == 0)]
+    got = feed.many([v[0] for v in index.values()], "10d")
+    for sym, (y, _) in index.items():
+        a = cut(got[y]) if y in got else np.empty((0, 6))
+        if len(a) < 500:
+            s["errors"].append(f"{sym}: малко данни ({len(a)} свещи)")
             continue
-        # сигналът се обработва, когато вече я има и свещта за входа
-        last, seen = int(m.t[-1]), s["seen"].get(sym)
-        if seen is not None:
-            for i, side, name, stop, target in signals(m.t, m.o, m.h, m.l, m.c, only=SETUPS if setups is None else setups):
-                if i + 1 < len(m.t) and m.t[i + 1] > seen:
-                    sig.append((int(m.t[i + 1]), sym, i, side, name, stop, target))
-        s["seen"][sym] = last
-    advance(s, M, sorted(sig, key=lambda x: (x[0], x[1], x[4])), red(events))
+        M[sym] = rush.Index(sym, a)
+        sig += new_signals(s, sym, M[sym], rush.signals(M[sym], "index"))
+
+    # акции: веднъж на ден, щом първите 5 минути са в данните, се избират 20-те с най-необичаен обем
+    held = [p["sym"] for p in s["positions"] if p["setup"] == "stock"]
+    ny = pd.Timestamp(now - LAG, unit="s", tz="UTC").tz_convert(rush.NY)
+    today, clock = ny.strftime("%Y-%m-%d"), ny.hour + ny.minute / 60
+    play = s.get("play") or {}
+    if universe and ny.weekday() < 5 and 9 + 35 / 60 <= clock < 16 and play.get("day") != today:
+        S = {y: rush.Stock(y, cut(a)) for y, a in feed.many(list(universe), "1mo").items()}
+        L = rush.in_play(S).get(today, [])
+        if len(L) >= 5 or clock > 10.5:                       # ако данните още ги няма, опитва пак след 5 минути
+            s["play"] = play = dict(day=today, list=[dict(sym=y, rv=float(v)) for y, v in L])
+            s["seen"] = {k: v for k, v in s["seen"].items() if k in index or k in held}
+            for y, _ in L:
+                s["seen"].setdefault(y, int(ny.normalize().timestamp()))
+    names = [x["sym"] for x in play.get("list", [])] if play.get("day") == today and clock < 16.5 else []
+    want = sorted(set(names) | set(held))
+    if want:
+        got = feed.many(want, "10d")
+        for y in want:
+            m = rush.Stock(y, cut(got[y])) if y in got else None
+            if m is None or len(m.t) < 210:
+                s["errors"].append(f"{y}: няма данни")
+                continue
+            M[y] = m
+            if y in names:
+                sig += new_signals(s, y, m, rush.signals(m, "stock", {today}))
+    advance(s, M, sorted(sig, key=lambda x: (x[0], x[1])))
     settle(s, M)
     if M:
-        s["watch"] = [watch(k, m) for k, m in M.items()]
+        s["watch"] = [watch(k, M[k]) for k in index if k in M]
         s["updated"] = iso(now)
     s["equity"] = round(s["balance"] + sum(p["pnl"] for p in s["positions"]), 2)
+    s["today"] = sum(p["entry_t"][:10] == iso(now)[:10] for p in s["trades"] + s["positions"])
+    s["trades"] = s["trades"][-600:]
     return M
+
+
+def read(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
 
 
 def main():
     from .market import clean
-    try:
-        with open(PATH, encoding="utf-8") as f:
-            s = json.load(f)
-    except FileNotFoundError:
-        s = new_state(time.time())
-    try:
-        with open(os.path.join(ROOT, "data", "ff_calendar.json"), encoding="utf-8") as f:
-            events = json.load(f)["events"]
-    except Exception:
-        events = []
-    M = step(s, Yahoo5(), time.time(), events)
+    s = read(PATH, None) or new_state(time.time())
+    M = step(s, Yahoo5(), time.time(), read(UNIVERSE, []))
     if not M:
         print("няма данни:", s["errors"])
         return 1
     with open(PATH + ".tmp", "w", encoding="utf-8") as f:
         json.dump(clean(s), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     os.replace(PATH + ".tmp", PATH)
-    print(f"скалпер {s['updated']}: баланс {s['balance']}, отворени {len(s['positions'])}, приключени {len(s['trades'])}, пазари {len(M)}, грешки {s['errors']}")
+    print(f"скалпер {s['updated']}: баланс {s['balance']}, отворени {len(s['positions'])}, приключени {len(s['trades'])}, пазари {len(M)}, "
+          f"в игра {len((s.get('play') or {}).get('list', []))}, грешки {s['errors'][:5]}")
     return 0
 
 

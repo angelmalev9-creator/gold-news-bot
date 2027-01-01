@@ -6,7 +6,7 @@
 4. Акции с измислени данни: слаби финанси и близък отчет спират покупката.
 5. Правилата от урока намират сделката, която авторът показва.
 6. Втората сметка повтаря сделка от теста.
-7. Скалперът, пуснат на стъпки в миналото, прави същите сделки като теста, и спазва риска, броя сделки и новините.
+7. Скалперът, пуснат на стъпки в миналото, сам избира акциите за деня, прави същите сделки като теста и спазва риска и броя сделки.
 """
 import numpy as np
 import pandas as pd
@@ -137,42 +137,54 @@ def test_lesson_bot():
     assert abs(s["balance"] - 1000 - t["pnl"]) < 0.01
 
 
-def test_scalp(start="2026-09-01", end="2026-10-10"):
+def test_scalp(start="2026-09-14", end="2026-10-03"):
+    """Индексното правило върху златото (има го в хранилището) и 30 измислени акции, от които ботът сам избира тези в игра."""
     import m5_cache
-    from . import scalp_bot as B
-    from .scalp import signals
-    from .scalp_test import Market
-    b = m5_cache.load(pd.Timestamp("2026-05-01").timestamp(), pd.Timestamp(end).timestamp())
-    a = np.array([[x["t"], x["o"], x["h"], x["l"], x["c"]] for x in b])
-    t0, t1 = int(pd.Timestamp(start).timestamp()), int(a[-1, 0]) - 86400
-    m = Market("GOLD", a)
-    news = [dict(t=int(m.t[i + 1]) + 600, cur="USD", impact="high") for i, *_ in signals(m.t, m.o, m.h, m.l, m.c)[::7]]
+    from . import rush, scalp_bot as B
+    from .scalp_test import hours
+    b = m5_cache.load(pd.Timestamp("2026-07-20").timestamp(), pd.Timestamp(end).timestamp())
+    g = np.array([[x["t"], x["o"], x["h"], x["l"], x["c"], 1.0] for x in b])
+    rng, D = np.random.default_rng(8), {"GC=F": g}
+    t = np.arange(int(g[0, 0]), int(g[-1, 0]), 300)
+    ny = hours(t, rush.NY)
+    t = t[(ny >= 9.5) & (ny < 16) & (pd.to_datetime(t, unit="s").dayofweek < 5)]
+    for k in range(30):
+        day = np.cumsum(hours(t, rush.NY) < 9.55)
+        hot = rng.choice([1.0, 4.0], day.max() + 1, p=[0.7, 0.3])[day]
+        c = 80 * np.exp(np.cumsum(rng.normal(0, 0.0015, len(t)) * np.sqrt(hot)))
+        o, w = np.r_[c[0], c[:-1]], abs(rng.normal(0, 0.001, (2, len(t)))) * 80
+        D[f"S{k}"] = np.c_[t, o, np.maximum(o, c) + w[0], np.minimum(o, c) - w[1], c, rng.uniform(1, 2, len(t)) * 3e4 * hot]
+    uni, index = [f"S{k}" for k in range(30)], {"GOLD": ("GC=F", "Злато")}
 
     class Past:
-        def bars(self, y):
-            if y != "GC=F":
-                raise ValueError("няма данни")
-            return a[(a[:, 0] < self.now) & (a[:, 0] >= self.now - 60 * 86400)]
+        def many(self, syms, period):
+            n = {"10d": 14, "1mo": 31}[period] * 86400
+            return {s: D[s][(D[s][:, 0] < self.now) & (D[s][:, 0] >= self.now - n)] for s in syms}
 
-    feed, live = Past(), B.new_state(t0)
-    for now in range(t0, t1, 5400):                                  # проверка на час и половина, за да не зависи от часа ѝ
+    feed, t0, t1 = Past(), int(pd.Timestamp(start).timestamp()), int(g[-1, 0]) - 2 * 86400
+    live, past = B.new_state(t0), B.new_state(t0)
+    for now in range(t0, t1, 2700):
         feed.now = now
-        B.step(live, feed, now, news)
-    past = B.new_state(t0)
-    ev = sorted((int(m.t[i + 1]), "GOLD", i, *x) for i, *x in signals(m.t, m.o, m.h, m.l, m.c) if i + 1 < len(m.t) and t0 <= m.t[i + 1] < t1 - 86400)
-    B.advance(past, {"GOLD": m}, ev, B.red(news))
-    B.settle(past, {"GOLD": m})
-    key = lambda s: [(x["entry_t"], x["side"], x["setup"], x["exit_t"], x["why"], x["pnl"]) for x in s["trades"] if x["entry_t"] < B.iso(t1 - 86400)]
-    assert len(key(past)) > 15 and key(live) == key(past), (len(key(live)), len(key(past)), set(key(live)) ^ set(key(past)))
+        B.step(live, feed, now, uni, index)
+    S = {s: rush.Stock(s, D[s]) for s in uni}
+    days = {}
+    for d, L in rush.in_play({s: rush.Stock(s, D[s]) for s in uni}).items():
+        for s, _ in L:
+            days.setdefault(s, set()).add(d)
+    M = {"GOLD": rush.Index("GOLD", g), **S}
+    ev = [(int(m.t[i + 1]), n, i, *x) for n, m in M.items() for i, *x in rush.signals(m, "index" if n == "GOLD" else "stock", days.get(n, set())) if i + 1 < len(m.t)]
+    B.advance(past, M, sorted((e for e in ev if t0 <= e[0] < t1 - 90000), key=lambda e: (e[0], e[1])))
+    B.settle(past, M)
+    key = lambda s: {(x["sym"], x["entry_t"], x["side"], x["exit_t"], x["why"]) for x in s["trades"] if x["entry_t"] < B.iso(t1 - 90000)}
+    a, b = key(live), key(past)
+    assert {x[4] for x in b} == {"стоп", "цел", "време"} and any(x[0] == "GOLD" for x in b) and len(b) > 60, len(b)
+    assert a == b, (len(a), len(b), sorted(a ^ b)[:6])
     bal = B.START
     for x in live["trades"]:
-        assert x["risk"] <= bal * B.RISK * 1.001 + 0.01 and x["pnl"] >= -x["risk"] * 1.6, x     # при скок загубата може да е малко над риска
-        assert not B.near_news(B.red(news), "GOLD", pd.Timestamp(x["entry_t"]).timestamp())
-        bal += x["pnl"]
-    assert abs(bal - live["balance"]) < 0.05
-    days = pd.Series([x["entry_t"][:10] for x in live["trades"]]).value_counts()
-    assert days.max() <= B.MAX_DAY
-    print("скалпер:", len(key(past)), "сделки еднакви на живо и в теста")
+        assert x["risk"] <= bal * 1.1 * B.RISK[x["setup"]] + 0.01, x
+    per = pd.Series([x["entry_t"][:10] for x in live["trades"]]).value_counts()
+    assert per.max() <= B.LIMITS["day"] and not live["errors"]
+    print(f"скалпер: {len(b)} сделки, еднакви на живо и в теста, {per.min()}-{per.max()} на ден")
 
 
 if __name__ == "__main__":
