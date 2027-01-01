@@ -1,0 +1,42 @@
+name: scalp-check
+# Временно: последният месец наново с кода на живия бот и данни от Yahoo.
+on:
+  push:
+    branches: [rush]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -r swing/requirements.txt
+      - run: |
+          cat > r.py <<'P'
+          import json, time, numpy as np, pandas as pd
+          from swing import scalp_bot as B
+          uni = json.load(open(B.UNIVERSE)); Y = B.Yahoo5(); T = lambda x: pd.Timestamp(x, tz="America/New_York").timestamp()
+          D = Y.many(["NQ=F"], "60d"); D.update(Y.many(uni, "60d")); print("symbols", len(D), "NQ from", B.iso(D["NQ=F"][0, 0]), flush=True)
+          class Feed:
+              def many(self, syms, period):
+                  n = {"10d": 14, "1mo": 31}[period] * 86400
+                  return {s: D[s][(D[s][:, 0] >= self.now - n) & (D[s][:, 0] < self.now)] for s in syms if s in D}
+          f = Feed(); s = None
+          days = [d for d in pd.bdate_range("2026-12-01", "2026-12-31").strftime("%Y-%m-%d") if d != "2026-12-25"]
+          for d in days:
+              for m in range(9 * 60 + 15, 17 * 60, 15):
+                  f.now = T(f"{d} {m // 60:02d}:{m % 60:02d}")
+                  s = s or B.new_state(f.now)
+                  B.step(s, f, f.now, uni)
+              t = [x for x in s["trades"] if x["entry_t"][:10] == d]; q = [x for x in t if x["setup"] == "index"]
+              print("DAY", d, "all", len(t), round(sum(x["pnl"] for x in t), 2), "| nasdaq", len(q), round(sum(x["pnl"] for x in q), 2), [(x["entry_t"][11:16], x["side"], len(x["read"]), x["why"], x["R"]) for x in q], "| balance", s["balance"], "open", len(s["positions"]), s["errors"][:2], flush=True)
+          json.dump(dict(trades=s["trades"], signals=s["signals"], balance=s["balance"]), open("december.json", "w"))
+          np.savetxt("nq.csv", D["NQ=F"][:, :5], fmt="%.2f", delimiter=",")
+          P
+          python r.py
+      - run: |
+          git config user.name "swing-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B scalp-first && git add -f december.json nq.csv && git commit -qm "scalper: December replay" && git push -qf origin scalp-first
