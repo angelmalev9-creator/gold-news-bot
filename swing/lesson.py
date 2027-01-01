@@ -49,6 +49,45 @@ def signals(o, h, l, c, q=Q):
     return sorted(out, key=lambda x: x[0])
 
 
+def _twins(i, a, H, L, PL, ph, pl, q):
+    """Двойните дъна, които се виждат при свещ i: (дъно 1, дъно 2, ключова точка, връх преди модела, ключова линия, най-ниско)."""
+    k = q["piv"]
+    for p1, p2 in [(pl[-j], pl[-m]) for m in (1, 2) for j in range(m + 1, min(m + 4, len(pl) + 1))]:
+        if not 2 * k <= p2 - p1 <= q["max_bars_pat"] or abs(L[p1] - L[p2]) > q["twin"] * a:
+            continue
+        m = p1 + 1 + int(np.argmax(H[p1 + 1:p2]))
+        neck, bot = H[m], min(L[p1], L[p2])
+        if neck - bot < q["depth"] * a or L[p1:i + 1].min() < bot:
+            continue
+        before = ph[ph < p1]
+        if not len(before) or H[before[-1]] - bot < q["trend"] * a:      # преди модела цената трябва да е падала
+            continue
+        left = PL[(PL < p1 - 2 * k) & (PL >= p1 - 3 * q["look"])]
+        if not len(left) or abs(L[left] - bot).min() > q["zone"] * a * 1.5:   # и да съвпада със силно ниво отляво
+            continue
+        yield p1, p2, m, before[-1], neck, bot
+
+
+def forming(o, h, l, c, q=Q):
+    """Двойни върхове и дъна, които в последната затворена свещ още чакат затваряне през ключовата линия:
+    [(посока, точка 1, точка 2, ключова линия, стоп)]. Само за показване, вход има чак при пробива."""
+    out, n, k = [], len(c), q["piv"]
+    if n < 200:
+        return out
+    for side in (1, -1):
+        H, L, C = (h, l, c) if side > 0 else (-l, -h, -c)
+        i, a = n - 1, atr(H, L, C)[-1]
+        PH, PL = pivots(H, L, k)
+        ph, pl = (X[(X >= i - q["look"]) & (X <= i - k)] for X in (PH, PL))
+        if not np.isfinite(a) or a <= 0 or len(ph) < 2 or len(pl) < 2:
+            continue
+        for p1, p2, m, _, neck, bot in _twins(i, a, H, L, PL, ph, pl, q):
+            if i - p2 < q["max_bars_pat"] and not (C[p2:] > neck).any():
+                out.append((side, int(p1), int(p2), float(side * neck), float(side * (bot - q["pad"] * a))))
+                break
+    return out
+
+
 def _longs(O, H, L, C, q):
     n, k = len(C), q["piv"]
     A = atr(H, L, C)
@@ -82,25 +121,11 @@ def _longs(O, H, L, C, q):
                 res.append((i, "поглъщане", st, target(st)))
 
         # 3-4. двойно дъно
-        for p1, p2 in [(pl[-j], pl[-m]) for m in (1, 2) for j in range(m + 1, min(m + 4, len(pl) + 1))]:
-            if not 2 * k <= p2 - p1 <= q["max_bars_pat"] or abs(L[p1] - L[p2]) > q["twin"] * a:
-                continue
-            m = p1 + 1 + int(np.argmax(H[p1 + 1:p2]))
-            neck, bot = H[m], min(L[p1], L[p2])
-            if neck - bot < q["depth"] * a or L[p1:i + 1].min() < bot:
-                continue
-            before = ph[ph < p1]
-            if not len(before) or H[before[-1]] - bot < q["trend"] * a:      # преди модела цената трябва да е падала
-                continue
-            left = PL[(PL < p1 - 2 * k) & (PL >= p1 - 3 * q["look"])]
-            if not len(left) or abs(L[left] - bot).min() > q["zone"] * a * 1.5:   # и да съвпада със силно ниво отляво
-                continue
-            stop = bot - q["pad"] * a
-            key = (p1, p2)
+        for p1, p2, m, z, neck, bot in _twins(i, a, H, L, PL, ph, pl, q):
+            stop, key = bot - q["pad"] * a, (p1, p2)
             if key not in used_dd and C[i] > neck and C[i - 1] <= neck and i - p2 <= q["max_bars_pat"]:
                 used_dd.add(key)
                 res.append((i, "двоен връх/дъно", stop, target(stop)))
-            z = before[-1]
             if key not in used_ag and key not in used_dd and m > z and H[z] > H[m]:
                 line = lambda x: H[z] + (H[m] - H[z]) * (x - z) / (m - z)
                 if C[i] > line(i) and C[i] < neck and i - p2 <= q["max_bars_pat"]:

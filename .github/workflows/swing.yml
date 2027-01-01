@@ -58,8 +58,9 @@ jobs:
             GAP=3500; if [ "$D" -le 5 ] && [ "$H" -ge 13 ] && [ "$H" -le 22 ]; then GAP=1700; fi
             if [ $((NOW - LAST)) -ge $GAP ]; then
               if timeout 900 python -m swing.bot; then LAST=$NOW; else echo "bot failed"; fi
+              timeout 900 python -m swing.lesson_bot || echo "lesson bot failed"
             fi
-            git add data/swing/news.json data/swing/state.json
+            for f in news state lesson; do if [ -f data/swing/$f.json ]; then git add data/swing/$f.json; fi; done
             if ! git diff --cached --quiet; then
               git commit -qm "swing: update $(date -u +'%Y-%m-%d %H:%M') UTC"
               for i in 1 2 3 4; do

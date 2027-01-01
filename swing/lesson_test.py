@@ -39,7 +39,7 @@ class Market:
         d = self.d.index
         return np.searchsorted(self.t, d[i + 1]) if i + 1 < len(d) else len(self.t)
 
-    def trade(self, j, side, stop, target, max_ses):
+    def trade(self, j, side, stop, target, max_ses, min_ses=0):
         o, h, l, c, sp, ex = self.o, self.hi, self.lo, self.c, self.sp, C.EXTRA[self.sym]
         entry = o[j] + (sp[j] + ex if side > 0 else -ex)
         risk = side * (entry - stop)
@@ -51,6 +51,8 @@ class Market:
         ask = sp[j:end] if side < 0 else 0.0
         H, L, O = h[j:end] + ask, l[j:end] + ask, o[j:end] + ask
         bad, good = (L <= stop, H >= target) if side > 0 else (H >= stop, L <= target)
+        if min_ses:                                             # целта важи чак след първата сесия
+            good = good & (self.day[j:end] >= self.day[j] + min_ses)
         ib = int(bad.argmax()) if bad.any() else 10**9
         ig = int(good.argmax()) if good.any() else 10**9
         if ib == ig == 10**9:
@@ -67,7 +69,7 @@ class Market:
         return (side * (px - entry) - cost) / risk, j + k, side * (target - entry) / risk
 
 
-def run(m, sig, max_ses=None):
+def run(m, sig, max_ses=None, min_ses=0):
     rows, busy = [], {}
     for i, side, name, stop, target in sig:
         if target is None:
@@ -75,7 +77,7 @@ def run(m, sig, max_ses=None):
         j = m.after(i)
         if j >= len(m.t) - 2 or busy.get(name, -1) >= j:
             continue
-        r = m.trade(j, side, stop, target, max_ses)
+        r = m.trade(j, side, stop, target, max_ses, min_ses)
         if r is None:
             continue
         busy[name] = r[1]
@@ -83,7 +85,7 @@ def run(m, sig, max_ses=None):
     return pd.DataFrame(rows, columns=["sym", "tf", "name", "t", "side", "R", "rr", "hours", "sd", "td"])
 
 
-def control(m, tr, max_ses, rng, times=20):
+def control(m, tr, max_ses, rng, times=20, min_ses=0):
     """Средно R на същите сделки в случаен момент от същата година."""
     yr = m.t.year.values
     pool = {y: np.flatnonzero(yr == y) for y in np.unique(yr)}
@@ -92,7 +94,7 @@ def control(m, tr, max_ses, rng, times=20):
         pj = pool[r.t.year]
         for b in range(times):
             j = int(pj[rng.integers(0, len(pj) - 50)])
-            x = m.trade(j, r.side, m.o[j] - r.side * r.sd * m.o[j] / m.c[m.t.get_loc(r.t)], m.o[j] + r.side * r.td * m.o[j] / m.c[m.t.get_loc(r.t)], max_ses)
+            x = m.trade(j, r.side, m.o[j] - r.side * r.sd * m.o[j] / m.c[m.t.get_loc(r.t)], m.o[j] + r.side * r.td * m.o[j] / m.c[m.t.get_loc(r.t)], max_ses, min_ses)
             if x:
                 out[a, b] = x[0]
     return out
