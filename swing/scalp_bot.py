@@ -3,7 +3,7 @@
     python -m swing.scalp_bot     -> една проверка, записва data/swing/scalp.json
 
 Отделна е от суинг бота и от „Двоен връх“ и не пипа техните сметки. Свещите са 5-минутни (Yahoo Finance).
-Търгува по rush.py: индексите след отварянето на Ню Йорк и 20-те акции с най-необичаен обем за деня, общо 10-20 сделки на ден.
+Търгува по rush.py: Nasdaq след отварянето на Ню Йорк и 20-те акции с най-необичаен обем за деня, общо 10-20 сделки на ден.
 Трите стратегии от видеото (scalp.py) губят в теста (scalp_test.py) и не се търгуват.
 Сигнал при затваряне на свещ, вход на отварянето на следващата, стоп и цел веднага, изход най-късно след 4 часа и до края на деня.
 Цените идват от свещите, затова закъсняла проверка не променя резултата в демото. С истински пари закъснението би го променило.
@@ -25,13 +25,13 @@ from . import rush
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "swing")
 PATH = os.path.join(DATA, "scalp.json")
-START, LEV = 1000.0, 10.0                 # индексите са с близък стоп, затова позицията е до 10 пъти сметката
+START, LEV = 1000.0, 20.0                 # таванът в ЕС за големите индекси; важи за всички отворени сделки заедно
 NEWS = 1800                               # само за теста на видеото: без вход 30 мин преди и след силна новина
 RISK = {"index": 0.01, "stock": 0.001}    # част от баланса до стопа; сетъпите от видеото са с 1%
 LIMITS = dict(pos=30, day=30, stop=0.03)  # при -3% за деня спира до утре
 VIDEO = dict(pos=2, day=6, stop=0.03)     # ограниченията в теста на видеото
-INDEX = {"NASDAQ": ("NQ=F", "Nasdaq 100"), "SP500": ("ES=F", "S&P 500")}
-NAMES = {"GOLD": "Злато", "EURUSD": "EUR/USD", "GBPUSD": "GBP/USD", **{k: v[1] for k, v in INDEX.items()}}
+INDEX = {"NASDAQ": ("NQ=F", "Nasdaq 100")}
+NAMES = {"GOLD": "Злато", "EURUSD": "EUR/USD", "GBPUSD": "GBP/USD", "SP500": "S&P 500", **{k: v[1] for k, v in INDEX.items()}}
 CUR = {"GOLD": ("USD",), "NASDAQ": ("USD",), "EURUSD": ("USD", "EUR"), "GBPUSD": ("USD", "GBP")}
 LAG = 900                                 # Yahoo дава последните минути със закъснение 10-15 минути; свещ се ползва чак след него
 UNIVERSE = os.path.join(DATA, "universe.json")
@@ -116,7 +116,7 @@ def advance(s, M, sig, news=None, log=True, lim=LIMITS, risk=None, names=NAMES):
             note(x, "пропуснат: стопът е твърде близо спрямо спреда")
         elif near_news(news or {}, sym, t):
             note(x, "пропуснат: силна новина до 30 минути")
-        elif any(p["sym"] == sym for p in s["positions"]):
+        elif sum(p["sym"] == sym for p in s["positions"]) >= m.slots:
             note(x, "пропуснат: вече има сделка на този пазар")
         elif len(s["positions"]) >= lim["pos"]:
             note(x, f"пропуснат: вече има {lim['pos']} сделки")
@@ -125,7 +125,11 @@ def advance(s, M, sig, news=None, log=True, lim=LIMITS, risk=None, names=NAMES):
         elif lost <= -lim["stop"] * (s["balance"] - lost):
             note(x, "пропуснат: -3% за деня, спира до утре")
         else:
-            amount = min(s["balance"] * share.get(setup, share.get("video", 0.01)) * e / (risk + m.cost), s["balance"] * LEV)
+            free = s["balance"] * LEV - sum(p["amount"] for p in s["positions"])
+            if free < s["balance"] * 0.05:
+                note(x, f"пропуснат: позициите вече са {LEV:.0f} пъти сметката")
+                continue
+            amount = min(s["balance"] * share.get(setup, share.get("video", 0.01)) * e / (risk + m.cost), free)
             s["positions"].append(dict(sym=sym, name=names.get(sym, sym), side=side, setup=setup, t=int(m.t[j]), entry_t=iso(m.t[j]), entry=e, stop=stop,
                                        target=target, amount=round(amount, 2), risk=round(amount * (risk + m.cost) / e, 2), pnl=0.0, price=e))
             note(x, "влезе")

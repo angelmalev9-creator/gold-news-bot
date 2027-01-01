@@ -22,16 +22,17 @@ FILES = {"NASDAQ": "USATECHIDXUSD", "SP500": "USA500IDXUSD"}
 
 def trades(m, kind, days=None, wait=0):
     """Сделките по правилото. wait: вход с толкова свещи закъснение."""
-    out, busy = [], -1
+    out, busy = [], []
     for i, side, _, a, b in rush.signals(m, kind, days):
         j = i + 1 + wait
-        if i < busy or j >= len(m.t) or m.t[j] - m.t[i] > 900 + 300 * wait:
+        busy = [k for k in busy if k > i]
+        if len(busy) >= m.slots or j >= len(m.t) or m.t[j] - m.t[i] > 900 + 300 * wait:
             continue
         e = float(m.o[j])
         x = m.follow(j, side, e, e - side * a, e + side * b, m.hold)
         if not x or m.cost / a > m.max_cost:
             continue
-        busy = x["k"]
+        busy.append(x["k"])
         out.append(dict(sym=m.name, t=int(m.t[j]), side=side, R=(side * (x["exit"] - e) - m.cost) / a, gross=side * (x["exit"] - e) / a,
                         cost=m.cost / a, why=x["why"], mins=(x["k"] - j + 1) * 5))
     return pd.DataFrame(out)
@@ -73,7 +74,7 @@ def main(d, stocks):
     cutp = lambda n, a, b: st(T[n][(T[n].t >= ts(a)) & (T[n].t < ts(b))], sess(I[n], ts(a), ts(b)))
     out = dict(index=dict(chosen=cutp("NASDAQ", "2023-12-01", "2027-01-01"), unseen=cutp("NASDAQ", "2020-12-01", "2023-12-01"), sp500=cutp("SP500", "2023-12-01", "2027-01-01"),
                           years={n: {y: st(x) for y, x in T[n].groupby(pd.to_datetime(T[n].t, unit="s").dt.year)} for n in T}))
-    out["late"] = {k * 5: round(float(pd.concat([trades(m, "index", wait=k) for m in I.values()]).R.mean()), 4) for k in (0, 1, 2, 3)}
+    out["late"] = {k * 5: round(float(pd.concat([trades(m, "index", wait=k) for m in [I["NASDAQ"]]]).R.mean()), 4) for k in (0, 1, 2, 3)}
     nq = {"NASDAQ": I["NASDAQ"]}
     out["account_unseen"] = simulate(nq, [e for e in events(nq, {"NASDAQ": "index"}) if e[0] < ts("2023-12-01")], int(ts("2020-12-01")))
     Z = pd.read_pickle(stocks)["m5"]
@@ -88,7 +89,8 @@ def main(d, stocks):
     X = pd.concat([trades(S[s], "stock", ds) for s, ds in by.items()], ignore_index=True)
     n = pd.to_datetime(X.t, unit="s").dt.date.value_counts()
     out["stock"] = dict(st(X, len(play)), days=len(play), least=int(n.min()), most=int(n.max()), start=min(play), end=max(play), companies=len(S))
-    full = {k: m for k, m in I.items()}
+    full = nq
+    out["account_sp500"] = {k: v for k, v in simulate(I, events(I, dict.fromkeys(I, "index")), int(ts("2023-12-01"))).items() if k != "curve"}
     out["account_index"] = simulate(full, events(full, dict.fromkeys(full, "index")), int(ts("2023-12-01")))
     both = {**full, **{s: S[s] for s in by}}
     ev = events(both, {**dict.fromkeys(full, "index"), **dict.fromkeys(by, "stock")}, by)

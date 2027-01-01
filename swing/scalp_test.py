@@ -54,6 +54,7 @@ def leave(o, h, l, c, late, j, side, stop, target, hold=HOLD):
 class Market:
     def __init__(self, name, a):
         self.name, self.cost, self.max_cost, self.hold = name, COST[name], MAX_COST_R, HOLD
+        self.slots = 1
         self.t = a[:, 0].astype(int)
         self.o, self.h, self.l, self.c = a[:, 1:5].T.copy()
         self.a = atr(self.h, self.l, self.c)

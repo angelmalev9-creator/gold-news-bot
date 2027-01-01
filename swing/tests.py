@@ -161,6 +161,7 @@ def test_scalp(start="2026-09-14", end="2026-10-03"):
             n = {"10d": 14, "1mo": 31}[period] * 86400
             return {s: D[s][(D[s][:, 0] < self.now) & (D[s][:, 0] >= self.now - n)] for s in syms}
 
+    rush.SLOTS["GOLD"] = 3                                         # да се провери и с няколко сделки наведнъж
     feed, t0, t1 = Past(), int(pd.Timestamp(start).timestamp()), int(g[-1, 0]) - 2 * 86400
     live, past = B.new_state(t0), B.new_state(t0)
     for now in range(t0, t1, 2700):
@@ -183,6 +184,10 @@ def test_scalp(start="2026-09-14", end="2026-10-03"):
     for x in live["trades"]:
         assert x["risk"] <= bal * 1.1 * B.RISK[x["setup"]] + 0.01, x
     per = pd.Series([x["entry_t"][:10] for x in live["trades"]]).value_counts()
+    rush.SLOTS.pop("GOLD")
+    g1 = [(x["entry_t"], x["exit_t"]) for x in live["trades"] if x["sym"] == "GOLD"]
+    most = max(sum(a <= e < b for a, b in g1) for e, _ in g1)
+    assert 2 <= most <= 3, most
     assert per.max() <= B.LIMITS["day"] and not live["errors"]
     print(f"скалпер: {len(b)} сделки, еднакви на живо и в теста, {per.min()}-{per.max()} на ден")
 
