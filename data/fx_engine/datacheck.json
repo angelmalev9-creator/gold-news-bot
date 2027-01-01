@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-01 21:27 UTC",
+ "generated": "2027-01-01 22:27 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -10,8 +10,8 @@
    "bars": 68574,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -49,10 +49,9 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца",
-    "последният бар е отпреди 23 ч"
+    "липсват 1 месеца"
    ],
-   "status": "проблем"
+   "status": "внимание"
   },
   "GBPUSD": {
    "name": "GBP/USD",
@@ -63,8 +62,8 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -102,10 +101,9 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца",
-    "последният бар е отпреди 23 ч"
+    "липсват 1 месеца"
    ],
-   "status": "проблем"
+   "status": "внимание"
   },
   "USDJPY": {
    "name": "USD/JPY",
@@ -116,8 +114,8 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -155,10 +153,9 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца",
-    "последният бар е отпреди 23 ч"
+    "липсват 1 месеца"
    ],
-   "status": "проблем"
+   "status": "внимание"
   },
   "AUDUSD": {
    "name": "AUD/USD",
@@ -169,8 +166,8 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -208,10 +205,9 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца",
-    "последният бар е отпреди 23 ч"
+    "липсват 1 месеца"
    ],
-   "status": "проблем"
+   "status": "внимание"
   },
   "USDCAD": {
    "name": "USD/CAD",
@@ -222,8 +218,8 @@
    "bars": 68570,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -254,7 +250,6 @@
    },
    "problems": [
     "липсват 1 месеца",
-    "последният бар е отпреди 23 ч",
     "1 дни с разлика > 2% спрямо Yahoo"
    ],
    "status": "проблем"
@@ -268,8 +263,8 @@
    "bars": 65056,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -307,10 +302,9 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "липсват 1 месеца",
-    "последният бар е отпреди 23 ч"
+    "липсват 1 месеца"
    ],
-   "status": "проблем"
+   "status": "внимание"
   },
   "XAGUSD": {
    "name": "XAG/USD",
@@ -321,8 +315,8 @@
    "bars": 65005,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -360,10 +354,9 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "липсват 1 месеца",
-    "последният бар е отпреди 23 ч"
+    "липсват 1 месеца"
    ],
-   "status": "проблем"
+   "status": "внимание"
   },
   "NAS100": {
    "name": "Nasdaq 100",
@@ -374,8 +367,8 @@
    "bars": 60023,
    "first": "2016-01-04 07:00",
    "last": "2026-12-31 21:00",
-   "age_h": 23.5,
-   "fresh": false,
+   "age_h": 24.5,
+   "fresh": true,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -413,10 +406,9 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца",
-    "последният бар е отпреди 23 ч"
+    "липсват 1 месеца"
    ],
-   "status": "проблем"
+   "status": "внимание"
   }
  }
 }
