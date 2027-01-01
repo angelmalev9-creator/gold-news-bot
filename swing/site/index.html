@@ -134,7 +134,7 @@ a{color:#c6d9ee}
 <header><h1><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17 8 5h4L6 17ZM10 17l5-10 6 10Z"/></svg>Gold News Bot <span class="badge">ДЕМО</span></h1></header>
 <main>
 <nav class="tabs" aria-label="Раздели"><button data-t="bot" aria-current=page><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>На живо</button><button data-t="test"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/></svg>Тест</button><button data-t="stocks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m8 11V4m8 16v-7"/></svg>Акции</button><button data-t="rules"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg>Правила</button></nav>
-<section id="t-bot"><div class="switcher" role="group" aria-label="Кой бот"><button data-m="swing" aria-pressed="true">Суинг · 1000 €</button><button data-m="news" aria-pressed="false">Бот по новини</button></div><div id="v-swing"><p class="quiet">Зарежда се…</p></div><div id="v-news" hidden><p class="quiet">Зарежда се…</p></div></section>
+<section id="t-bot"><div class="switcher" role="group" aria-label="Кой бот"><button data-m="swing" aria-pressed="true">Суинг</button><button data-m="lesson" aria-pressed="false">Двоен връх</button><button data-m="news" aria-pressed="false">Новини</button></div><div id="v-swing"><p class="quiet">Зарежда се…</p></div><div id="v-lesson" hidden><p class="quiet">Зарежда се…</p></div><div id="v-news" hidden><p class="quiet">Зарежда се…</p></div></section>
 <section id="t-test" hidden></section>
 <section id="t-stocks" hidden>
   <h2>Анализирай акция</h2>
@@ -147,7 +147,7 @@ a{color:#c6d9ee}
 <section id="t-rules" hidden></section>
 </main>
 <script>
-const VER="2026-12-31.8";
+const VER="2027-01-01.1";
 const RAW="https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/main/data/swing/state.json",PAGES=/github\.io$/.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ok=x=>x!=null&&isFinite(x);
@@ -174,26 +174,47 @@ function body(r){return `<ul class="chk">${r.checks.map(c=>`<li><i class="${c[1]
   ${r.kind=="stock"?`<h3>Финанси: ${r.fund==null?"още не са проверени":sg(r.fund,2)+" от −1 до +1"}</h3>${groups(r.groups)}`:""}${profile(r)}`}
 function item(r){const k=r.checks.filter(c=>c[1]).length,d=r.outlook=="растеж"?"u":r.outlook=="спад"?"d":"";return `<details class="co"><summary><span><i class="dot ${d}"></i><b>${esc(r.name)}</b> <span class="mut">${r.name==r.sym||r.kind=="future"?"":esc(r.sym)}</span></span><span class="sc"><b>${k} от ${r.checks.length}</b><small class="${cl(r.chg)}" data-lr="${esc(r.sym)}">${px(r.price)} $ · ${spc(r.chg)}</small></span><small>${outl(r.outlook)} · чака ${esc(r.near)}</small></summary><div class="in">${body(r)}</div></details>`}
 const WHY={"цел":"Цената достигна целта.","стоп":"Цената удари стопа.","стоп със скок":"Цената прескочи стопа при отваряне.","време":"Изтече времето за сделката (4 сесии)."};
-const s_i=p=>S.positions.indexOf(p);
+const s_i=p=>{const i=S?S.positions.indexOf(p):-1;return i<0&&D?"l"+D.positions.indexOf(p):"s"+i};
 function pos(p,done){return `<article class="card"><div class="topline"><b>${esc(p.name)} · ${p.side>0?"Покупка":"Продажба"}</b><span>${when(p.entry_t).slice(0,5)}</span><strong class="${cl(p.pnl)}" ${done?"":`data-sp="${s_i(p)}"`}>${seur(p.pnl)}</strong></div>
  <div class="pairs"><div><span>Сума на входа</span><b>${eur(p.amount)}</b></div><div><span>Риск до стопа</span><b>${eur(p.risk)}</b></div><div><span>Входна цена</span><b>${px(p.entry)} $</b></div><div><span>${done?"Изходна цена":"Цена сега"}</span><b ${done?"":`data-sv="${s_i(p)}"`}>${px(done?p.exit:p.price)} $</b></div></div>
  <p class="why">${done?WHY[p.why]:`Сделката още е отворена. Сесия ${p.sessions||1} от 4.`}</p>
  <details><summary>Защо влезе?</summary><div class="pairs"><div><span>Стоп</span><b>${px(p.stop)} $</b></div><div><span>Цел</span><b>${px(p.target)} $</b></div></div><p class="quiet">${WHYIN(p)}${p.fund!=null?` Финансова оценка на компанията ${sg(p.fund,2)}.`:""} Влезе на ${when(p.entry_t)}${done?`, излезе на ${when(p.exit_t)}`:""}.</p></details></article>`}
-const WHYIN=p=>p.setup=="pullback"?(p.side>0?"Кратък спад в тренд нагоре, цената беше между VAL и POC.":"Кратък отскок в тренд надолу, цената беше между POC и VAH."):(p.side>0?"Пробив над 20-дневния връх с висок обем.":"Пробив под 20-дневното дъно с висок обем.");
+const WHYIN=p=>p.setup=="double"?(p.side>0?"Двойно дъно: цената спря два пъти на едно ниво и 4-часовата свещ затвори над ключовата линия.":"Двоен връх: цената спря два пъти на едно ниво и 4-часовата свещ затвори под ключовата линия."):p.setup=="pullback"?(p.side>0?"Кратък спад в тренд нагоре, цената беше между VAL и POC.":"Кратък отскок в тренд надолу, цената беше между POC и VAH."):(p.side>0?"Пробив над 20-дневния връх с висок обем.":"Пробив под 20-дневното дъно с висок обем.");
 function quote(r){const v=r.spark||[],lo=Math.min(...v),hi=Math.max(...v),pt=v.map((x,i)=>(2+i/(v.length-1)*136).toFixed(1)+","+(44-(x-lo)/(hi-lo||1)*40).toFixed(1)).join(" ");return `<div class="quote"><div><small data-ls="${r.sym}">${esc(r.name)} · USD · ${r.sub}</small><strong data-lp="${r.sym}">${px(r.price)}</strong></div><svg role="img" aria-label="${esc(r.name)}, последните ${r.span||v.length+" дни"}" viewBox="0 0 140 48"><polyline stroke="var(--price)" stroke-width="2.2" fill="none" stroke-linejoin="round" points="${pt}"/></svg></div>`}
 
-function bot(s){const T=s.trades||[],w=T.filter(t=>t.pnl>0).length,q=s.equity??s.balance,e=q-s.start,fut=(s.scan||[]).filter(r=>r.kind=="future"),miss=s.signals.filter(x=>/пропуснат|отказан/.test(x.status)),late=s.updated&&Date.now()-new Date(s.updated)>3*864e5;
- $("#v-swing").innerHTML=`<div class="card intro"><span class="quiet">Симулация · без ливъридж</span><div class="pairs"><div><span>Сметка</span><b data-eq>${eur(q)}</b></div><div><span>Риск на сделка 1%</span><b>до ${n(s.balance*.01,2)} €</b></div></div>
- <div class="compare"><span>${T.length} ${T.length==1?"приключена":"приключени"}${T.length?` (${w} на печалба)`:""}, ${s.positions.length} ${s.positions.length==1?"отворена":"отворени"}</span><strong class="${cl(e)}" data-ep>${seur(e)}</strong></div>
- <p class="quiet" style="margin:10px 0 0">Злато, Nasdaq и акции. Сделките са от 1 до 4 сесии.</p>
- ${miss.length?`<details><summary>Пропуснати сигнали · ${miss.length}</summary>${miss.slice(0,12).map(x=>`<p class="quiet"><b style="color:var(--text)">${esc(x.name||x.sym)}</b>, ${when(x.t)}: ${esc(x.status)}</p>`).join("")}</details>`:""}</div>
- <p class="asof">${s.updated?`Последна проверка ${when(s.updated)}${late?". Ботът не е проверявал повече от 3 дни.":""}`:"Ботът още не е правил първата си проверка."}</p>
- <h2>Отворени сделки</h2>${s.positions.length?s.positions.map(p=>pos(p)).join(""):'<div class="card quiet">Няма отворени сделки.</div>'}
- ${s.pending.length?`<h2>Влиза на следващото отваряне</h2><div class="card">${s.pending.map(o=>`<div class="topline"><b>${esc(o.name)} · ${o.side>0?"Покупка":"Продажба"}</b><strong style="font-size:15px">${SET[o.setup]}</strong></div>`).join("")}</div>`:""}
+const late=(s,d)=>s.updated&&Date.now()-new Date(s.updated)>d*864e5;
+const asof=s=>`<p class="asof">${s.updated?`Последна проверка ${when(s.updated)}${late(s,1)?". Ботът не е проверявал повече от ден.":""}`:"Ботът още не е правил първата си проверка."}</p>`;
+function account(s,key,txt){const T=s.trades||[],w=T.filter(t=>t.pnl>0).length,q=s.equity??s.balance,e=q-s.start,miss=s.signals.filter(x=>/пропуснат|отказан/.test(x.status));
+ return `<div class="card intro"><span class="quiet">Симулация · без ливъридж</span><div class="pairs"><div><span>Сметка</span><b data-eq="${key}">${eur(q)}</b></div><div><span>Риск на сделка 1%</span><b>до ${n(s.balance*.01,2)} €</b></div></div>
+ <div class="compare"><span>${T.length} ${T.length==1?"приключена":"приключени"}${T.length?` (${w} на печалба)`:""}, ${s.positions.length} ${s.positions.length==1?"отворена":"отворени"}</span><strong class="${cl(e)}" data-ep="${key}">${seur(e)}</strong></div>
+ <p class="quiet" style="margin:10px 0 0">${txt}</p>
+ ${miss.length?`<details><summary>Пропуснати сигнали · ${miss.length}</summary>${miss.slice(0,12).map(x=>`<p class="quiet"><b style="color:var(--text)">${esc(x.name||x.sym)}</b>, ${when(x.t)}: ${esc(x.status)}</p>`).join("")}</details>`:""}</div>${asof(s)}`}
+const opened=s=>`<h2>Отворени сделки</h2>${s.positions.length?s.positions.map(p=>pos(p)).join(""):'<div class="card quiet">Няма отворени сделки.</div>'}
+ ${s.pending.length?`<h2>Влиза на следващото отваряне</h2><div class="card">${s.pending.map(o=>`<div class="topline"><b>${esc(o.name)} · ${o.side>0?"Покупка":"Продажба"}</b><strong style="font-size:15px">${SET[o.setup]||(o.side>0?"двойно дъно":"двоен връх")}</strong></div>`).join("")}</div>`:""}`;
+const closedT=s=>`<h2>Приключени сделки</h2>${s.trades.length?s.trades.slice(-30).reverse().map(t=>pos(t,1)).join(""):'<div class="card quiet">Още няма приключени сделки.</div>'}`;
+function bot(s){const fut=(s.scan||[]).filter(r=>r.kind=="future");
+ $("#v-swing").innerHTML=`${account(s,"s","Злато, Nasdaq и акции. Сделките са от 1 до 4 сесии.")}
+ ${opened(s)}
  ${fut.map(r=>quote({...r,sub:"към "+when(r.price_t||s.updated)+" · "+spc(r.chg)})).join("")}
  <div data-flow></div>
  <h2>Злато и Nasdaq сега</h2><div class="card">${fut.length?fut.map(r=>item(r)).join(""):'<span class="quiet">Данните идват след първата проверка на бота.</span>'}</div>
- <h2>Приключени сделки</h2>${T.length?T.slice(-30).reverse().map(t=>pos(t,1)).join(""):'<div class="card quiet">Още няма приключени сделки.</div>'}`}
+ ${closedT(s)}`}
+
+/* Двоен връх / двойно дъно: графика на модела, който чака пробив */
+function shape(w){const B=w.bars,W=340,H=150,hi=Math.max(...B.map(b=>b[0]),w.stop,w.neck),lo=Math.min(...B.map(b=>b[1]),w.stop,w.neck),x=i=>4+i/(B.length-1)*(W-78),y=v=>8+(hi-v)/(hi-lo||1)*(H-16),up=w.side>0;
+ const L=[["Вход",w.neck,"var(--price)"],["Стоп",w.stop,"var(--sell)"]];
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${up?"Двойно дъно":"Двоен връх"}: вход ${px(w.neck)}, стоп ${px(w.stop)}">${B.map((b,i)=>`<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(b[0]).toFixed(1)}" y2="${y(b[1]).toFixed(1)}" stroke="var(--bar)" stroke-width="2"/>`).join("")}<polyline fill="none" stroke="var(--text)" stroke-width="1.5" stroke-linejoin="round" points="${B.map((b,i)=>x(i).toFixed(1)+","+y(b[2]).toFixed(1)).join(" ")}"/>${L.map(([t,v,c])=>`<line x1="4" x2="${W-70}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${c}" stroke-dasharray="4 3"/><text x="${W-66}" y="${(y(v)+4).toFixed(1)}">${t}</text>`).join("")}${[w.p1,w.p2].map(i=>`<circle cx="${x(i).toFixed(1)}" cy="${y(B[i][up?1:0]).toFixed(1)}" r="5" fill="none" stroke="var(--price)" stroke-width="2"/>`).join("")}</svg>`}
+const watchItem=w=>`<details class="co" data-k="${esc(w.sym)}"><summary><span><b>${esc(w.name)}</b></span><span class="sc"><b>${spc(w.gap)}</b><small>до входа</small></span><small class="${w.side>0?"up":"dn"}">${w.side>0?"▲ Двойно дъно, покупка":"▼ Двоен връх, продажба"}</small></summary><div class="in">${shape(w)}<div class="pairs"><div><span>Вход при затваряне ${w.side>0?"над":"под"}</span><b>${px(w.neck)} $</b></div><div><span>Стоп</span><b>${px(w.stop)} $</b></div></div><p class="quiet" style="margin:0">Кръгчетата са ${w.side>0?"двете дъна":"двата върха"}. Ако 4-часовата свещ не затвори през линията, сделка няма.</p></div></details>`;
+function lesson(){const d=D;
+ $("#v-lesson").innerHTML=`${account(d,"l",`Само двоен връх и двойно дъно от урока, на 4-часови свещи. Следи ${d.markets||0} пазара.`)}
+ ${opened(d)}
+ <h2>Чакат пробив</h2><div class="card">${d.watch.length?d.watch.map(watchItem).join(""):'<span class="quiet">В момента няма двоен връх или двойно дъно, които да чакат пробив.</span>'}</div>
+ <div data-flow></div>
+ ${closedT(d)}`}
+async function loadLesson(){let d;try{d=await get(RAW.replace("state.json","lesson.json")+"?t="+Math.floor(Date.now()/60000))}catch(e){try{d=await get("lesson.json")}catch(e2){d=null}}
+ if(!d){if(!D)$("#v-lesson").innerHTML='<div class="card">Данните на тази сметка не се зареждат. Опитай пак след малко.</div>';return}
+ const first=!D;if(first||!$("#v-lesson details[open]")){D=d;lesson()}repaint()}
+
 
 
 const T=t=>when(t*1000),HM=t=>new Date(t*1000).toLocaleTimeString("bg-BG",{hour:"2-digit",minute:"2-digit"}),link=(u,t)=>/^https?:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener" lang="en">${esc(t)}</a>`:`<span lang="en">${esc(t)}</span>`;
@@ -222,10 +243,11 @@ $("#v-news").addEventListener("click",e=>{const b=e.target.closest("[data-more]"
 async function loadNews(){let d;try{d=await get(RAW.replace("state.json","news.json")+"?t="+Math.floor(Date.now()/60000))}catch(e){try{d=await get("news.json")}catch(e2){d=null}}
  if(!d){if(!N)$("#v-news").innerHTML='<div class="card">Данните на бота по новини не се зареждат. Опитай пак след малко.</div>';return}
  const first=!N;N=d;if(first||!$("#v-news details[open]"))news();repaint()}
-function mode(m){document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==m));$("#v-swing").hidden=m!="swing";$("#v-news").hidden=m!="news";flowPlace();if(typeof FL!="undefined")flowDraw();history.replaceState(0,"",m=="news"?"#news":"#bot")}
+const MODES=["swing","lesson","news"];
+function mode(m){document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==m));MODES.forEach(k=>$("#v-"+k).hidden=k!=m);flowPlace();if(typeof FL!="undefined")flowDraw();history.replaceState(0,"",m=="swing"?"#bot":"#"+m)}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mode(b.dataset.m));
 
-let S=null,F="all";
+let S=null,D=null,F="all";
 function list(){stat();const st=(S.scan||[]).filter(r=>r.kind=="stock"),k=r=>r.checks.filter(c=>c[1]).length;
  const by={all:st,up:st.filter(r=>r.outlook=="растеж"),down:st.filter(r=>r.outlook=="спад")};
  $("#chips").innerHTML=[["all","Всички"],["up","Растеж"],["down","Спад"]].map(([a,b])=>`<button aria-pressed="${F==a}" data-f="${a}">${b} ${by[a].length}</button>`).join("");
@@ -253,29 +275,34 @@ function test(b){const t=b.target,V=b.variants,a=V["Всичко (тренд + �
  <h2>Сметката при 1% риск</h2><div class="card">${curve(b.curve)}<div class="tbl"><table><tr><th>Период</th><th>Сделки</th><th>Печеливши</th><th>Средно на сделка</th></tr>${[["2016–2021, избор",a.choose],["2022–2026, проверка",a.check]].map(([k,x])=>`<tr><td>${k}</td><td>${x.n}</td><td>${pc(x.win,0)}</td><td>${sg(x.avg_R,2)} R</td></tr>`).join("")}</table></div><p class="sm mut" style="margin-top:12px">1 R е сумата в риск, тоест 10 € при сметка от 1000 €. До 2021 правилата са на нула, след това са на малка печалба. Случайни входове са по-слаби в ${pc(b.control.beats,0)} от опитите. Това не стига, за да се приеме предимството за доказано.</p></div>
  <h2>По години</h2><div class="card"><div class="tbl"><table><tr><th>Година</th><th>Сделки</th><th>Резултат</th></tr>${b.years.slice().reverse().map(y=>`<tr><td>${y.year}</td><td>${y.n}</td><td class="${cl(y.ret)}">${spc(y.ret)}</td></tr>`).join("")}</table></div><p class="sm mut" style="margin-top:12px">За същото време покупка и държане: злато ${spc(b.hold.XAUUSD,0)}, Nasdaq ${spc(b.hold.NAS100,0)}. Там обаче са вложени всички пари през цялото време.</p></div>
  <h2>Помага ли волум профилът?</h2><div class="card"><div class="tbl"><table><tr><th>Правила</th><th>Сделки</th><th>2016–21</th><th>2022–26</th></tr>${Object.entries(V).map(([k,x])=>`<tr><td>${esc(k)}</td><td>${x.both.all.n}</td><td>${sg(x.both.choose.avg_R,2)} R</td><td>${sg(x.both.check.avg_R,2)} R</td></tr>`).join("")}</table></div><p class="sm mut" style="margin-top:12px">След 2022 средната сделка е по-добра с волум профил. Преди това разлика почти няма.</p></div>
- <div class="card sm"><b>Акциите не са в този тест.</b> Правилата за тях са същите, с добавени финанси, но още не са проверени върху минали години. Гледай демо сметката.</div>`;hook(b.curve)}
+ <div class="card sm"><b>Дотук е тестът на суинг бота, само със злато и Nasdaq.</b> За акциите правилата му са същите, с добавени финанси, но не са проверени върху минали години.</div>`;if(LT)$("#t-test").insertAdjacentHTML("beforeend",ltest(LT));hook(b.curve)}
+let LT=null;
+const ltest=d=>{const r=(t,x)=>x?`<tr><td>${t}</td><td>${x.n}</td><td>${pc(x.win,0)}</td><td class="${cl(x.R)}">${sg(x.R*10,2)} €</td><td>${sg(x.ctl*10,2)} €</td></tr>`:"",y=x=>x.start.slice(0,4)+"–"+x.end.slice(0,4);
+ return `<h2>Двоен връх и двойно дъно, 4 часа</h2><div class="card"><p>${d.stocks?`По тези правила техниката не печели. При 8-те пазара е около нулата, при фирмите губи.`:"При 8-те пазара техниката е около нулата."}</p><div class="tbl"><table><tr><th>Пазари</th><th>Сделки</th><th>Печеливши</th><th>Средно</th><th>Случаен вход</th></tr>${r("8 пазара, "+y(d.markets),d.markets)}${r("от тях злато и Nasdaq",d.goldndx)}${d.stocks?r(d.stocks.companies+" фирми, "+y(d.stocks),d.stocks):""}</table></div><p class="sm mut" style="margin-top:12px">„Средно“ е резултатът на една сделка при 10 € риск, след разходите. „Случаен вход“ са същите сделки, отворени в случаен момент. 8-те пазара са злато, сребро, Nasdaq и 5 валутни двойки.</p></div>`};
 
 $("#t-rules").innerHTML=`<h2>Кога влиза</h2><div class="card"><p>Решава след затваряне на деня и влиза на следващото отваряне. Трябва тренд и един от двата сигнала.</p><h3>Тренд</h3><p>Нагоре: цената и средната за 50 дни са над средната за 200. Надолу: обратното.</p><h3>Откат</h3><p>Кратък спад в тренд нагоре: RSI(3) под 30, а цената е между VAL и POC от волум профила.</p><h3>Пробив</h3><p>Затваряне над върха от последните 20 дни и над VAH, с обем поне 1,2 пъти средния.</p><p class="mut sm" style="margin:0">При злато и Nasdaq същото важи и наобратно, за продажба. Акции ботът само купува.</p></div>
 <h2>Какво гледа при компаниите</h2><div class="card"><ul class="pl"><li>Растеж на приходите и печалбата</li><li>Маржове и възвръщаемост на капитала</li><li>Дали акцията е скъпа: P/E, PEG, паричен поток</li><li>Дълг и ликвидност</li><li>Последните отчети и ревизиите на анализаторите</li></ul><p style="margin:10px 0 0">Оценката е от −1 до +1. Под +0,10 или при отчет до 7 дни ботът не купува.</p></div>
 <h2>Стоп, цел и пари</h2><div class="card"><ul class="pl"><li>Стоп: 2 пъти средното дневно движение (ATR). Важи от първата минута.</li><li>Цел: 2 пъти по-далеч от стопа. Важи след първата сесия.</li><li>Най-късно в края на 4-тата сесия сделката се затваря.</li><li>Риск 1% от сметката на сделка, до 4 сделки, без ливъридж.</li><li>При скок през нощта загубата може да е по-голяма от стопа.</li></ul></div>
-<h2>Данни</h2><div class="card"><p>Ботът смята по Yahoo Finance: фючърси на злато и Nasdaq с реалния борсов обем и ${"над 100"} големи американски акции. Сметката е в евро, промяната на курса към долара не се смята.</p><p>Цените на живо на екрана са отделни: акциите идват от потока на Yahoo Finance, златото е спот от Binance, а Nasdaq се движи по фонда QQQ. При златото цената може да се различава с няколко долара от цената, по която ботът влиза и излиза.</p><p style="margin:0">Ботът не е свързан с брокер и не търгува с реални пари. Това не е инвестиционен съвет.</p></div>
+<h2>Сметка „Двоен връх“</h2><div class="card"><ul class="pl"><li>Търси две дъна или два върха на едно ниво, на 4-часова графика, след ясно движение и при старо силно ниво.</li><li>Влиза, след като 4-часовата свещ затвори през ключовата линия.</li><li>Стоп: малко зад двете дъна или върха. Цел: малко преди предишното силно ниво.</li><li>Целта важи след първата сесия, изходът е най-късно в края на 4-тата.</li><li>Риск до 1% от сметката, до 4 сделки, без ливъридж. При фирмите може и да продава. До 7 дни преди отчет не влиза.</li></ul></div>
+<h2>Данни</h2><div class="card"><p>Ботът смята по Yahoo Finance: фючърси на злато и Nasdaq с реалния борсов обем и над 100 големи американски акции. Сметката е в евро, промяната на курса към долара не се смята.</p><p>Цените на живо на екрана са отделни: акциите идват от потока на Yahoo Finance, златото е спот от Binance, а Nasdaq се движи по фонда QQQ. Златото на фючърс се търгува на малко по-различна цена от спота. При отворена сделка разликата е изчистена.</p><p style="margin:0">Ботът не е свързан с брокер и не търгува с реални пари. Това не е инвестиционен съвет.</p></div>
 `;
 
 
 /* Цени на живо. Акции: потокът на Yahoo Finance. Злато: спот индексът на Binance (XAUUSDT), при прекъсване gold-api.com.
    Nasdaq: последната цена на фючърса, движена по фонда QQQ. Часовете са от сървърите, не от компютъра. Ботовете не търгуват по тези цени. */
-const LIVE={},dirty=new Set();let qqq=null,ws=null,wsT=0,wait=1000,Y=[],yT=0,yWait=2000,extra=new Set();
+const LIVE={},dirty=new Set();let qqq=null,gold=null,ws=null,wsT=0,wait=1000,Y=[],yT=0,yWait=2000,extra=new Set();
 function tick(sym,v,ts,chg,h){if(!(v>0))return;const o=LIVE[sym];LIVE[sym]={v,ts,chg,h,at:Date.now(),moved:o&&o.v==v?o.moved:Date.now(),mts:o&&o.v==v?o.mts:ts};dirty.add(sym)}
 const rowOf=sym=>(S?.scan||[]).find(r=>r.sym==sym),all=(q,f)=>document.querySelectorAll(q).forEach(f),clock=t=>new Date(t).toLocaleTimeString("bg-BG",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),put=(e,t,c)=>{if(e.textContent!=t)e.textContent=t;if(c!=null)e.className=c};
 /* цена, която светва в зелено или червено при всяка промяна */
 const flash=(e,t,v,c)=>{const o=+e.dataset.v;put(e,t,c);if(o&&v!=o&&n(o,2)!=n(v,2)){e.classList.remove("fu","fd");void e.offsetWidth;e.classList.add(v>o?"fu":"fd")}e.dataset.v=v};
-const livePnl=p=>{const l=LIVE[p.sym];return l&&p.price?p.pnl+p.amount*p.side*(l.v-p.price)/p.entry:null};
+const bias=sym=>sym!="GOLD"?0:gold?gold.p-gold.q:null,livePx=sym=>{const l=LIVE[sym],b=bias(sym);return l&&b!=null?l.v+b:null};
+const livePnl=p=>{const v=livePx(p.sym);return v&&p.price?p.pnl+p.amount*p.side*(v-p.price)/p.entry:null};
 function paint(sym){const l=LIVE[sym];if(!l)return;const r=rowOf(sym),k=CSS.escape(sym),c=l.chg!=null?l.chg/100:r?l.v/r.close-1:null;
  all(`[data-lp="${k}"]`,e=>flash(e,px(l.v),l.v));all(`[data-lc="${k}"]`,e=>put(e,spc(c),cl(c)));
  all(`[data-lr="${k}"]`,e=>flash(e,px(l.v)+" $"+(c==null?"":" · "+spc(c,2)),l.v,cl(c)));
  if(sym=="GOLD"||sym=="NASDAQ"){const on=Date.now()-l.at<30000&&Date.now()-l.moved<90000;all(`[data-ls="${sym}"]`,e=>e.innerHTML=(on?'<i class="pulse"></i>':"")+`${sym=="GOLD"?"Злато":"Nasdaq 100"} · ${on?"на живо":"последна промяна"} ${clock(on?l.ts:l.mts)}${c==null?"":` · <span class="${cl(c)}">${spc(c)}</span>`}`)}
- const P=S?.positions||[];if(P.some(p=>p.sym==sym)){P.forEach((p,i)=>{if(p.sym!=sym)return;const g=livePnl(p);if(g==null)return;all(`[data-sp="${i}"]`,e=>put(e,"≈ "+seur(g),cl(g)));all(`[data-sv="${i}"]`,e=>put(e,px(l.v)+" $"))});
-  const q=S.balance+P.reduce((a,p)=>a+(livePnl(p)??p.pnl??0),0),g=q-S.start;all("[data-eq]",e=>put(e,"≈ "+eur(q)));all("[data-ep]",e=>put(e,"≈ "+seur(g),cl(g)))}
+ [["s",S],["l",D]].forEach(([k,A])=>{const P=A?.positions||[];if(!P.some(p=>p.sym==sym))return;P.forEach((p,i)=>{if(p.sym!=sym)return;const g=livePnl(p);if(g==null)return;all(`[data-sp="${k+i}"]`,e=>put(e,"≈ "+seur(g),cl(g)));all(`[data-sv="${k+i}"]`,e=>put(e,px(livePx(sym))+" $"))});
+  const q=A.balance+P.reduce((a,p)=>a+(livePnl(p)??p.pnl??0),0),g=q-A.start;all(`[data-eq=${k}]`,e=>put(e,"≈ "+eur(q)));all(`[data-ep=${k}]`,e=>put(e,"≈ "+seur(g),cl(g)))});
  if(sym=="GOLD"&&N?.open.length){all("[data-nv]",e=>put(e,px(l.v)+" $"));const k=rate();if(k)N.open.forEach((t,i)=>{const g=k*t.oz*((t.side=="BUY"?1:-1)*(l.v-t.entry)-N.cfg.cost_per_oz);all(`[data-np="${i}"]`,e=>put(e,"≈ "+seur(g),cl(g)))})}}
 const repaint=()=>{flowPlace();Object.keys(LIVE).forEach(paint);stat()};
 function stat(){const e=$("#stasof");if(!e||!S?.updated)return;const L=Object.entries(LIVE).filter(([k])=>k!="GOLD"&&k!="NASDAQ").map(x=>x[1]),l=L.length?L.reduce((a,b)=>b.ts>a.ts?b:a):null;
@@ -283,7 +310,9 @@ function stat(){const e=$("#stasof");if(!e||!S?.updated)return;const L=Object.en
  else e.textContent=l?`Последна цена ${when(l.ts)}. В момента няма нови сделки на борсата.`:`Цени към ${when(S.updated)}. На живо са, докато борсата в САЩ работи (16:30–23:00 българско време).`}
 /* курсът долар/евро, с който ботът по новини е сметнал последните си сделки */
 function rate(){for(const t of N.trades){const d=t.oz*((t.side=="BUY"?1:-1)*(t.exit-t.entry)-N.cfg.cost_per_oz);if(Math.abs(d)>15){const k=t.pnl/d;if(k>.6&&k<1.2)return k}}return null}
-async function base(){const r=rowOf("NASDAQ");if(!r?.price_t||qqq?.t==r.price_t)return;try{const k=await get(`https://fapi.binance.com/fapi/v1/klines?symbol=QQQUSDT&interval=1m&limit=1&startTime=${Date.parse(r.price_t)-60000}`);if(k[0])qqq={t:r.price_t,q:+k[0][4],p:r.price}}catch(e){}}
+async function base(){const g=rowOf("GOLD"),r=rowOf("NASDAQ");
+ if(r?.price_t&&qqq?.t!=r.price_t)try{const k=await get(`https://fapi.binance.com/fapi/v1/klines?symbol=QQQUSDT&interval=1m&limit=1&startTime=${Date.parse(r.price_t)-60000}`);if(k[0])qqq={t:r.price_t,q:+k[0][4],p:r.price}}catch(e){}
+ if(g?.price_t&&gold?.t!=g.price_t)try{const k=await get(`https://fapi.binance.com/fapi/v1/indexPriceKlines?pair=XAUUSDT&interval=1m&limit=1&startTime=${Date.parse(g.price_t)-60000}`);if(k[0])gold={t:g.price_t,q:+k[0][4],p:g.price}}catch(e){}}
 function connect(){if(ws)return;try{ws=new WebSocket("wss://fstream.binance.com/market/stream?streams=xauusdt@markPrice@1s/qqqusdt@markPrice@1s")}catch(e){return}
  ws.onmessage=m=>{let d;try{d=JSON.parse(m.data).data}catch(e){return}if(!d)return;wsT=Date.now();wait=1000;if(d.s=="XAUUSDT")tick("GOLD",+d.i>0?+d.i:+d.p,d.E);else if(d.s=="QQQUSDT"&&qqq)tick("NASDAQ",qqq.p*(+d.p)/qqq.q,d.E)};
  ws.onclose=()=>{ws=null;setTimeout(()=>{if(!document.hidden)connect()},wait);wait=Math.min(wait*2,60000)}}
@@ -299,14 +328,14 @@ function yStop(){const o=Y;Y=[];o.forEach(w=>{try{w.close()}catch(e){}})}
 function watch(sym){if(LIVE[sym]||extra.has(sym)||rowOf(sym))return;extra.add(sym);const w=Y[Y.length-1];if(w?.readyState==1)w.send(JSON.stringify({subscribe:[sym]}))}
 setInterval(()=>{if(document.hidden||!dirty.size)return;const d=[...dirty];dirty.clear();d.forEach(paint);stat()},250);
 setInterval(async()=>{if(document.hidden)return;if(ws&&ws.readyState==1&&Date.now()-wsT>20000)ws.close();if(!ws)connect();if(!Y.length)yahoo();if(Date.now()-wsT>12000){try{const j=await get("https://api.gold-api.com/price/XAU");tick("GOLD",+j.price,Date.parse(j.updatedAt)||Date.now())}catch(e){}}["GOLD","NASDAQ"].forEach(paint);stat()},10000);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){if(ws){ws.onclose=null;ws.close();ws=null}yStop();if(FL.ws){FL.ws.onclose=null;FL.ws.close();FL.ws=null}}else{flowLoad();connect();yahoo();load();loadNews()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(ws){ws.onclose=null;ws.close();ws=null}yStop();if(FL.ws){FL.ws.onclose=null;FL.ws.close();FL.ws=null}}else{flowLoad();connect();yahoo();load();loadNews();loadLesson()}});
 
 /* Купувачи и продавачи: сделките с XAUUSDT / QQQUSDT на Binance. m=true значи, че натисналият на пазарна цена е продавач. */
 const FT=[["1s","1 сек"],["1m","1 мин"],["5m","5 мин"],["15m","15 мин"],["1h","1 час"],["4h","4 часа"],["1d","1 ден"]],FS={GOLD:["XAUUSDT","унции",2],NASDAQ:["QQQUSDT","дяла QQQ",1]},API="https://fapi.binance.com";
 const FL={sym:"GOLD",tf:"1s",ws:null,secs:new Map(),bars:[],acc:null,at:0,run:0,pick:null,draw:0,edge:0};
 const flowEl=document.createElement("div");flowEl.className="card flow";
 flowEl.innerHTML=`<div class="hd"><h3>Купувачи и продавачи</h3><div class="seg" role="group" aria-label="Пазар"><button data-fs="GOLD">Злато</button><button data-fs="NASDAQ">Nasdaq</button></div></div><div class="seg tf" role="group" aria-label="Таймфрейм">${FT.map(([k,l])=>`<button data-ft="${k}" aria-label="${l}">${l.replace(/ (.).*/,"$1")}</button>`).join("")}</div><div id="fnow"></div><div id="fchart" hidden><svg id="fsvg" viewBox="0 0 340 120" role="img" aria-label="Купувачи нагоре, продавачи надолу"><g pointer-events="none"></g><rect width="340" height="120" fill="transparent"/></svg></div><div class="tip" id="ftip"></div><div id="facc"></div><details><summary>Какво означава това?</summary><p class="quiet" style="margin-top:6px">Във всяка сделка има и купувач, и продавач. Тук се брои кой е натиснал пръв, на пазарна цена. Ако са повече зелените, натискът е за покупка.</p><p class="quiet">Числата са само от Binance: договорът XAUUSDT за злато и QQQUSDT за Nasdaq. Общ брой за целия световен пазар на злато не съществува, защото голяма част се търгува извън борса. Ботовете не използват тези числа.</p></details>`;
-function flowPlace(){const v=$("#v-news").hidden?"#v-swing":"#v-news",sl=$(v+" [data-flow]");if(sl&&flowEl.parentNode!=sl)sl.replaceChildren(flowEl)}
+function flowPlace(){const v="#v-"+MODES.find(k=>!$("#v-"+k).hidden),sl=$(v+" [data-flow]");if(sl&&flowEl.parentNode!=sl)sl.replaceChildren(flowEl)}
 const f1=(x,d)=>x>0&&x<.5*10**-d?"под "+n(10**-d,d):n(x,x>=1000?0:d);
 function addTrade(d){const t=Math.floor(d.T/1000),c=d.l-d.f+1,q=+d.q;let b=FL.secs.get(t);if(!b)FL.secs.set(t,b={t,bn:0,sn:0,b:0,s:0});if(d.m){b.sn+=c;b.s+=q}else{b.bn+=c;b.b+=q}if(d.T>FL.at)FL.at=d.T}
 const bar=k=>({t:+k[0],b:+k[9],s:Math.max(0,k[5]-k[9]),n:+k[8]});
@@ -345,12 +374,12 @@ async function fresher(){if(document.hidden||$("#q").value||document.querySelect
 setInterval(fresher,120000);
 
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
-function show(t){const nw=t=="news";if(!document.querySelector("#t-"+t))t="bot";document.querySelectorAll(".tabs button").forEach(b=>b.dataset.t==t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!="t-"+t);if(t=="bot")mode(nw||(!$("#v-news").hidden&&location.hash!="#bot")?"news":"swing");else history.replaceState(0,"","#"+t);scrollTo(0,0)}
+function show(t){const nw=MODES.includes(t)?t:null,cur=MODES.find(k=>!$("#v-"+k).hidden);if(!document.querySelector("#t-"+t))t="bot";document.querySelectorAll(".tabs button").forEach(b=>b.dataset.t==t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!="t-"+t);if(t=="bot")mode(nw||cur);else history.replaceState(0,"","#"+t);scrollTo(0,0)}
 async function get(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 async function load(){let s;try{s=await get(RAW+"?t="+Math.floor(Date.now()/60000))}catch(e){try{s=await get("state.json")}catch(e2){s=null}}
  if(!s){if(!S)$("#v-swing").innerHTML='<div class="card">Данните на бота не се зареждат. Опитай пак след малко.</div>';return}
  S=s;const op=document.querySelector("#v-swing details[open],#list details[open]");if(op&&bot.done)return;bot(s);list();bot.done=1;await base();yahoo();repaint()}
-show(location.hash.slice(1)||"bot");connect();flowLoad();load();loadNews();setInterval(()=>{if(!document.hidden){load();loadNews()}},300000);get("backtest.json").catch(()=>get(RAW.replace("state.json","backtest.json"))).then(test).catch(()=>{$("#t-test").innerHTML='<div class="card">Тестът не се зареди.</div>'});
+show(location.hash.slice(1)||"bot");connect();flowLoad();load();loadNews();loadLesson();setInterval(()=>{if(!document.hidden){load();loadNews();loadLesson()}},300000);const dat=f=>get(f).catch(()=>get(RAW.replace("state.json",f)));Promise.all([dat("backtest.json"),dat("lesson_test.json").catch(()=>null)]).then(([b,l])=>{LT=l;test(b)}).catch(()=>{$("#t-test").innerHTML='<div class="card">Тестът не се зареди.</div>'});
 </script>
 </body>
 </html>

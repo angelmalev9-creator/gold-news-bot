@@ -133,7 +133,7 @@ def last_stock_bar(now):
         day = t.normalize() - pd.Timedelta(days=d)
         for hh in (16.0, 13.5):
             e = day + pd.Timedelta(hours=hh)
-            if day.dayofweek < 5 and e <= t:
+            if day.weekday() < 5 and e <= t:
                 return e.isoformat()
     return None
 

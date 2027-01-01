@@ -5,6 +5,7 @@
 3. Живият бот, пуснат на стъпки в миналото, влиза точно като бектеста (без поглед напред).
 4. Акции с измислени данни: слаби финанси и близък отчет спират покупката.
 5. Правилата от урока намират сделката, която авторът показва.
+6. Втората сметка повтаря сделка от теста.
 """
 import numpy as np
 import pandas as pd
@@ -111,8 +112,32 @@ def test_lesson():
     assert len(hit) == 1 and hit[0][1] == 1 and abs(hit[0][3] - 155.527) < 0.05 and abs(hit[0][4] - 156.798) < 0.05, hit
 
 
+def test_lesson_bot():
+    """Втората сметка минава през чакане, вход и изход и стига до същия резултат като теста (злато, 10.11.2026)."""
+    from fx_engine.data import load_h1
+    from . import lesson_bot as L
+    g = load_h1("XAUUSD")[L.COLS]
+    g = g[g.index > "2025-01-01"]
+
+    class Feed:
+        def futures(self, _):
+            return g[g.index < self.now]
+    f, s = Feed(), L.new_state(pd.Timestamp("2026-11-10", tz="UTC"))
+    seen = []
+    for now in pd.date_range("2026-11-10 14:07", "2026-11-17 14:07", freq="4h", tz="UTC"):
+        f.now = now
+        L.LessonBot(s, f, now).step(futures={"GOLD": ("GC=F", "Злато")}, stocks=[])
+        seen.append((len(s["pending"]), len(s["positions"]), len(s["trades"])))
+    assert (1, 0, 0) in seen and (0, 1, 0) in seen and seen[-1] == (0, 0, 1) and not s["errors"], (seen, s["errors"])
+    h, b, days = L.prepare(g, "future", g.index[-1] + pd.Timedelta(hours=1))
+    want = [x for x in L.simulate(h, b, days, "future") if x["t"] >= pd.Timestamp("2026-11-10", tz="UTC")][0]
+    t = s["trades"][0]
+    assert t["entry_t"] == want["t"].isoformat() and abs(t["R"] - want["R"]) < 0.01 and t["amount"] <= 400 and t["risk"] <= 10.01, (t, want)
+    assert abs(s["balance"] - 1000 - t["pnl"]) < 0.01
+
+
 if __name__ == "__main__":
-    for t in (test_profile, test_exits, test_stocks, test_lesson, test_replay):
+    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_replay):
         print(t.__name__)
         r = t()
         if t is test_replay:
