@@ -1,8 +1,8 @@
 """Правилата на скалпера след отварянето на борсата: следва силното движение, вместо да чака обръщане.
 
   index  Nasdaq от 9:30 до 15:00 Ню Йорк. (S&P 500 от 9:30 до 10:30 е само в теста: същият залог, по-слаб и с по-големи спадове.) Когато 5-мин свещ затвори на повече от 3 ATR от EMA(24), влиза по посоката ѝ.
-         Стоп 2 ATR, цел 8 ATR, най-много 4 часа. Докато цената е толкова далеч, всяка следваща свещ е нов вход:
-         до 3 сделки наведнъж (SLOTS).
+         Стоп 2 ATR, цел 8 ATR, най-много 4 часа. Докато цената е толкова далеч, всяка следваща свещ е нов вход. Преди всеки вход ботът
+         оценява графиката (grade) и според оценката позволява повече или по-малко сделки наведнъж (SLOTS).
   stock  Акции „в игра“: 20-те с най-голям обем в първите 5 минути спрямо обичайния им за същите 5 минути. Влиза по посоката, щом
          свещ затвори на повече от 2 ATR от EMA(24), по веднъж на акция, до 10:30. Стоп 4 ATR, цел 8 ATR, изход най-късно в 16:00.
 
@@ -14,11 +14,14 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .scalp import higher, pivots, structure
 from .scalp_test import Market, hours
 
 NY = "America/New_York"
 HOURS = {"NASDAQ": (9.5, 15.0)}              # часове за вход; останалите индекси са само в първия час
-SLOTS = {"NASDAQ": 3}                        # сделки наведнъж на един пазар; за останалите е една
+# Оценката на графиката (grade): колко от шестте проверки са изпълнени. Според нея са позволените сделки наведнъж на пазара.
+CHECKS = ("strong", "vwap", "trend", "hour", "extreme", "room")
+SLOTS = (0, 0, 0, 0, 3, 6, 10)               # при оценка 0, 1, 2 ... 6: слабите графики се пропускат
 RULE = dict(index=dict(k=3.0, stop=2.0, target=8.0, hold=48), stock=dict(k=2.0, stop=4.0, target=8.0, hold=48))
 TOP, MIN_RV, MIN_PRICE, MIN_ATR, MIN_SHARES, MIN_DOLLARS = 20, 1.0, 5.0, 0.5, 1e6, 5e7
 STOCK_COST, FEE = 0.0005, 0.0035            # на страна: спред и приплъзване като част от цената, комисиона в $ на акция
@@ -37,14 +40,50 @@ def atr(h, l, c, new=None, n=14):
     return pd.Series(tr).ewm(alpha=1 / n, adjust=False, min_periods=n).mean().values
 
 
+def grade(m, ny, side):
+    """Шестте проверки на графиката за покупка (side 1) или продажба (-1), за всяка свещ. Ползват само затворени свещи.
+
+    strong   движението е над 4 ATR от EMA(24), не само над 3
+    vwap     цената е над 3 ATR от средната за деня (VWAP, тук по време: в историята няма истински обем)
+    trend    структурата на 30 минути (BOS/CHoCH) е в същата посока
+    hour     първият час след отварянето на Ню Йорк
+    extreme  цената е до новия връх/дъно на деня (в крайните 5% от диапазона)
+    room     последното 5-минутно дъно/връх е поне на 3 ATR зад цената: импулсът е чист, стоповете на другите са далеч
+    """
+    o, h, l, c = (m.o, m.h, m.l, m.c) if side > 0 else (-m.o, -m.l, -m.h, -m.c)
+    a = np.where(m.a > 0, m.a, np.nan)
+    day = ((pd.to_datetime(m.t, unit="s", utc=True).tz_convert(NY) + pd.Timedelta(hours=7)).strftime("%Y%m%d")).values      # ден от 17:00 Ню Йорк
+    g = pd.DataFrame(dict(x=(h + l + c) / 3, h=h, l=l)).groupby(day)
+    vwap = (g.x.cumsum() / (g.cumcount() + 1)).values
+    top, low = g.h.cummax().values, g.l.cummin().values
+    _, _, bh, bl, bc, known = higher(m.t, o, h, l, c)
+    trend = np.r_[0, structure(bh, bl, bc, 3)][known]
+    last = np.full(len(c), np.nan)
+    lows = pivots(h, l, 5)[1]
+    lows = lows[lows + 5 < len(c)]
+    last[lows + 5] = l[lows]
+    last = pd.Series(last).ffill().values
+    with np.errstate(invalid="ignore"):
+        return dict(strong=(c - ema(c, 24)) / a > 4, vwap=(c - vwap) / a > 3, trend=trend > 0, hour=(ny >= 9.5) & (ny < 10.5),
+                    extreme=(c - low) / np.maximum(top - low, 1e-12) > 0.95, room=(c - last) / a > 3)
+
+
 class Index(Market):
     """Фючърс или индекс: цялата денонощна серия."""
     def __init__(self, name, a):
         super().__init__(name, a)
-        self.hold, self.max_cost, self.slots = RULE["index"]["hold"], 0.5, SLOTS.get(name, 1)
+        self.hold, self.max_cost = RULE["index"]["hold"], 0.5
         ny = hours(self.t + 300, NY)
         x, y = HOURS.get(name, (9.5, 10.5))
         self.open = (ny >= x) & (ny < y)
+        self.ny, self.checks = ny, {1: grade(self, ny, 1), -1: grade(self, ny, -1)}
+
+    def read(self, i, side):
+        """Изпълнените проверки за сигнал на свещ i."""
+        return [k for k in CHECKS if self.checks[side][k][i]]
+
+    def slots(self, i, side):
+        return SLOTS[len(self.read(i, side))]
 
 
 class Stock(Market):
@@ -52,7 +91,7 @@ class Stock(Market):
     def __init__(self, name, a):
         ny = hours(a[:, 0].astype(int), NY)
         a = a[(ny >= 9.5) & (ny < 16)]
-        self.name, self.max_cost, self.hold, self.slots = name, 0.5, RULE["stock"]["hold"], 1
+        self.name, self.max_cost, self.hold = name, 0.5, RULE["stock"]["hold"]
         self.t = a[:, 0].astype(int)
         self.o, self.h, self.l, self.c = a[:, 1:5].T.copy()
         self.v = a[:, 5] if a.shape[1] > 5 else None

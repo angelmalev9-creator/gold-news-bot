@@ -116,8 +116,8 @@ def advance(s, M, sig, news=None, log=True, lim=LIMITS, risk=None, names=NAMES):
             note(x, "пропуснат: стопът е твърде близо спрямо спреда")
         elif near_news(news or {}, sym, t):
             note(x, "пропуснат: силна новина до 30 минути")
-        elif sum(p["sym"] == sym for p in s["positions"]) >= m.slots:
-            note(x, "пропуснат: вече има сделка на този пазар")
+        elif sum(p["sym"] == sym for p in s["positions"]) >= m.slots(i, side):
+            note(x, "пропуснат: вече има сделка на този пазар" if m.slots(i, side) else "пропуснат: слаба оценка на графиката")
         elif len(s["positions"]) >= lim["pos"]:
             note(x, f"пропуснат: вече има {lim['pos']} сделки")
         elif len(day) >= lim["day"]:
@@ -131,14 +131,16 @@ def advance(s, M, sig, news=None, log=True, lim=LIMITS, risk=None, names=NAMES):
                 continue
             amount = min(s["balance"] * share.get(setup, share.get("video", 0.01)) * e / (risk + m.cost), free)
             s["positions"].append(dict(sym=sym, name=names.get(sym, sym), side=side, setup=setup, t=int(m.t[j]), entry_t=iso(m.t[j]), entry=e, stop=stop,
-                                       target=target, amount=round(amount, 2), risk=round(amount * (risk + m.cost) / e, 2), pnl=0.0, price=e))
+                                       target=target, amount=round(amount, 2), risk=round(amount * (risk + m.cost) / e, 2), pnl=0.0, price=e,
+                                       **(dict(read=m.read(i, side)) if setup == "index" else {})))
             note(x, "влезе")
 
 
 def watch(sym, m):
     """Колко далеч е цената от EMA(24), в ATR. Над 3 след отварянето е сигнал."""
     z = (m.c - rush.ema(m.c, 24)) / m.a
-    return dict(sym=sym, name=NAMES[sym], price=float(m.c[-1]), t=iso(m.t[-1] + 300), z=round(float(z[-1]), 2), need=rush.RULE["index"]["k"], open=bool(m.open[-1]))
+    return dict(sym=sym, name=NAMES[sym], price=float(m.c[-1]), t=iso(m.t[-1] + 300), z=round(float(z[-1]), 2), need=rush.RULE["index"]["k"], open=bool(m.open[-1]),
+                side=1 if z[-1] > 0 else -1, read=m.read(-1, 1 if z[-1] > 0 else -1))
 
 
 class Yahoo5:
@@ -174,7 +176,7 @@ def new_signals(s, sym, m, sig):
 def step(s, feed, now, universe=(), index=INDEX):
     M, sig, s["errors"] = {}, [], []
     cut = lambda a: a[(a[:, 0] + 300 <= now - LAG) & (a[:, 0] % 300 == 0)]
-    got = feed.many([v[0] for v in index.values()], "10d")
+    got = feed.many([v[0] for v in index.values()], "1mo")
     for sym, (y, _) in index.items():
         a = cut(got[y]) if y in got else np.empty((0, 6))
         if len(a) < 500:

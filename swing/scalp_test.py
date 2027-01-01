@@ -54,7 +54,6 @@ def leave(o, h, l, c, late, j, side, stop, target, hold=HOLD):
 class Market:
     def __init__(self, name, a):
         self.name, self.cost, self.max_cost, self.hold = name, COST[name], MAX_COST_R, HOLD
-        self.slots = 1
         self.t = a[:, 0].astype(int)
         self.o, self.h, self.l, self.c = a[:, 1:5].T.copy()
         self.a = atr(self.h, self.l, self.c)
@@ -64,6 +63,10 @@ class Market:
         ny = hours(self.t + 300, "America/New_York")
         gap = np.r_[self.t[1:] - self.t[:-1] > 1800, False]       # за последната още не се знае
         self.late = ((ny >= FLAT_NY) & (ny < 18)) | gap                # преди дневната пауза и уикенда
+
+    def slots(self, i, side):
+        """Колко сделки наведнъж са позволени на този пазар."""
+        return 1
 
     def follow(self, j, side, entry, stop, target, hold=HOLD):
         """Изходът на сделка, влязла на свещ j, или None, ако още тече."""
