@@ -1,14 +1,16 @@
 {
- "generated": "2026-12-31 23:19 UTC",
+ "generated": "2027-01-01 00:14 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
-   "bars": 68573,
+   "bars": 68574,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-31 20:00",
-   "age_h": 2.3,
+   "last": "2026-12-31 21:00",
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -46,17 +48,21 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "липсват 1 месеца"
+   ],
+   "status": "внимание"
   },
   "GBPUSD": {
    "name": "GBP/USD",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
-   "bars": 68570,
+   "bars": 68571,
    "first": "2016-01-03 22:00",
-   "last": "2026-12-31 20:00",
-   "age_h": 2.3,
+   "last": "2026-12-31 21:00",
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -94,17 +100,21 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "липсват 1 месеца"
+   ],
+   "status": "внимание"
   },
   "USDJPY": {
    "name": "USD/JPY",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 1.3,
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -142,17 +152,21 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "липсват 1 месеца"
+   ],
+   "status": "внимание"
   },
   "AUDUSD": {
    "name": "AUD/USD",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 1.3,
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -190,17 +204,21 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "липсват 1 месеца"
+   ],
+   "status": "внимание"
   },
   "USDCAD": {
    "name": "USD/CAD",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
    "bars": 68570,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 1.3,
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -231,18 +249,21 @@
     "source": "Yahoo Finance"
    },
    "problems": [
+    "липсват 1 месеца",
     "1 дни с разлика > 2% спрямо Yahoo"
    ],
-   "status": "внимание"
+   "status": "проблем"
   },
   "XAUUSD": {
    "name": "XAU/USD",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
    "bars": 65056,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 1.3,
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -280,17 +301,21 @@
     "days_diff_gt_2pct": null,
     "source": "Yahoo Finance (фючърс)"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "липсват 1 месеца"
+   ],
+   "status": "внимание"
   },
   "XAGUSD": {
    "name": "XAG/USD",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
    "bars": 65005,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 1.3,
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -328,17 +353,21 @@
     "days_diff_gt_2pct": null,
     "source": "Yahoo Finance (фючърс)"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "липсват 1 месеца"
+   ],
+   "status": "внимание"
   },
   "NAS100": {
    "name": "Nasdaq 100",
-   "missing_months": [],
+   "missing_months": [
+    "2027-01"
+   ],
    "gaps": [],
    "bars": 60023,
    "first": "2016-01-04 07:00",
    "last": "2026-12-31 21:00",
-   "age_h": 1.3,
+   "age_h": 2.2,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -376,8 +405,10 @@
     "days_diff_gt_2pct": 0,
     "source": "Yahoo Finance"
    },
-   "problems": [],
-   "status": "добро"
+   "problems": [
+    "липсват 1 месеца"
+   ],
+   "status": "внимание"
   }
  }
 }
