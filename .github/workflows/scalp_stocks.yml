@@ -1,0 +1,21 @@
+name: scalp-stocks
+on:
+  push:
+    branches: [scalp-data]
+    paths: [tools/yahoo_m5.py, .github/workflows/scalp_stocks.yml]
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "yfinance>=1.8.0" pandas numpy lxml
+      - run: mkdir -p data/scalp && python tools/yahoo_m5.py data/scalp/stocks.pkl.gz && ls -la data/scalp && split -b 45m data/scalp/stocks.pkl.gz data/scalp/stocks.part. && rm data/scalp/stocks.pkl.gz
+      - run: |
+          git config user.name "gold-news-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/scalp && git commit -qm "5m stock candles for the scalper test"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin scalp-data && git push -q origin HEAD:scalp-data && break; sleep 5; done

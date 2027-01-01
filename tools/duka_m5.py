@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 URL = "https://datafeed.dukascopy.com/datafeed/{s}/{y}/{m:02d}/{d:02d}/BID_candles_min_1.bi5"
 UA = {"User-Agent": "gold-news-bot demo (github.com/angelmalev9-creator/gold-news-bot)"}
-SCALE = {"XAUUSD": 1e3, "USATECHIDXUSD": 1e3, "USDJPY": 1e3}
+SCALE = {"XAUUSD": 1e3, "USATECHIDXUSD": 1e3, "USDJPY": 1e3, "USA500IDXUSD": 1e3, "DEUIDXEUR": 1e3}
 END = [0]
 
 
