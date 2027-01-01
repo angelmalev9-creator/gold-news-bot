@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-01 00:14 UTC",
+ "generated": "2027-01-01 01:12 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -10,8 +10,8 @@
    "bars": 68574,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -49,9 +49,10 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца"
+    "липсват 1 месеца",
+    "последният бар е отпреди 3 ч"
    ],
-   "status": "внимание"
+   "status": "проблем"
   },
   "GBPUSD": {
    "name": "GBP/USD",
@@ -62,8 +63,8 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -101,9 +102,10 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца"
+    "липсват 1 месеца",
+    "последният бар е отпреди 3 ч"
    ],
-   "status": "внимание"
+   "status": "проблем"
   },
   "USDJPY": {
    "name": "USD/JPY",
@@ -114,8 +116,8 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -153,9 +155,10 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца"
+    "липсват 1 месеца",
+    "последният бар е отпреди 3 ч"
    ],
-   "status": "внимание"
+   "status": "проблем"
   },
   "AUDUSD": {
    "name": "AUD/USD",
@@ -166,8 +169,8 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -205,9 +208,10 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца"
+    "липсват 1 месеца",
+    "последният бар е отпреди 3 ч"
    ],
-   "status": "внимание"
+   "status": "проблем"
   },
   "USDCAD": {
    "name": "USD/CAD",
@@ -218,8 +222,8 @@
    "bars": 68570,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -250,6 +254,7 @@
    },
    "problems": [
     "липсват 1 месеца",
+    "последният бар е отпреди 3 ч",
     "1 дни с разлика > 2% спрямо Yahoo"
    ],
    "status": "проблем"
@@ -263,8 +268,8 @@
    "bars": 65056,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -302,9 +307,10 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "липсват 1 месеца"
+    "липсват 1 месеца",
+    "последният бар е отпреди 3 ч"
    ],
-   "status": "внимание"
+   "status": "проблем"
   },
   "XAGUSD": {
    "name": "XAG/USD",
@@ -315,8 +321,8 @@
    "bars": 65005,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -354,9 +360,10 @@
     "source": "Yahoo Finance (фючърс)"
    },
    "problems": [
-    "липсват 1 месеца"
+    "липсват 1 месеца",
+    "последният бар е отпреди 3 ч"
    ],
-   "status": "внимание"
+   "status": "проблем"
   },
   "NAS100": {
    "name": "Nasdaq 100",
@@ -367,8 +374,8 @@
    "bars": 60023,
    "first": "2016-01-04 07:00",
    "last": "2026-12-31 21:00",
-   "age_h": 2.2,
-   "fresh": true,
+   "age_h": 3.2,
+   "fresh": false,
    "integrity": {
     "high_lt_low": 0,
     "close_outside": 0,
@@ -406,9 +413,10 @@
     "source": "Yahoo Finance"
    },
    "problems": [
-    "липсват 1 месеца"
+    "липсват 1 месеца",
+    "последният бар е отпреди 3 ч"
    ],
-   "status": "внимание"
+   "status": "проблем"
   }
  }
 }
