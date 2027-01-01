@@ -31,7 +31,7 @@ SETUPS = tuple(NAMES)
 MARKETS = {"GOLD": ("GC=F", "Злато", "future"), "NASDAQ": ("NQ=F", "Nasdaq 100", "future"),
            "EURUSD": ("EURUSD=X", "EUR/USD", "fx"), "GBPUSD": ("GBPUSD=X", "GBP/USD", "fx")}
 CUR = {"GOLD": ("USD",), "NASDAQ": ("USD",), "EURUSD": ("USD", "EUR"), "GBPUSD": ("USD", "GBP")}
-LAG = {"future": 660, "fx": 60}           # фючърсите в Yahoo закъсняват с 10 минути
+LAG = {"future": 900, "fx": 120}          # Yahoo дава фючърсите със закъснение 10-15 минути; свещ се ползва чак след него
 
 
 def iso(t):
