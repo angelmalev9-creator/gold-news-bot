@@ -6,6 +6,7 @@
 4. Акции с измислени данни: слаби финанси и близък отчет спират покупката.
 5. Правилата от урока намират сделката, която авторът показва.
 6. Втората сметка повтаря сделка от теста.
+7. Скалперът, пуснат на стъпки в миналото, прави същите сделки като теста, и спазва риска, броя сделки и новините.
 """
 import numpy as np
 import pandas as pd
@@ -136,8 +137,46 @@ def test_lesson_bot():
     assert abs(s["balance"] - 1000 - t["pnl"]) < 0.01
 
 
+def test_scalp(start="2026-09-01", end="2026-10-10"):
+    import m5_cache
+    from . import scalp_bot as B
+    from .scalp import signals
+    from .scalp_test import Market
+    b = m5_cache.load(pd.Timestamp("2026-05-01").timestamp(), pd.Timestamp(end).timestamp())
+    a = np.array([[x["t"], x["o"], x["h"], x["l"], x["c"]] for x in b])
+    t0, t1 = int(pd.Timestamp(start).timestamp()), int(a[-1, 0]) - 86400
+    m = Market("GOLD", a)
+    news = [dict(t=int(m.t[i + 1]) + 600, cur="USD", impact="high") for i, *_ in signals(m.t, m.o, m.h, m.l, m.c)[::7]]
+
+    class Past:
+        def bars(self, y):
+            if y != "GC=F":
+                raise ValueError("няма данни")
+            return a[(a[:, 0] < self.now) & (a[:, 0] >= self.now - 60 * 86400)]
+
+    feed, live = Past(), B.new_state(t0)
+    for now in range(t0, t1, 5400):                                  # проверка на час и половина, за да не зависи от часа ѝ
+        feed.now = now
+        B.step(live, feed, now, news)
+    past = B.new_state(t0)
+    ev = sorted((int(m.t[i + 1]), "GOLD", i, *x) for i, *x in signals(m.t, m.o, m.h, m.l, m.c) if i + 1 < len(m.t) and t0 <= m.t[i + 1] < t1 - 86400)
+    B.advance(past, {"GOLD": m}, ev, B.red(news))
+    B.settle(past, {"GOLD": m})
+    key = lambda s: [(x["entry_t"], x["side"], x["setup"], x["exit_t"], x["why"], x["pnl"]) for x in s["trades"] if x["entry_t"] < B.iso(t1 - 86400)]
+    assert len(key(past)) > 15 and key(live) == key(past), (len(key(live)), len(key(past)), set(key(live)) ^ set(key(past)))
+    bal = B.START
+    for x in live["trades"]:
+        assert x["risk"] <= bal * B.RISK * 1.001 + 0.01 and x["pnl"] >= -x["risk"] * 1.6, x     # при скок загубата може да е малко над риска
+        assert not B.near_news(B.red(news), "GOLD", pd.Timestamp(x["entry_t"]).timestamp())
+        bal += x["pnl"]
+    assert abs(bal - live["balance"]) < 0.05
+    days = pd.Series([x["entry_t"][:10] for x in live["trades"]]).value_counts()
+    assert days.max() <= B.MAX_DAY
+    print("скалпер:", len(key(past)), "сделки еднакви на живо и в теста")
+
+
 if __name__ == "__main__":
-    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_replay):
+    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_scalp, test_replay):
         print(t.__name__)
         r = t()
         if t is test_replay:
