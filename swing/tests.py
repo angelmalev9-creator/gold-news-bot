@@ -4,6 +4,7 @@
 2. Изходи: стоп преди цел, скок през стопа, цел чак след първия ден, край на 4-тата сесия.
 3. Живият бот, пуснат на стъпки в миналото, влиза точно като бектеста (без поглед напред).
 4. Акции с измислени данни: слаби финанси и близък отчет спират покупката.
+5. Правилата от урока намират сделката, която авторът показва.
 """
 import numpy as np
 import pandas as pd
@@ -100,8 +101,18 @@ def test_stocks():
     assert not near["pending"] and "отчет" in near["signals"][0]["status"]
 
 
+def test_lesson():
+    """Правилата от урока намират сделката на автора: USD/JPY 4ч, 27.02.2026, вход 156.07, стоп ~155.53, цел ~156.80."""
+    from fx_engine.data import load_h1, resample
+    from .lesson import signals
+    d = resample(load_h1("USDJPY"), "H4")
+    i = d.index.get_loc(pd.Timestamp("2026-02-27 06:00", tz="UTC"))
+    hit = [x for x in signals(*[d[k].values for k in ("open", "high", "low", "close")]) if x[0] == i and x[2] == "канал"]
+    assert len(hit) == 1 and hit[0][1] == 1 and abs(hit[0][3] - 155.527) < 0.05 and abs(hit[0][4] - 156.798) < 0.05, hit
+
+
 if __name__ == "__main__":
-    for t in (test_profile, test_exits, test_stocks, test_replay):
+    for t in (test_profile, test_exits, test_stocks, test_lesson, test_replay):
         print(t.__name__)
         r = t()
         if t is test_replay:
