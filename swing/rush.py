@@ -1,6 +1,6 @@
 """Правилата на скалпера след отварянето на борсата: следва силното движение, вместо да чака обръщане.
 
-  index  Индексите (INDEX): от 9:30 до 10:30 Ню Йорк. Когато 5-мин свещ затвори на повече от 3 ATR от EMA(24), влиза по посоката ѝ.
+  index  Nasdaq от 9:30 до 15:00 Ню Йорк, S&P 500 от 9:30 до 10:30. Когато 5-мин свещ затвори на повече от 3 ATR от EMA(24), влиза по посоката ѝ.
          Стоп 2 ATR, цел 8 ATR, най-много 4 часа.
   stock  Акции „в игра“: 20-те с най-голям обем в първите 5 минути спрямо обичайния им за същите 5 минути. Влиза по посоката, щом
          свещ затвори на повече от 2 ATR от EMA(24), по веднъж на акция, до 10:30. Стоп 4 ATR, цел 8 ATR, изход най-късно в 16:00.
@@ -16,6 +16,7 @@ import pandas as pd
 from .scalp_test import Market, hours
 
 NY = "America/New_York"
+HOURS = {"NASDAQ": (9.5, 15.0)}              # часове за вход; останалите индекси са само в първия час
 RULE = dict(index=dict(k=3.0, stop=2.0, target=8.0, hold=48), stock=dict(k=2.0, stop=4.0, target=8.0, hold=48))
 TOP, MIN_RV, MIN_PRICE, MIN_ATR, MIN_SHARES, MIN_DOLLARS = 20, 1.0, 5.0, 0.5, 1e6, 5e7
 STOCK_COST, FEE = 0.0005, 0.0035            # на страна: спред и приплъзване като част от цената, комисиона в $ на акция
@@ -40,7 +41,8 @@ class Index(Market):
         super().__init__(name, a)
         self.hold, self.max_cost = RULE["index"]["hold"], 0.5
         ny = hours(self.t + 300, NY)
-        self.open = (ny >= 9.5) & (ny < 10.5)
+        x, y = HOURS.get(name, (9.5, 10.5))
+        self.open = (ny >= x) & (ny < y)
 
 
 class Stock(Market):

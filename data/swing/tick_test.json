@@ -1,0 +1,33 @@
+{
+ "tried": 550,
+ "plus": 0,
+ "fast": {
+  "NASDAQ": {
+   "rule": "fade 30 1",
+   "every": 40,
+   "win": 0.391,
+   "R": -0.222,
+   "hour": 794,
+   "day": 167,
+   "lev": 49
+  },
+  "GOLD": {
+   "rule": "fade 2 2",
+   "every": 42,
+   "win": 0.204,
+   "R": -0.645,
+   "hour": 614,
+   "day": 3,
+   "lev": 45
+  },
+  "EURUSD": {
+   "rule": "fade 2 2",
+   "every": 43,
+   "win": 0.271,
+   "R": -0.452,
+   "hour": 734,
+   "day": 28,
+   "lev": 170
+  }
+ }
+}
