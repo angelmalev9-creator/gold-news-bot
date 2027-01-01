@@ -1,0 +1,20 @@
+name: scalp-check
+# Временно: една проверка на скалпера с живи данни, преди да влезе в цикъла.
+on:
+  push:
+    branches: [scalper]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -r swing/requirements.txt
+      - run: python -m swing.scalp_bot && python -m swing.scalp_bot && python -c "import json;d=json.load(open('data/swing/scalp.json'));print({k:v for k,v in d.items() if k!='watch'});[print({k:v for k,v in w.items() if k!='spark'}) for w in d['watch']]"
+      - run: |
+          git config user.name "swing-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B scalp-first && git add -f data/swing/scalp.json && git commit -qm "scalper: first state" && git push -qf origin scalp-first
