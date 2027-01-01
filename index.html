@@ -121,7 +121,7 @@ header{padding-top:max(16px,env(safe-area-inset-top))}
 main{padding-top:16px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 h1{letter-spacing:-.55px}h1 svg{display:block}
 .badge{margin-left:auto;font-size:11px;letter-spacing:.5px;background:#302819;color:var(--price);border:0;padding:4px 9px;border-radius:7px}
-.tabs{position:fixed;bottom:0;left:0;right:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);margin:0;gap:0;border-top:1px solid var(--line);background:#121519fa;padding:5px max(3px,calc(50vw - 310px)) calc(6px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);margin:0;gap:0;border-top:1px solid var(--line);background:#121519fa;padding:5px max(3px,calc(50vw - 310px)) calc(6px + env(safe-area-inset-bottom))}
 .tabs button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font:550 11px system-ui;color:var(--muted);background:none;border:0;padding:4px 0;min-height:54px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tabs button[aria-current=page]{color:var(--price)}
 .tabs svg{display:block;width:22px;height:22px}
@@ -133,8 +133,9 @@ a{color:#c6d9ee}
 <body>
 <header><h1><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17 8 5h4L6 17ZM10 17l5-10 6 10Z"/></svg>Gold News Bot <span class="badge">ДЕМО</span></h1></header>
 <main>
-<nav class="tabs" aria-label="Раздели"><button data-t="bot" aria-current=page><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>На живо</button><button data-t="test"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/></svg>Тест</button><button data-t="stocks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m8 11V4m8 16v-7"/></svg>Акции</button><button data-t="rules"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg>Правила</button></nav>
-<section id="t-bot"><div class="switcher" role="group" aria-label="Кой бот"><button data-m="swing" aria-pressed="true">Суинг</button><button data-m="lesson" aria-pressed="false">Двоен връх</button><button data-m="news" aria-pressed="false">Новини</button></div><div id="v-swing"><p class="quiet">Зарежда се…</p></div><div id="v-lesson" hidden><p class="quiet">Зарежда се…</p></div><div id="v-news" hidden><p class="quiet">Зарежда се…</p></div></section>
+<nav class="tabs" aria-label="Раздели"><button data-t="bot" aria-current=page><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>На живо</button><button data-t="lesson"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 7 6l5 8 5-8 5 14"/></svg>Двоен връх</button><button data-t="test"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/></svg>Тест</button><button data-t="stocks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m8 11V4m8 16v-7"/></svg>Акции</button><button data-t="rules"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg>Правила</button></nav>
+<section id="t-bot"><div class="switcher" role="group" aria-label="Кой бот"><button data-m="swing" aria-pressed="true">Суинг · 1000 €</button><button data-m="news" aria-pressed="false">Бот по новини</button></div><div id="v-swing"><p class="quiet">Зарежда се…</p></div><div id="v-news" hidden><p class="quiet">Зарежда се…</p></div></section>
+<section id="t-lesson" hidden><div id="v-lesson"><p class="quiet">Зарежда се…</p></div></section>
 <section id="t-test" hidden></section>
 <section id="t-stocks" hidden>
   <h2>Анализирай акция</h2>
@@ -147,7 +148,7 @@ a{color:#c6d9ee}
 <section id="t-rules" hidden></section>
 </main>
 <script>
-const VER="2027-01-01.1";
+const VER="2027-01-01.2";
 const RAW="https://raw.githubusercontent.com/angelmalev9-creator/gold-news-bot/main/data/swing/state.json",PAGES=/github\.io$/.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ok=x=>x!=null&&isFinite(x);
@@ -243,7 +244,7 @@ $("#v-news").addEventListener("click",e=>{const b=e.target.closest("[data-more]"
 async function loadNews(){let d;try{d=await get(RAW.replace("state.json","news.json")+"?t="+Math.floor(Date.now()/60000))}catch(e){try{d=await get("news.json")}catch(e2){d=null}}
  if(!d){if(!N)$("#v-news").innerHTML='<div class="card">Данните на бота по новини не се зареждат. Опитай пак след малко.</div>';return}
  const first=!N;N=d;if(first||!$("#v-news details[open]"))news();repaint()}
-const MODES=["swing","lesson","news"];
+const MODES=["swing","news"];
 function mode(m){document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==m));MODES.forEach(k=>$("#v-"+k).hidden=k!=m);flowPlace();if(typeof FL!="undefined")flowDraw();history.replaceState(0,"",m=="swing"?"#bot":"#"+m)}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mode(b.dataset.m));
 
@@ -335,7 +336,7 @@ const FT=[["1s","1 сек"],["1m","1 мин"],["5m","5 мин"],["15m","15 ми�
 const FL={sym:"GOLD",tf:"1s",ws:null,secs:new Map(),bars:[],acc:null,at:0,run:0,pick:null,draw:0,edge:0};
 const flowEl=document.createElement("div");flowEl.className="card flow";
 flowEl.innerHTML=`<div class="hd"><h3>Купувачи и продавачи</h3><div class="seg" role="group" aria-label="Пазар"><button data-fs="GOLD">Злато</button><button data-fs="NASDAQ">Nasdaq</button></div></div><div class="seg tf" role="group" aria-label="Таймфрейм">${FT.map(([k,l])=>`<button data-ft="${k}" aria-label="${l}">${l.replace(/ (.).*/,"$1")}</button>`).join("")}</div><div id="fnow"></div><div id="fchart" hidden><svg id="fsvg" viewBox="0 0 340 120" role="img" aria-label="Купувачи нагоре, продавачи надолу"><g pointer-events="none"></g><rect width="340" height="120" fill="transparent"/></svg></div><div class="tip" id="ftip"></div><div id="facc"></div><details><summary>Какво означава това?</summary><p class="quiet" style="margin-top:6px">Във всяка сделка има и купувач, и продавач. Тук се брои кой е натиснал пръв, на пазарна цена. Ако са повече зелените, натискът е за покупка.</p><p class="quiet">Числата са само от Binance: договорът XAUUSDT за злато и QQQUSDT за Nasdaq. Общ брой за целия световен пазар на злато не съществува, защото голяма част се търгува извън борса. Ботовете не използват тези числа.</p></details>`;
-function flowPlace(){const v="#v-"+MODES.find(k=>!$("#v-"+k).hidden),sl=$(v+" [data-flow]");if(sl&&flowEl.parentNode!=sl)sl.replaceChildren(flowEl)}
+function flowPlace(){const v=$("#t-lesson").hidden?"#v-"+MODES.find(k=>!$("#v-"+k).hidden):"#v-lesson",sl=$(v+" [data-flow]");if(sl&&flowEl.parentNode!=sl)sl.replaceChildren(flowEl)}
 const f1=(x,d)=>x>0&&x<.5*10**-d?"под "+n(10**-d,d):n(x,x>=1000?0:d);
 function addTrade(d){const t=Math.floor(d.T/1000),c=d.l-d.f+1,q=+d.q;let b=FL.secs.get(t);if(!b)FL.secs.set(t,b={t,bn:0,sn:0,b:0,s:0});if(d.m){b.sn+=c;b.s+=q}else{b.bn+=c;b.b+=q}if(d.T>FL.at)FL.at=d.T}
 const bar=k=>({t:+k[0],b:+k[9],s:Math.max(0,k[5]-k[9]),n:+k[8]});
@@ -372,9 +373,10 @@ setInterval(()=>{if(!document.hidden&&flowEl.isConnected)flowAcc()},60000);
 
 async function fresher(){if(document.hidden||$("#q").value||document.querySelector("details[open]"))return;try{const r=await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}),v=(await r.text()).match(/const VER="([^"]+)"/)?.[1];if(v&&v!=VER&&!location.search.includes(v))location.replace(location.pathname+"?v="+v+location.hash)}catch(e){}}
 setInterval(fresher,120000);
+addEventListener("hashchange",()=>show(location.hash.slice(1)||"bot"));
 
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
-function show(t){const nw=MODES.includes(t)?t:null,cur=MODES.find(k=>!$("#v-"+k).hidden);if(!document.querySelector("#t-"+t))t="bot";document.querySelectorAll(".tabs button").forEach(b=>b.dataset.t==t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!="t-"+t);if(t=="bot")mode(nw||cur);else history.replaceState(0,"","#"+t);scrollTo(0,0)}
+function show(t){const nw=MODES.includes(t)?t:null,cur=MODES.find(k=>!$("#v-"+k).hidden);if(!document.querySelector("#t-"+t))t="bot";document.querySelectorAll(".tabs button").forEach(b=>b.dataset.t==t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!="t-"+t);if(t=="bot")mode(nw||cur);else{history.replaceState(0,"","#"+t);flowPlace();flowDraw()}scrollTo(0,0)}
 async function get(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 async function load(){let s;try{s=await get(RAW+"?t="+Math.floor(Date.now()/60000))}catch(e){try{s=await get("state.json")}catch(e2){s=null}}
  if(!s){if(!S)$("#v-swing").innerHTML='<div class="card">Данните на бота не се зареждат. Опитай пак след малко.</div>';return}
