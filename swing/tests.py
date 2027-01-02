@@ -210,8 +210,25 @@ def test_carmine():
     print(f"Carmine: {len(full)} сигнала, без поглед напред")
 
 
+def test_books():
+    """Стратегиите от книжките и оценката на графиката също не гледат напред."""
+    from . import books, rush
+    rng = np.random.default_rng(5)
+    t = np.arange(pd.Timestamp("2026-01-05", tz="UTC").timestamp(), pd.Timestamp("2026-02-14", tz="UTC").timestamp(), 300).astype(int)
+    t = t[pd.to_datetime(t, unit="s").dayofweek < 5]
+    c = 20000 + np.cumsum(rng.normal(0, 12, len(t)))
+    o = np.r_[c[0], c[:-1]]
+    a = np.c_[t, o, np.maximum(o, c) + rng.exponential(5, len(t)), np.minimum(o, c) - rng.exponential(5, len(t)), c, rng.uniform(1, 9, len(t))]
+    get = lambda x: books.Book(rush.Index("NASDAQ", x), x[:, 5]).signals()
+    full = get(a)
+    assert {x[2] for x in full} == {"orb", "noise"} and len(full) > 20, len(full)
+    for i in sorted({x[0] for x in full})[::3]:                     # входът е на отварянето на следващата свещ, затова тя е в данните
+        assert [x for x in get(a[:i + 2]) if x[0] == i] == [x for x in full if x[0] == i], i
+    print(f"книжки: {len(full)} сигнала, без поглед напред")
+
+
 if __name__ == "__main__":
-    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_scalp, test_carmine, test_replay):
+    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_scalp, test_carmine, test_books, test_replay):
         print(t.__name__)
         r = t()
         if t is test_replay:
