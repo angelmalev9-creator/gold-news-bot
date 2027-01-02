@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from .lesson_bot import DATA, NAME, NY, one, prepare, read, simulate
+from .target import month_ret, months
 
 OUT = os.path.join(DATA, "lesson_test.json")
 
@@ -64,10 +65,11 @@ def stocks():
                     c.append(r["R"])
                 if len(c) == 30:
                     break
-            rows.append(dict(sym=sym, t=x["t"], side=x["side"], R=x["R"], rr=x["rr"], hours=x["k"], why=x["why"], ctl=float(np.mean(c)) if c else np.nan))
+            rows.append(dict(sym=sym, t=x["t"], exit_t=h.index[h.index.get_loc(x["t"]) + x["k"]], side=x["side"], R=x["R"], rr=x["rr"], hours=x["k"], why=x["why"], ctl=float(np.mean(c)) if c else np.nan))
     a = pd.DataFrame(rows)
     print(n, "фирми", len(a), "сделки", a.why.value_counts().to_dict())
-    return dict(stocks=dict(short(a), companies=n))
+    ms = [[str(m), round(month_ret(r, 0.01), 4)] for m, r in months(a).items()]       # риск 1% на сделка, всички сигнали
+    return dict(stocks=dict(short(a), companies=n, months=ms))
 
 
 if __name__ == "__main__":

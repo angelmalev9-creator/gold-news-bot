@@ -227,8 +227,21 @@ def test_books():
     print(f"книжки: {len(full)} сигнала, без поглед напред")
 
 
+def test_months():
+    """Месецът се сменя в полунощ българско време, а пропуснатите месеци се смятат назад от сделките."""
+    from .months import by_trades, mark
+    s = dict(equity=997.17)
+    mark(s, pd.Timestamp("2026-12-31 21:59", tz="UTC"))
+    s["equity"] = 1010.0
+    mark(s, pd.Timestamp("2026-12-31 22:01", tz="UTC"))
+    assert s["months"] == {"2026-12": 997.17, "2027-01": 1010.0}, s
+    t = [dict(exit_t=pd.Timestamp(d, tz="UTC").timestamp(), pnl=p) for d, p in (("2026-10-05", 5.0), ("2026-12-02", -2.0), ("2027-01-02", 1.0))]
+    got = by_trades(t, 104.0, 104.5, pd.Timestamp("2027-01-03", tz="UTC").timestamp(), {"2026-09": 99.0})
+    assert got == {"2026-09": 99.0, "2026-10": 105.0, "2026-11": 105.0, "2026-12": 103.0, "2027-01": 104.5}, got
+
+
 if __name__ == "__main__":
-    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_scalp, test_carmine, test_books, test_replay):
+    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_scalp, test_carmine, test_books, test_months, test_replay):
         print(t.__name__)
         r = t()
         if t is test_replay:

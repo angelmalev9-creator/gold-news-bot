@@ -20,6 +20,7 @@ import pandas as pd
 from .bot import COST, EARN_DAYS, FAR, MAX_ONE, MAX_POS, NIGHT, RISK, START
 from .lesson import forming, signals
 from .market import LAG, clean
+from .months import mark
 from .strategy import P, sessions, walk_exit
 from .universe import FUTURES, STOCKS
 
@@ -282,6 +283,7 @@ class LessonBot:
         self.scan()
         self.s.update(updated=self.now.isoformat(), markets=len(self.s["seen"]),
                       equity=round(self.s["balance"] + sum(p.get("pnl") or 0 for p in self.s["positions"]), 2))
+        mark(self.s, self.now)
         return self.s
 
 

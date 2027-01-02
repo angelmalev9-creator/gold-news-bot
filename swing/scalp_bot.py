@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from . import rush
+from .months import mark
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "swing")
@@ -216,6 +217,7 @@ def step(s, feed, now, universe=(), index=INDEX):
         s["watch"] = [watch(k, M[k]) for k in index if k in M]
         s["updated"] = iso(now)
     s["equity"] = round(s["balance"] + sum(p["pnl"] for p in s["positions"]), 2)
+    mark(s, iso(now))
     s["today"] = sum(p["entry_t"][:10] == iso(now)[:10] for p in s["trades"] + s["positions"])
     s["trades"] = s["trades"][-600:]
     return M

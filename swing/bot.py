@@ -18,6 +18,7 @@ import pandas as pd
 
 from .company import fundamentals_score, num
 from .market import LAG, clean, future_frames, stock_frames
+from .months import mark
 from .strategy import P, decide, features, volume_profile, walk_exit
 from .universe import FUTURES, STOCKS
 
@@ -247,6 +248,7 @@ class Bot:
         self.scan()
         self.s["updated"] = self.now.isoformat()
         self.s["equity"] = round(self.s["balance"] + sum(p.get("pnl") or 0 for p in self.s["positions"]), 2)
+        mark(self.s, self.now)
         return self.s
 
 
