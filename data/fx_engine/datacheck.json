@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-02 10:27 UTC",
+ "generated": "2027-01-02 10:51 UTC",
  "symbols": {
   "EURUSD": {
    "name": "EUR/USD",
@@ -10,7 +10,7 @@
    "bars": 68574,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -41,7 +41,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2856,
+    "days": 2855,
     "ret_corr": 0.9911,
     "shift_h": 0,
     "median_diff_pct": 0.015,
@@ -62,7 +62,7 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -93,7 +93,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2856,
+    "days": 2855,
     "ret_corr": 0.9898,
     "shift_h": 1,
     "median_diff_pct": 0.016,
@@ -114,7 +114,7 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -145,7 +145,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2854,
+    "days": 2853,
     "ret_corr": 0.9827,
     "shift_h": 0,
     "median_diff_pct": 0.018,
@@ -166,7 +166,7 @@
    "bars": 68571,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -197,7 +197,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2854,
+    "days": 2853,
     "ret_corr": 0.9881,
     "shift_h": 0,
     "median_diff_pct": 0.028,
@@ -218,7 +218,7 @@
    "bars": 68570,
    "first": "2016-01-03 22:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -241,7 +241,7 @@
     ]
    },
    "crosscheck": {
-    "days": 2854,
+    "days": 2853,
     "ret_corr": 0.9698,
     "shift_h": 0,
     "median_diff_pct": 0.012,
@@ -263,7 +263,7 @@
    "bars": 65056,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -315,7 +315,7 @@
    "bars": 65005,
    "first": "2016-01-03 23:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
@@ -367,7 +367,7 @@
    "bars": 60023,
    "first": "2016-01-04 07:00",
    "last": "2026-12-31 21:00",
-   "age_h": 36.5,
+   "age_h": 36.9,
    "fresh": true,
    "integrity": {
     "high_lt_low": 0,
