@@ -193,8 +193,25 @@ def test_scalp(start="2026-09-14", end="2026-10-03"):
     print(f"скалпер: {len(b)} сделки, еднакви на живо и в теста, {per.min()}-{per.max()} на ден")
 
 
+def test_carmine():
+    """Сигнал, сметнат само до дадена свещ, е същият като при целите данни: правилата не гледат напред."""
+    from . import carmine
+    rng = np.random.default_rng(3)
+    t = np.arange(pd.Timestamp("2026-01-05", tz="UTC").timestamp(), pd.Timestamp("2026-01-31", tz="UTC").timestamp(), 300).astype(int)
+    c = 7000 + np.cumsum(rng.normal(0, 5, len(t)))
+    o = np.r_[c[0], c[:-1]]
+    h, l = np.maximum(o, c) + rng.exponential(2, len(t)), np.minimum(o, c) - rng.exponential(2, len(t))
+    q = dict(hours=(9.5, 15.5), brk=0.2, tol=0.5)
+    full = carmine.signals(t, o, h, l, c, q)
+    assert len(full) > 50, len(full)
+    for i in sorted({x[0] for x in full})[::4]:
+        k = i + 1
+        assert [x for x in carmine.signals(t[:k], o[:k], h[:k], l[:k], c[:k], q) if x[0] == i] == [x for x in full if x[0] == i], i
+    print(f"Carmine: {len(full)} сигнала, без поглед напред")
+
+
 if __name__ == "__main__":
-    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_scalp, test_replay):
+    for t in (test_profile, test_exits, test_stocks, test_lesson, test_lesson_bot, test_scalp, test_carmine, test_replay):
         print(t.__name__)
         r = t()
         if t is test_replay:

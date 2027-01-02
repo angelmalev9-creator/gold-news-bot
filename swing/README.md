@@ -14,6 +14,7 @@
 - `scalp_bot.py`: трета демо сметка по тях, 10-20 сделки на ден. Състояние: `data/swing/scalp.json`. Върви в цикъла на swing.yml. Акциите за избор са в `data/swing/universe.json`.
 - `rush_test.py`: тестът им за сайта. `tick_test.py`: сделки през секунди с тикове от клона `scalp-data`. `pro_test.py`: 20 техники поотделно и заедно в модел.
 - `scalp.py`, `scalp_test.py`: трите скалпинг стратегии от видеото и тестът им. Губят и не се търгуват.
+- `carmine.py`, `carmine_test.py`: петте сетъпа на Carmine Rosato (YouTube 1abHBAsntm0) и тестът им за 2019-2026. Губят и не се търгуват. Там е и проверката на сегашния скалпер за 2019-2020: около нулата.
 - Свещите за тестовете са в клона `scalp-data` (`data/scalp`), свалят ги `tools/duka_m5.py` и `tools/yahoo_m5.py` там.
 - `tests.py`: проверки, включително че живият бот влиза точно като бектеста. `python -m swing.tests`
 
